@@ -32,6 +32,11 @@ import androidx.compose.ui.unit.sp
 class AnaEkran : ComponentActivity() {
     val sekme = mutableStateOf("tuslar")
     val sayfa = mutableStateOf<String?>(null)
+    /** Menü içinde menü: açılan sayfaların sırası, geri tuşu bir önceki sayfaya döner. */
+    private val yigin = mutableListOf<String>()
+    fun git(s: String) { sayfa.value?.let { if (it != s) yigin.add(it) }; sayfa.value = s }
+    fun geri() { sayfa.value = yigin.removeLastOrNull() }
+    fun sifirla() { yigin.clear(); sayfa.value = null }
     val numaraGirisi = mutableStateOf("")
     val kisiler = mutableStateOf<List<Kisi>>(emptyList())
     val gecmis = mutableStateOf<List<AramaKaydi>>(emptyList())
@@ -66,7 +71,7 @@ class AnaEkran : ComponentActivity() {
     private fun disNumara(i: Intent?) {
         if (BuildConfig.DEBUG && i != null) TestKancasi.uygula(this, i)
         val d = i?.data ?: return
-        if (d.scheme == "tel") { numaraGirisi.value = d.schemeSpecificPart ?: ""; sekme.value = "tuslar"; sayfa.value = null }
+        if (d.scheme == "tel") { numaraGirisi.value = d.schemeSpecificPart ?: ""; sekme.value = "tuslar"; sifirla() }
     }
 
     override fun onResume() { super.onResume(); yenile() }
@@ -163,7 +168,7 @@ fun Kok(a: AnaEkran) {
     val sayfa by a.sayfa
     val sekme by a.sekme
     Depo.surum.collectAsState().value
-    BackHandler(enabled = sayfa != null) { a.sayfa.value = null }
+    BackHandler(enabled = sayfa != null) { a.geri() }
     Box(Modifier.fillMaxSize().background(R2.zemin)) {
         if (Gorunum.yeni) YeniIcerik(a) else when (sayfa) {
             "menu" -> MenuEkrani(a)

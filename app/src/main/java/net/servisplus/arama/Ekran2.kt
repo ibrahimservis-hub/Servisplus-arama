@@ -87,7 +87,7 @@ fun SeslerimEkrani(a: AnaEkran) {
         if (uri != null) { val f = SesAraclari.ice(c, uri); if (f != null) adla = f else Toast.makeText(c, "Dosya eklenemedi", Toast.LENGTH_SHORT).show() }
     }
     Column(Modifier.fillMaxSize()) {
-        UstAlan(ad("Seslerim", "Seslerim"), "${sesler.size} kayıt · ${SesAraclari.sureYazi(sesler.sumOf { it.sureMs })}", geri = if (a.sayfa.value != null) ({ a.sayfa.value = null }) else null) {
+        UstAlan(ad("Seslerim", "Seslerim"), "${sesler.size} kayıt · ${SesAraclari.sureYazi(sesler.sumOf { it.sureMs })}", geri = if (a.sayfa.value != null) ({ a.geri() }) else null) {
             Spacer(Modifier.height(12.dp))
             Row(Modifier.fillMaxWidth().height(70.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Row(
@@ -109,7 +109,7 @@ fun SeslerimEkrani(a: AnaEkran) {
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 12.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 listOf(Triple("yazi", "Yazıdan ses", "yazidan"), Triple("duyuru", "Telesekreter menüsü", "menu")).forEach { (ik, t, s) ->
-                    Kart(Modifier.weight(1f).clickable { a.sayfa.value = s }, yaricap = 16.dp) {
+                    Kart(Modifier.weight(1f).clickable { a.git(s) }, yaricap = 16.dp) {
                         Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
                             KatIkon(ik, 28.dp); Spacer(Modifier.width(8.dp)); Yazi(t, 13.sp, R2.yazi, FontWeight.SemiBold, satir = 2)
                         }
@@ -254,9 +254,9 @@ fun MenuEkrani(a: AnaEkran) {
     val karsilama = Depo.ses(m.karsilamaId)
     val menuluHatlar = a.hatlar.value.filter { Depo.hat(it.anahtar).let { h -> h.acik && h.karsilama == "menu" } }
     Column(Modifier.fillMaxSize()) {
-        UstAlan("Telesekreter menüsü", geri = { a.sayfa.value = null }) {
+        UstAlan("Telesekreter menüsü", geri = { a.geri() }) {
             Spacer(Modifier.height(10.dp))
-            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Color.White.copy(alpha = 0.08f)).clickable { a.sayfa.value = "hatlar" }.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Color.White.copy(alpha = 0.08f)).clickable { a.git("a_telesekreter") }.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Etiket("Hangi hatlarda", R2.sisli3)
                     Yazi(if (menuluHatlar.isEmpty()) "Henüz hiçbir hatta açık değil" else menuluHatlar.joinToString(" ve ") { it.baslik } + " · plan hat ayarında", 13.sp, Color.White, FontWeight.SemiBold)
@@ -336,7 +336,7 @@ fun MenuEkrani(a: AnaEkran) {
             Yazi("Arayanın bastığı tuşu duymak için uygulama hoparlörden gelen sesi mikrofonla dinler. Telefon tuşu duyamazsa görüşme ekranındaki numaralardan sen seçersin.", 11.5.sp, R2.alt, satir = 4)
             if (!a.erisimAcik.value) {
                 Spacer(Modifier.height(10.dp))
-                Kart(Modifier.fillMaxWidth().clickable { a.sayfa.value = "kurulum" }) {
+                Kart(Modifier.fillMaxWidth().clickable { a.git("kurulum") }) {
                     Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
                             Yazi("Tuş algılama kapalı", 14.sp, R2.turuncuKoyu, FontWeight.SemiBold)
@@ -437,7 +437,7 @@ fun YazidanSesEkrani(a: AnaEkran) {
         }
     }
     Column(Modifier.fillMaxSize()) {
-        UstAlan("Yazıdan ses oluştur", "İnternetsiz", geri = { Onizleme.durdur(); a.sayfa.value = null })
+        UstAlan("Yazıdan ses oluştur", "İnternetsiz", geri = { Onizleme.durdur(); a.geri() })
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 12.dp)) {
             Kart(Modifier.fillMaxWidth()) {
                 Row(Modifier.padding(start = 14.dp, end = 14.dp, top = 12.dp)) {
@@ -552,7 +552,7 @@ fun YazidanSesEkrani(a: AnaEkran) {
             Depo.sesEkle(Ses(Depo.yeniId(), ad, f.name, ms, "yazi", 0, metin, hiz, muzik, muzikDosya, seviye))
             Onizleme.durdur()
             Toast.makeText(c, "Seslerim'e eklendi", Toast.LENGTH_SHORT).show()
-            a.sayfa.value = null; a.sekme.value = "seslerim"
+            a.geri()
         }
     }, vazgec = { kaydet = false })
 }

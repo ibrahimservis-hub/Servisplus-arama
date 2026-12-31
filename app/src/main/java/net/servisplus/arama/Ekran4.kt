@@ -44,7 +44,7 @@ fun TopluEngelEkrani(a: AnaEkran) {
     val toplam = (secili + yapistirilan).map { Numara.sade(it) }.toSet()
 
     Column(Modifier.fillMaxSize()) {
-        UstAlan("Numara engelle", "${kurallar.size} engelli", geri = { a.sayfa.value = null }) {
+        UstAlan("Numara engelle", "${kurallar.size} engelli", geri = { a.geri() }) {
             Spacer(Modifier.height(10.dp))
             Etiket("Hangi hatta engellensin", R2.sisli3)
             Spacer(Modifier.height(6.dp))
@@ -117,7 +117,7 @@ fun TopluEngelEkrani(a: AnaEkran) {
                         Depo.engelEkle(toplam.map { "0$it" }, hedef)
                         if (!Depo.engelSpam) Depo.engelSpam = true
                         secili.clear(); yapistir = ""
-                        a.sayfa.value = "hatlar"
+                        a.git("a_engel")
                     }
                 }
             }

@@ -56,14 +56,18 @@ ac --es test_sayfa yazidan; cek yazidan-ses
 dokun "Hazır metinler" 2; cek hazir-metinler; adb shell input keyevent BACK; sleep 1
 adb shell input swipe 540 1800 540 700 300; sleep 1; cek yazidan-ses-alt
 python3 test/ui.py tap "Kaydetmeden önce dinle" ; sleep 4; cek on-dinleme
-ac --es test_sayfa hatlar; cek hatlar
-adb shell input swipe 540 1800 540 500 300; sleep 1; cek hatlar-alt
 ac --es test_sayfa toplu; cek toplu-engelle
 dokun "Ali Demir" 1; dokun "Ayşe Kaya" 1; cek toplu-secili
 python3 test/ui.py tap "numarayı engelle"; sleep 2; cek toplu-sonrasi
 ac --es test_sayfa kayitlar; cek gorusme-kayitlari
 ac --es test_sayfa kurulum; cek kurulum
-[ "$ON" = "y" ] && { ac --es test_sekme ayarlar; cek ayarlar; adb shell input swipe 540 1800 540 600 300; sleep 1; cek ayarlar-alt; }
+[ "$ON" = "y" ] && {
+  ac --es test_sekme ayarlar; cek ayarlar; adb shell input swipe 540 1800 540 600 300; sleep 1; cek ayarlar-alt
+  dokun "Sekreter" 1; cek hizli-sekreter-kapali; dokun "Sekreter" 1
+  for p in a_telesekreter a_hat:ilk a_mesai a_bekle a_sesler a_kayit a_yontem a_hatlar a_engel a_liste a_engellenen; do ac --es test_sayfa $p; cek ${p/:/-}; done
+  ac --es test_sayfa a_kayit; adb shell input swipe 540 1800 540 600 300; sleep 1; cek a_kayit-alt
+  ac --es test_sekme ayarlar; dokun "Sesler" 2; dokun "Yazıdan ses" 2; cek geri-once; adb shell input keyevent BACK; sleep 1; cek geri-sesler; adb shell input keyevent BACK; sleep 1; cek geri-ayarlar
+}
 ac --es test_sekme gecmis; dokun "Diğer seçenekler" 2; cek uc-nokta-menusu; adb shell input keyevent BACK; sleep 1
 dokun "Engellenen" 2; cek engellenen-listesi; dokun "Tümü" 1
 ac --es test_sekme favoriler; cek favoriler

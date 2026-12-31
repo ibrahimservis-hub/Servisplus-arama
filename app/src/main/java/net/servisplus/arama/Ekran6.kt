@@ -22,6 +22,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -51,27 +52,38 @@ fun YeniIcerik(a: AnaEkran) {
             "tuslar" -> { TelDurum.tusAcik.value = true; a.sekme.value = "telefon" }
             "gecmis" -> { TelDurum.tusAcik.value = false; a.sekme.value = "telefon" }
             "rehber" -> a.sekme.value = "kisiler"
-            "seslerim" -> { a.sekme.value = "telesekreter"; a.sayfa.value = "seslerim" }
-            "ayarlar" -> { a.sekme.value = "telesekreter"; a.sayfa.value = "ayarlar" }
+            "seslerim" -> { a.sekme.value = "telesekreter"; a.git("seslerim") }
+            "ayarlar" -> { a.sekme.value = "telesekreter"; a.git("ayarlar") }
         }
     }
     val s = sayfa
     when {
         s == "menu" -> MenuEkrani(a)
         s == "yazidan" -> YazidanSesEkrani(a)
-        s == "hatlar" -> HatlarEkrani(a)
+        s == "hatlar" -> TelesekreterSayfa9(a, sekmede = false)
         s == "kayitlar" -> KayitlarEkrani(a)
+        s == "a_telesekreter" -> TelesekreterSayfa9(a, sekmede = false)
+        s != null && s.startsWith("a_hat:") -> HatSayfa9(a, s.removePrefix("a_hat:"))
+        s == "a_mesai" -> MesaiSayfa9(a)
+        s == "a_bekle" -> BekleSayfa9(a)
+        s == "a_sesler" -> SeslerSayfa9(a)
+        s == "a_kayit" -> KayitSayfa9(a)
+        s == "a_yontem" -> YontemSayfa9(a)
+        s == "a_hatlar" -> HatlarSayfa9(a)
+        s == "a_engel" -> EngelSayfa9(a)
+        s == "a_liste" -> EngelListesi9(a)
+        s == "a_engellenen" -> EngellenenSayfa9(a)
         s == "kurulum" -> KurulumEkrani(a)
         s == "toplu" -> TopluEngelEkrani(a)
         s == "seslerim" -> SeslerimEkrani(a)
-        s == "ayarlar" -> AyarlarEkrani6(a)
+        s == "ayarlar" -> AyarlarAna9(a)
         s != null && s.startsWith("bilgi:") -> NumaraBilgisi(a, s.removePrefix("bilgi:"))
         else -> Column(Modifier.fillMaxSize()) {
             Box(Modifier.weight(1f)) {
                 when (sekme) {
                     "kisiler", "rehber" -> KisilerEkrani6(a)
                     "favoriler" -> FavorilerEkrani(a)
-                    "telesekreter" -> TelesekreterEkrani(a)
+                    "telesekreter" -> TelesekreterSayfa9(a, sekmede = true)
                     "kayitlar" -> KayitlarSekmesi(a)
                     else -> TelefonEkrani(a)
                 }
@@ -118,7 +130,7 @@ fun TelefonBasligi(baslik: String, menu: (@Composable (kapat: () -> Unit) -> Uni
 }
 
 @Composable
-private fun MenuSatiri(ikon: String, t: String, alt: String, renk: Color = R2.turuncuAcik, tik: () -> Unit) {
+private fun MenuSatiri(ikon: String, t: String, alt: String, renk: Color = R2.turuncuAcik, firca: Brush? = null, tik: () -> Unit) {
     DropdownMenuItem(
         text = {
             Column(Modifier.padding(vertical = 2.dp)) {
@@ -126,18 +138,16 @@ private fun MenuSatiri(ikon: String, t: String, alt: String, renk: Color = R2.tu
                 if (alt.isNotEmpty()) Yazi(alt, 11.sp, R2.alt)
             }
         },
-        leadingIcon = { CizgiIkon(ikon, 22.dp, renk, 1.8f) },
+        leadingIcon = { if (firca != null) RenkKutu(firca, ikon, 28.dp) else CizgiIkon(ikon, 22.dp, renk, 1.8f) },
         onClick = tik
     )
 }
 
 @Composable
 fun UcNoktaMenusu(a: AnaEkran, kapat: () -> Unit) {
-    fun git(s: String) { kapat(); a.sayfa.value = s }
-    MenuSatiri("kalkan", "Numara engelle", "Gizli, istenmeyen, toplu", R2.yazi) { git("toplu") }
-    MenuSatiri("tel", "Hatlar", "Kendisi açsın, hattı kapat", R2.yazi) { git("hatlar") }
-    MenuSatiri("mik", "Görüşme kayıtları", "", R2.yazi) { git("kayitlar") }
-    MenuSatiri("ayar", "Ayarlar", "Ses, izinler", R2.yazi) { git("ayarlar") }
+    fun git(s: String) { kapat(); a.git(s) }
+    MenuSatiri("kalkan", "Numara engelle", "Tek tek ya da toplu", R2.yazi, Renk9.mor) { git("toplu") }
+    MenuSatiri("ayar", "Ayarlar", "Telesekreter, sesler, kayıt, hatlar", R2.yazi, Renk9.gri) { git("ayarlar") }
 }
 
 /** Telesekreter açık mı: başlığın altında ince şerit. */
@@ -209,7 +219,7 @@ fun TelefonEkrani(a: AnaEkran) {
         TelefonBasligi("Telefon") { kapat -> UcNoktaMenusu(a, kapat) }
         if (!a.kurulumTam.value) {
             Row(
-                Modifier.fillMaxWidth().background(Color(0xFF3A1A1C)).clickable { a.sayfa.value = "kurulum" }.padding(horizontal = 18.dp, vertical = 10.dp),
+                Modifier.fillMaxWidth().background(Color(0xFF3A1A1C)).clickable { a.git("kurulum") }.padding(horizontal = 18.dp, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Yazi("!", 18.sp, R2.kirmizi, FontWeight.Bold); Spacer(Modifier.width(12.dp))
@@ -226,7 +236,7 @@ fun TelefonEkrani(a: AnaEkran) {
                 if (l.isEmpty()) Yazi("Engellenen arama yok", 14.sp, R2.alt, modifier = Modifier.align(Alignment.Center))
                 LazyColumn(Modifier.fillMaxSize()) {
                     items(l) { e ->
-                        Row(Modifier.fillMaxWidth().clickable { a.sayfa.value = "bilgi:" + e.numara }.padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Row(Modifier.fillMaxWidth().clickable { a.git("bilgi:" + e.numara )}.padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                             Box(Modifier.size(46.dp).clip(CircleShape).background(R2.kirmiziZemin), contentAlignment = Alignment.Center) { CizgiIkon("kalkan", 24.dp, R2.kirmizi) }
                             Spacer(Modifier.width(14.dp))
                             Column(Modifier.weight(1f)) {
@@ -261,7 +271,7 @@ private fun AramaSatiri(a: AnaEkran, g: Grup) {
     val k = g.k
     val ad = k.ad?.ifBlank { null } ?: remember(k.numara) { Veri.adBul(a, k.numara) }
     Row(
-        Modifier.fillMaxWidth().combinedClickable(onClick = { a.ara(k.numara) }, onLongClick = { a.sayfa.value = "bilgi:" + k.numara })
+        Modifier.fillMaxWidth().combinedClickable(onClick = { a.ara(k.numara) }, onLongClick = { a.git("bilgi:" + k.numara )})
             .padding(start = 16.dp, end = 6.dp, top = 9.dp, bottom = 9.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -280,7 +290,7 @@ private fun AramaSatiri(a: AnaEkran, g: Grup) {
             }
         }
         Yazi(listeZamani(k.zaman), 13.sp, R2.alt)
-        Box(Modifier.size(44.dp).clip(CircleShape).clickable { a.sayfa.value = "bilgi:" + k.numara }, contentAlignment = Alignment.Center) {
+        Box(Modifier.size(44.dp).clip(CircleShape).clickable { a.git("bilgi:" + k.numara )}, contentAlignment = Alignment.Center) {
             CizgiIkon("bilgi", 24.dp, R2.yazi, 1.5f)
         }
     }
@@ -325,7 +335,7 @@ private fun TusTakimiPaneli(a: AnaEkran) {
                     Column(
                         Modifier.weight(1f).height(60.dp).clip(RoundedCornerShape(30.dp)).combinedClickable(
                             onClick = { numara += n; ton?.startTone(tonu(n), 120) },
-                            onLongClick = { when (n) { "0" -> numara += "+"; "1" -> a.sayfa.value = "menu" } }
+                            onLongClick = { when (n) { "0" -> numara += "+"; "1" -> a.git("menu") } }
                         ),
                         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center
                     ) {
@@ -380,7 +390,7 @@ fun NumaraBilgisi(a: AnaEkran, numara: String) {
     Column(Modifier.fillMaxSize().background(R2.zemin)) {
         Column(Modifier.fillMaxWidth().background(R2.ust).statusBarsPadding().padding(bottom = 16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp)) {
-                Box(Modifier.size(44.dp).clip(CircleShape).clickable { a.sayfa.value = null }, contentAlignment = Alignment.Center) { CizgiIkon("geri", 24.dp, Color.White, 2f) }
+                Box(Modifier.size(44.dp).clip(CircleShape).clickable { a.geri() }, contentAlignment = Alignment.Center) { CizgiIkon("geri", 24.dp, Color.White, 2f) }
             }
             Avatar(ad, 88.dp)
             Spacer(Modifier.height(12.dp))
@@ -493,15 +503,15 @@ fun TelesekreterEkrani(a: AnaEkran) {
                         else -> "Açık · " + (when (h.plan) { "her" -> "her aramada"; "mesai" -> "mesai dışında"; else -> "ben başlatınca" }) +
                             (if (h.otoAcSn > 0) " · ${if (h.otoAcSn == 1) "hemen" else "${h.otoAcSn} sn sonra"} kendisi açar" else "")
                     }
-                    AyarSatir6("tel", baslik, alt, son = i == liste.size - 1, anahtar = h.acik, degis = { Depo.hatYaz(anahtar, h.copy(acik = it)) }) { a.sayfa.value = "hatlar" }
+                    AyarSatir6("tel", baslik, alt, son = i == liste.size - 1, anahtar = h.acik, degis = { Depo.hatYaz(anahtar, h.copy(acik = it)) }) { a.git("hatlar") }
                 }
             }
             ListeBolum("Arayana ne dinletilsin")
             GrupKart {
                 val m = Depo.menu()
-                AyarSatir6("bant", "Tuşlu menü", m.tuslar.joinToString(" · ") { "${it.no} ${it.ad}" }.ifBlank { "Karşılama ve tuşlar" }, son = false) { a.sayfa.value = "menu" }
-                AyarSatir6("dalga", "Seslerim", "${Depo.sesler().size} kayıt · karşılama, müzik, duyuru", son = false) { a.sayfa.value = "seslerim" }
-                AyarSatir6("yazi", "Yazıdan ses", "Metni yaz, Türkçe okunsun, müzik ekle", son = true) { a.sayfa.value = "yazidan" }
+                AyarSatir6("bant", "Tuşlu menü", m.tuslar.joinToString(" · ") { "${it.no} ${it.ad}" }.ifBlank { "Karşılama ve tuşlar" }, son = false) { a.git("menu") }
+                AyarSatir6("dalga", "Seslerim", "${Depo.sesler().size} kayıt · karşılama, müzik, duyuru", son = false) { a.git("seslerim") }
+                AyarSatir6("yazi", "Yazıdan ses", "Metni yaz, Türkçe okunsun, müzik ekle", son = true) { a.git("yazidan") }
             }
             Yazi("Engelleme, hatlar, kayıt ve ses ayarları sağ üstteki menüde.", 12.5.sp, R2.alt, modifier = Modifier.fillMaxWidth().padding(horizontal = 26.dp, vertical = 18.dp), satir = 2)
         }

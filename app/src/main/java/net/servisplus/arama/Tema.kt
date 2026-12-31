@@ -264,7 +264,15 @@ private val CIZGI = mapOf(
     "konum" to listOf("M12 21s-6.5-6-6.5-11a6.5 6.5 0 0 1 13 0c0 5-6.5 11-6.5 11z", "M12 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z"),
     "duyuru" to listOf("M4 9h4l9-5v16l-9-5H4z", "M7 15l1 5h3l-1-5"),
     "kalem" to listOf("M4 20h4L19 9l-4-4L4 16z", "M13 7l4 4"),
-    "cop" to listOf("M5 7h14", "M9 7V4h6v3", "M7 7l1 13h8l1-13")
+    "cop" to listOf("M5 7h14", "M9 7V4h6v3", "M7 7l1 13h8l1-13"),
+    "saat" to listOf("M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z", "M12 7v5l3 2"),
+    "takvim" to listOf("M4 6h16v14H4z", "M4 10h16", "M8 3v4", "M16 3v4"),
+    "liste" to listOf("M9 6h11", "M9 12h11", "M9 18h11", "M4.5 6h.01", "M4.5 12h.01", "M4.5 18h.01"),
+    "kilit" to listOf("M6 11h12v9H6z", "M9 11V8a3 3 0 0 1 6 0v3"),
+    "dis" to listOf("M14 4h6v6", "M20 4l-9 9", "M18 14v6H4V6h6"),
+    "sim" to listOf("M7 3h7l4 4v14H7z", "M10 11h5v6h-5z"),
+    "yasak" to listOf("M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z", "M5.6 5.6l12.8 12.8"),
+    "tik" to listOf("M5 12.5l4.5 4.5L19 7.5")
 )
 private val DOLU = mapOf(
     "oynat" to "M8 5.5v13l10.5-6.5z",

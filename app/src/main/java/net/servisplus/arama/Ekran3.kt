@@ -49,7 +49,7 @@ fun HatlarEkrani(a: AnaEkran) {
     val engellenen = Depo.engellenenler()
     val haftalik = engellenen.count { it.zaman > System.currentTimeMillis() - 7L * 24 * 3600 * 1000 }
     Column(Modifier.fillMaxSize()) {
-        UstAlan("Hatlar ve engelleme", geri = { a.sayfa.value = null })
+        UstAlan("Hatlar ve engelleme", geri = { a.geri() })
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 12.dp)) {
             val liste: List<Pair<String, String>> = if (hatlar.isEmpty()) listOf("tek" to "Telefon hattı") else hatlar.map { it.anahtar to "${it.baslik} · ${it.ad}" }
             liste.forEachIndexed { i, (anahtar, baslik) ->
@@ -116,7 +116,7 @@ fun HatlarEkrani(a: AnaEkran) {
                 Yazi("Engellenen arama çalmaz, geçmişte ve bildirimde görünmez.", 11.sp, R2.alt, modifier = Modifier.padding(14.dp), satir = 2)
             }
             Spacer(Modifier.height(10.dp))
-            BuyukDugme("Numara engelle (tek tek ya da toplu)", firca = R2.kartDegrade, ikon = "engel") { a.sayfa.value = "toplu" }
+            BuyukDugme("Numara engelle (tek tek ya da toplu)", firca = R2.kartDegrade, ikon = "engel") { a.git("toplu") }
             Spacer(Modifier.height(10.dp))
             Row(
                 Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(R2.kirmiziZemin).clickable { listeAcik = true }.padding(14.dp),
@@ -176,10 +176,10 @@ fun KayitlarEkrani(a: AnaEkran) {
     var silinecek by remember { mutableStateOf<Gorusme?>(null) }
     var kisiEkle by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxSize()) {
-        UstAlan("Görüşme kayıtları", "${kayitlar.size} kayıt", geri = { Onizleme.durdur(); a.sayfa.value = null })
+        UstAlan("Görüşme kayıtları", "${kayitlar.size} kayıt", geri = { Onizleme.durdur(); a.geri() })
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 12.dp)) {
             if (!a.erisimAcik.value) {
-                Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(R2.turuncuZemin).clickable { a.sayfa.value = "kurulum" }.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(R2.turuncuZemin).clickable { a.git("kurulum") }.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         Yazi("Dinleyici izni kapalı", 14.sp, R2.turuncuKoyu, FontWeight.SemiBold)
                         Yazi("Android görüşmede mikrofonu ancak bu izinle verir. Kapalıyken kayıt sessiz olur.", 11.5.sp, R2.turuncuKoyu, satir = 3)
@@ -275,7 +275,7 @@ fun KurulumEkrani(a: AnaEkran) {
     val erisim = a.erisimAcik.value
     val tamEkran = remember(tik) { if (Build.VERSION.SDK_INT >= 34) c.getSystemService(NotificationManager::class.java).canUseFullScreenIntent() else true }
     Column(Modifier.fillMaxSize()) {
-        UstAlan("İzinler ve kurulum", geri = { a.sayfa.value = null })
+        UstAlan("İzinler ve kurulum", geri = { a.geri() })
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 14.dp)) {
             if (!varsayilan && a.rolReddedildi.value) KisitliIzinKarti(a)
             Adim(1, "Varsayılan arama uygulaması yap", "Aramalar, rehber ve geçmiş bu uygulamada açılır.", varsayilan, if (a.rolReddedildi.value) "Tekrar dene" else "Varsayılan yap") { a.rolIste(); tik++ }
@@ -365,7 +365,7 @@ fun KisitliIzinKarti(a: AnaEkran) {
 
 /** Karşı tarafın sesini almak için yöntem seçimi. Hangisinin çalıştığı telefona göre değişir. */
 @Composable
-private fun KayitYontemi(a: AnaEkran) {
+fun KayitYontemi(a: AnaEkran) {
     val c = LocalContext.current
     val honorVar = remember { HonorKayit.varMi(c) }
     val secenekler = buildList {

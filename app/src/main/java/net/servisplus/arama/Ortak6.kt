@@ -97,7 +97,7 @@ fun AyarSatir6(ikon: String, baslik: String, alt: String, son: Boolean, anahtar:
 fun LazyListScope.kisiGrubu(a: AnaEkran, l: List<Kisi>) {
     itemsIndexed(l, key = { _, k -> "k" + k.id }) { i, k ->
         Column(Modifier.padding(horizontal = 16.dp).fillMaxWidth().clip(satirSekli(i == 0, i == l.size - 1)).background(R2.kart)) {
-            KisiSatir6(k.ad, k.numara, son = i == l.size - 1, tik = { a.sayfa.value = "bilgi:" + k.numara }, ara = { a.ara(k.numara) })
+            KisiSatir6(k.ad, k.numara, son = i == l.size - 1, tik = { a.git("bilgi:" + k.numara )}, ara = { a.ara(k.numara) })
         }
     }
 }
@@ -152,19 +152,19 @@ fun AyarlarEkrani6(a: AnaEkran) {
     Depo.surum.collectAsState().value
     Column(Modifier.fillMaxSize().background(R2.zemin)) {
         Column(Modifier.fillMaxWidth().statusBarsPadding().padding(start = 8.dp, top = 6.dp)) {
-            Box(Modifier.size(44.dp).clip(CircleShape).semantics { contentDescription = "Geri" }.clickable { a.sayfa.value = null }, contentAlignment = Alignment.Center) { CizgiIkon("geri", 24.dp, R2.yazi, 2f) }
+            Box(Modifier.size(44.dp).clip(CircleShape).semantics { contentDescription = "Geri" }.clickable { a.geri() }, contentAlignment = Alignment.Center) { CizgiIkon("geri", 24.dp, R2.yazi, 2f) }
             Yazi("Ayarlar", 30.sp, R2.yazi, FontWeight.SemiBold, modifier = Modifier.padding(start = 12.dp, top = 6.dp, bottom = 4.dp))
         }
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 20.dp)) {
             ListeBolum("Arama ve engelleme")
             GrupKart {
                 val n = Depo.spamListe().size
-                AyarSatir6("kalkan", "Numara engelleme", if (n > 0) "$n numara engelli · gizli ve istenmeyenler" else "Gizli, istenmeyen ve seçtiğin numaralar", son = false) { a.sayfa.value = "toplu" }
-                AyarSatir6("tel", "Hatlar", "Kendisi açsın, hattı aramalara kapat", son = true) { a.sayfa.value = "hatlar" }
+                AyarSatir6("kalkan", "Numara engelleme", if (n > 0) "$n numara engelli · gizli ve istenmeyenler" else "Gizli, istenmeyen ve seçtiğin numaralar", son = false) { a.git("toplu") }
+                AyarSatir6("tel", "Hatlar", "Kendisi açsın, hattı aramalara kapat", son = true) { a.git("hatlar") }
             }
             ListeBolum("Görüşme kaydı")
             GrupKart {
-                AyarSatir6("mik", "Görüşme kayıtları", when (Depo.kayitModu) { "hepsi" -> "Her görüşmeyi kaydeder"; "secili" -> "Seçtiğin kişileri kaydeder"; "kapali" -> "Kapalı"; else -> "Ben başlatınca kaydeder" }, son = true) { a.sayfa.value = "kayitlar" }
+                AyarSatir6("mik", "Görüşme kayıtları", when (Depo.kayitModu) { "hepsi" -> "Her görüşmeyi kaydeder"; "secili" -> "Seçtiğin kişileri kaydeder"; "kapali" -> "Kapalı"; else -> "Ben başlatınca kaydeder" }, son = true) { a.git("kayitlar") }
             }
             ListeBolum("Ses karşıya giderken")
             GrupKart {
@@ -176,7 +176,7 @@ fun AyarlarEkrani6(a: AnaEkran) {
             }
             ListeBolum("Uygulama")
             GrupKart {
-                AyarSatir6("ayar", "İzinler ve kurulum", if (a.kurulumTam.value) "Hepsi tamam · varsayılan uygulama, izinler" else "Eksik izin var, dokunup tamamla", son = true) { a.sayfa.value = "kurulum" }
+                AyarSatir6("ayar", "İzinler ve kurulum", if (a.kurulumTam.value) "Hepsi tamam · varsayılan uygulama, izinler" else "Eksik izin var, dokunup tamamla", son = true) { a.git("kurulum") }
             }
         }
     }
@@ -334,7 +334,7 @@ fun KayitlarSekmesi(a: AnaEkran) {
         val yontem = when (Depo.kayitYontemi) { "honor" -> "Honor kayıt servisi"; "arama" -> "Arama sesi"; "iletisim" -> "İletişim sesi"; "tanima" -> "Mikrofon"; "hoparlor" -> "Hoparlör açık"; else -> "Otomatik dene" }
         val alt = listOfNotNull(if (mod == "hepsi" && hatlar.isNotEmpty()) acikHatlar.joinToString(" ve ") .ifEmpty { null } else null, yontem).joinToString(" · ")
         Row(
-            Modifier.padding(horizontal = 16.dp).fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(R2.kart).clickable { Onizleme.durdur(); a.sayfa.value = "kayitlar" }
+            Modifier.padding(horizontal = 16.dp).fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(R2.kart).clickable { Onizleme.durdur(); a.git("a_kayit") }
                 .padding(horizontal = 16.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {

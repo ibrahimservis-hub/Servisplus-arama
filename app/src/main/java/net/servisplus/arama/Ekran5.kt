@@ -53,7 +53,7 @@ fun TelesekreterDurumu(a: AnaEkran) {
     Row(
         Modifier.clip(RoundedCornerShape(18.dp)).background(if (acik.isEmpty()) Color.White.copy(alpha = 0.08f) else R2.turuncu.copy(alpha = 0.22f))
             .border(1.dp, if (acik.isEmpty()) Color.White.copy(alpha = 0.16f) else R2.turuncuAcik, RoundedCornerShape(18.dp))
-            .clickable { a.sayfa.value = "hatlar" }.padding(horizontal = 12.dp, vertical = 7.dp),
+            .clickable { a.git("hatlar") }.padding(horizontal = 12.dp, vertical = 7.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Box(Modifier.size(8.dp).clip(CircleShape).background(if (acik.isEmpty()) R2.sisli3 else R2.turuncuAcik))
@@ -73,22 +73,22 @@ fun AyarlarEkrani(a: AnaEkran) {
     val hatlar = a.hatlar.value
     val acikHat = hatlar.count { Depo.hat(it.anahtar).acik }
     Column(Modifier.fillMaxSize()) {
-        UstAlan("Ayarlar", geri = if (a.sayfa.value != null) ({ a.sayfa.value = null }) else null)
+        UstAlan("Ayarlar", geri = if (a.sayfa.value != null) ({ a.geri() }) else null)
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 14.dp)) {
             if (!kurulumTam) {
-                AyarKarti("ayar", "Kurulumu tamamla", "Varsayılan arama uygulaması, izinler ve tuş algılama", "Eksik", true) { a.sayfa.value = "kurulum" }
+                AyarKarti("ayar", "Kurulumu tamamla", "Varsayılan arama uygulaması, izinler ve tuş algılama", "Eksik", true) { a.git("kurulum") }
                 Spacer(Modifier.height(14.dp))
             }
             Etiket("Arayanı karşıla", modifier = Modifier.padding(start = 2.dp, bottom = 8.dp))
-            AyarKarti("duyuru", "Telesekreter menüsü", "Arayana “servis için 2'ye basın” gibi seçenekler dinletir", null) { a.sayfa.value = "menu" }
+            AyarKarti("duyuru", "Telesekreter menüsü", "Arayana “servis için 2'ye basın” gibi seçenekler dinletir", null) { a.git("menu") }
             AyarKarti("tel", "Hatlar", if (hatlar.size > 1) "Hat 1 ve Hat 2 için ayrı ayar: kendisi açsın, aramaları kapat" else "Kendisi açsın, aramaları kapat",
-                if (acikHat > 0) "$acikHat açık" else null) { a.sayfa.value = "hatlar" }
-            AyarKarti("yazi", "Yazıdan ses", "Yazdığın metni okutur, arkasına müzik ekler", null) { a.sayfa.value = "yazidan" }
+                if (acikHat > 0) "$acikHat açık" else null) { a.git("hatlar") }
+            AyarKarti("yazi", "Yazıdan ses", "Yazdığın metni okutur, arkasına müzik ekler", null) { a.git("yazidan") }
             Spacer(Modifier.height(14.dp))
             Etiket("Güvenlik ve kayıt", modifier = Modifier.padding(start = 2.dp, bottom = 8.dp))
-            AyarKarti("kalkan", "Numara engelleme", "Gizli, istenmeyen ya da seçtiğin numaralar çalmaz", if (Depo.spamListe().isNotEmpty()) "${Depo.spamListe().size} numara" else null) { a.sayfa.value = "toplu" }
-            AyarKarti("mik", "Görüşme kayıtları", "Görüşmeleri kaydet ve dinle", when (Depo.kayitModu) { "hepsi" -> "Hepsi"; "secili" -> "Seçili"; "elle" -> "Elle"; "kapali" -> "Kapalı"; else -> null }) { a.sayfa.value = "kayitlar" }
-            AyarKarti("bant", "İzinler ve kurulum", "Varsayılan uygulama, izinler, tuş algılama", if (kurulumTam) "Tamam" else "Eksik", !kurulumTam) { a.sayfa.value = "kurulum" }
+            AyarKarti("kalkan", "Numara engelleme", "Gizli, istenmeyen ya da seçtiğin numaralar çalmaz", if (Depo.spamListe().isNotEmpty()) "${Depo.spamListe().size} numara" else null) { a.git("toplu") }
+            AyarKarti("mik", "Görüşme kayıtları", "Görüşmeleri kaydet ve dinle", when (Depo.kayitModu) { "hepsi" -> "Hepsi"; "secili" -> "Seçili"; "elle" -> "Elle"; "kapali" -> "Kapalı"; else -> null }) { a.git("kayitlar") }
+            AyarKarti("bant", "İzinler ve kurulum", "Varsayılan uygulama, izinler, tuş algılama", if (kurulumTam) "Tamam" else "Eksik", !kurulumTam) { a.git("kurulum") }
             Spacer(Modifier.height(14.dp))
             Etiket("Ses karşıya giderken", modifier = Modifier.padding(start = 2.dp, bottom = 8.dp))
             Kart(Modifier.fillMaxWidth()) {

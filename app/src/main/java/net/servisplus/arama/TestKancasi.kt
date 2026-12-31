@@ -12,8 +12,10 @@ object TestKancasi {
             hatlar.forEach { Depo.hatYaz(it, HatAyar(true, ad.getOrElse(0) { "menu" }, ad.getOrElse(1) { "her" }, ad.getOrElse(2) { "0" }.toIntOrNull() ?: 0)) }
         }
         i.getStringExtra("test_spam")?.let { Depo.spamEkle(it) }
-        i.getStringExtra("test_sekme")?.let { a.sekme.value = it; a.sayfa.value = null }
-        i.getStringExtra("test_sayfa")?.let { a.sayfa.value = it }
+        i.getStringExtra("test_sekme")?.let { a.sekme.value = it; a.sifirla() }
+        i.getStringExtra("test_sayfa")?.let { s ->
+            a.sayfa.value = if (s == "a_hat:ilk") "a_hat:" + (Veri.hatlar(a).firstOrNull()?.anahtar ?: "tek") else s
+        }
     }
 
     private fun ornekSesler() {

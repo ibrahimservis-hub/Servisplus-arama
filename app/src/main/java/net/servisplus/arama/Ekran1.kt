@@ -121,7 +121,7 @@ fun TuslarEkrani(a: AnaEkran) {
                     }
                     DropdownMenu(expanded = menuAcik, onDismissRequest = { menuAcik = false }) {
                         listOf("menu" to "Telesekreter menüsü", "yazidan" to "Yazıdan ses oluştur", "hatlar" to "Hatlar ve engelleme", "kayitlar" to "Görüşme kayıtları", "kurulum" to "İzinler ve kurulum").forEach { (k, t) ->
-                            DropdownMenuItem(text = { Yazi(t, 14.sp) }, onClick = { menuAcik = false; a.sayfa.value = k })
+                            DropdownMenuItem(text = { Yazi(t, 14.sp) }, onClick = { menuAcik = false; a.git(k) })
                         }
                     }
                 }
@@ -132,7 +132,7 @@ fun TuslarEkrani(a: AnaEkran) {
             if (!a.kurulumTam.value) {
                 Row(
                     Modifier.fillMaxWidth().shadow(6.dp, RoundedCornerShape(16.dp)).clip(RoundedCornerShape(16.dp)).background(R2.turuncuDegrade)
-                        .clickable { a.sayfa.value = "kurulum" }.padding(14.dp), verticalAlignment = Alignment.CenterVertically
+                        .clickable { a.git("kurulum") }.padding(14.dp), verticalAlignment = Alignment.CenterVertically
                 ) {
                     Column(Modifier.weight(1f)) {
                         Yazi("Kurulumu tamamla", 15.sp, Color.White, FontWeight.Bold)
@@ -187,7 +187,7 @@ fun TuslarEkrani(a: AnaEkran) {
                             Modifier.weight(1f).height(52.dp).shadow(4.dp, RoundedCornerShape(16.dp)).clip(RoundedCornerShape(16.dp)).background(R2.kart)
                                 .combinedClickable(
                                     onClick = { numara += n; ton?.startTone(dtmfTon(n), 120) },
-                                    onLongClick = { when (n) { "0" -> numara += "+"; "1" -> a.sayfa.value = "menu" } }
+                                    onLongClick = { when (n) { "0" -> numara += "+"; "1" -> a.git("menu") } }
                                 ),
                             horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center
                         ) {
@@ -222,7 +222,7 @@ fun TuslarEkrani(a: AnaEkran) {
             Spacer(Modifier.height(10.dp))
             if (hatlar.size > 1) {
                 val t = when (val v = Depo.varsayilanHat) { "sor" -> "Her seferinde sor"; else -> hatlar.getOrNull(v.toIntOrNull() ?: 0)?.let { "${it.baslik} · ${it.ad}" } ?: "Her seferinde sor" }
-                Yazi("Varsayılan hat: $t", 11.sp, R2.alt, modifier = Modifier.align(Alignment.CenterHorizontally).clickable { a.sayfa.value = "hatlar" })
+                Yazi("Varsayılan hat: $t", 11.sp, R2.alt, modifier = Modifier.align(Alignment.CenterHorizontally).clickable { a.git("hatlar") })
             }
             Spacer(Modifier.height(16.dp))
         }

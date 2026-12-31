@@ -214,6 +214,8 @@ object Depo {
     var kayitModu: String
         get() = p.getString("kayitmod", "hepsi") ?: "hepsi"
         set(v) { p.edit().putString("kayitmod", v).apply(); degisti() }
+    fun metinOku(k: String): String = p.getString("m_$k", "") ?: ""
+    fun metinYaz(k: String, v: String) { p.edit().putString("m_$k", v).apply() }
     var kayitBilgilendir: Boolean
         get() = p.getBoolean("kayitbilgi", true)
         set(v) { p.edit().putBoolean("kayitbilgi", v).apply(); degisti() }
