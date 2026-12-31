@@ -102,10 +102,15 @@ object Depo {
     var sesiYukselt: Boolean
         get() = p.getBoolean("yukselt", true)
         set(v) { p.edit().putBoolean("yukselt", v).apply(); degisti() }
-    /** "arama": arama ses kanalı, "medya": medya kanalı. Telefona göre biri daha yüksek gider. */
+    /**
+     * Ses hoparlörden çalar, mikrofon karşıya taşır. "arama" kanalını telefonun yankı engelleyicisi kendi sesi sayıp siliyor
+     * (İbrahim Honor 400'de karşı taraf duymadı), o yüzden varsayılan medya. Telefona göre medya/alarm/zil denenir.
+     */
     var sesYolu: String
-        get() = p.getString("sesyolu", "arama") ?: "arama"
-        set(v) { p.edit().putString("sesyolu", v).apply(); degisti() }
+        get() = p.getString("sesyolu2", "medya") ?: "medya"
+        set(v) { p.edit().putString("sesyolu2", v).apply(); degisti() }
+    val sesYollari = listOf("medya", "alarm", "zil", "arama")
+    fun sesYoluAdi(y: String = sesYolu) = when (y) { "medya" -> "Medya sesi"; "alarm" -> "Alarm sesi"; "zil" -> "Zil sesi"; else -> "Arama sesi" }
     /** "sor" ya da hat sırası "0"/"1". */
     var varsayilanHat: String
         get() = p.getString("varsayilanhat", "sor") ?: "sor"

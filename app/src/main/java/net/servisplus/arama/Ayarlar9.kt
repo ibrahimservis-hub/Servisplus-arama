@@ -516,8 +516,8 @@ fun SeslerSayfa9(a: AnaEkran) {
             Kart9 {
                 Satir9(Renk9.turuncu, "hop", "Hoparlörü aç", "Ses mikrofondan karşıya gider", false, anahtar = Depo.hoparlorAc, degis = { Depo.hoparlorAc = it }) {}
                 Satir9(Renk9.turuncu, "hop", "Sesi en yükseğe al", "Bitince eski seviyeye döner", false, anahtar = Depo.sesiYukselt, degis = { Depo.sesiYukselt = it }) {}
-                Satir9(Renk9.mavi, "dalga", "Ses yolu", "Karşı taraf kısık duyarsa değiştir", true, deger = if (Depo.sesYolu == "medya") "Medya sesi" else "Arama sesi") {
-                    Depo.sesYolu = if (Depo.sesYolu == "medya") "arama" else "medya"
+                Satir9(Renk9.mavi, "dalga", "Ses yolu", "Karşı taraf kısık duyarsa değiştir", true, deger = Depo.sesYoluAdi()) {
+                    val l = Depo.sesYollari; Depo.sesYolu = l[(l.indexOf(Depo.sesYolu) + 1).mod(l.size)]
                 }
             }
         }

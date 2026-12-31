@@ -165,8 +165,7 @@ fun SeslerimEkrani(a: AnaEkran) {
                     Yazi("Karşı taraf sesi kısık duyarsa diğerini dene", 11.sp, R2.alt)
                     Spacer(Modifier.height(8.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Cip("Arama sesi", Depo.sesYolu == "arama") { Depo.sesYolu = "arama" }
-                        Cip("Medya sesi", Depo.sesYolu == "medya") { Depo.sesYolu = "medya" }
+                        Depo.sesYollari.forEach { y -> Cip(Depo.sesYoluAdi(y).removeSuffix(" sesi"), Depo.sesYolu == y) { Depo.sesYolu = y } }
                     }
                 }
             }

@@ -294,6 +294,15 @@ private fun TelesekreterKarti(call: Call, d: Telesekreter.Durum, calan: Calici.C
                 }, 11.sp, Soluk2)
             }
         }
+        Spacer(Modifier.height(8.dp))
+        Depo.surum.collectAsState().value
+        Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Color(0xFF2A1F0E)).clickable { Calici.yoluDegistir(c) }.padding(horizontal = 12.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Yazi("Karşı taraf duymuyor mu?", 13.sp, Color.White, FontWeight.SemiBold)
+                Yazi("Dokun, başka ses yolunu dene · şu an ${Depo.sesYoluAdi()}", 11.sp, Color(0xFFD7C4A1))
+            }
+            Yazi("Değiştir", 12.5.sp, Color(0xFFF5A623), FontWeight.Bold)
+        }
         Spacer(Modifier.height(12.dp))
         Yazi("Tuş duyulmazsa sen seç:", 11.5.sp, Soluk2)
         Spacer(Modifier.height(8.dp))

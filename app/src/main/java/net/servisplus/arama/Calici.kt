@@ -52,6 +52,22 @@ object Calici {
         }
     }
 
+    private class Son(val f: File, val id: String?, val ad: String, val numara: String?, val zincir: Boolean, val sonra: (() -> Unit)?)
+    private var son: Son? = null
+
+    /** Görüşmede "karşı taraf duymuyor" denince sıradaki ses yoluna geçer ve çalan sesi baştan yeniden çalar. */
+    fun yoluDegistir(c: Context): String {
+        val l = Depo.sesYollari
+        val yeni = l[(l.indexOf(Depo.sesYolu) + 1).mod(l.size)]
+        val calarken = mp != null
+        if (calarken) geriAl(c)
+        Depo.sesYolu = yeni
+        val s = son
+        if (calarken && s != null) dosyaCal(c, s.f, s.id, s.ad, s.numara, s.zincir, s.sonra)
+        Telesekreter.olay("Ses yolu değişti: " + Depo.sesYoluAdi(yeni))
+        return yeni
+    }
+
     private fun ilkAd(ad: String) = ad.trim().split(" ").firstOrNull() ?: ad
 
     fun dosyaCal(c: Context, f: File, id: String?, ad: String, numara: String?, zincir: Boolean = false, sonra: (() -> Unit)? = null) {
@@ -59,13 +75,19 @@ object Calici {
         hazirla(c)
         val oyuncu = MediaPlayer()
         try {
-            val medya = Depo.sesYolu == "medya"
+            val yol = Depo.sesYolu
             oyuncu.setAudioAttributes(
                 AudioAttributes.Builder()
-                    .setUsage(if (medya) AudioAttributes.USAGE_MEDIA else AudioAttributes.USAGE_VOICE_COMMUNICATION)
-                    .setContentType(if (medya) AudioAttributes.CONTENT_TYPE_MUSIC else AudioAttributes.CONTENT_TYPE_SPEECH)
+                    .setUsage(when (yol) {
+                        "medya" -> AudioAttributes.USAGE_MEDIA
+                        "alarm" -> AudioAttributes.USAGE_ALARM
+                        "zil" -> AudioAttributes.USAGE_NOTIFICATION_RINGTONE
+                        else -> AudioAttributes.USAGE_VOICE_COMMUNICATION
+                    })
+                    .setContentType(if (yol == "arama") AudioAttributes.CONTENT_TYPE_SPEECH else AudioAttributes.CONTENT_TYPE_MUSIC)
                     .build()
             )
+            son = Son(f, id, ad, numara, zincir, sonra)
             oyuncu.setDataSource(f.path)
             oyuncu.prepare()
             oyuncu.setOnCompletionListener {
@@ -98,7 +120,12 @@ object Calici {
 
     private fun hazirla(c: Context) {
         val am = c.getSystemService(AudioManager::class.java)
-        akis = if (Depo.sesYolu == "medya") AudioManager.STREAM_MUSIC else AudioManager.STREAM_VOICE_CALL
+        akis = when (Depo.sesYolu) {
+            "medya" -> AudioManager.STREAM_MUSIC
+            "alarm" -> AudioManager.STREAM_ALARM
+            "zil" -> AudioManager.STREAM_RING
+            else -> AudioManager.STREAM_VOICE_CALL
+        }
         if (Depo.hoparlorAc && !Cagri.hoparlorMu && Cagri.aramalar.value.isNotEmpty()) { Cagri.hoparlor(true); hoparloruBizActik = true }
         if (Depo.sesiYukselt && eskiSes < 0) {
             try { eskiSes = am.getStreamVolume(akis); am.setStreamVolume(akis, am.getStreamMaxVolume(akis), 0) } catch (_: Exception) {}

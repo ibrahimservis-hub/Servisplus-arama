@@ -170,8 +170,8 @@ fun AyarlarEkrani6(a: AnaEkran) {
             GrupKart {
                 AyarSatir6("hop", "Hoparlörü aç", "Ses mikrofon üzerinden karşıya gider", son = false, anahtar = Depo.hoparlorAc, degis = { Depo.hoparlorAc = it }) { Depo.hoparlorAc = !Depo.hoparlorAc }
                 AyarSatir6("hop", "Sesi en yükseğe al", "Bitince eski seviyeye döner", son = false, anahtar = Depo.sesiYukselt, degis = { Depo.sesiYukselt = it }) { Depo.sesiYukselt = !Depo.sesiYukselt }
-                AyarSatir6("dalga", "Ses yolu", if (Depo.sesYolu == "medya") "Medya sesi · karşı taraf kısık duyarsa değiştir" else "Arama sesi · karşı taraf kısık duyarsa değiştir", son = true) {
-                    Depo.sesYolu = if (Depo.sesYolu == "medya") "arama" else "medya"
+                AyarSatir6("dalga", "Ses yolu", Depo.sesYoluAdi() + " · karşı taraf duymazsa değiştir", son = true) {
+                    val l = Depo.sesYollari; Depo.sesYolu = l[(l.indexOf(Depo.sesYolu) + 1).mod(l.size)]
                 }
             }
             ListeBolum("Uygulama")

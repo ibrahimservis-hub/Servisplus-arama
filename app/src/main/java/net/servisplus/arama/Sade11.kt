@@ -152,7 +152,7 @@ fun GelismisSayfa(a: AnaEkran) {
                 val yontem = when (Depo.kayitYontemi) { "honor" -> "Honor servisi"; "arama" -> "Arama sesi"; "iletisim" -> "İletişim sesi"; "tanima" -> "Mikrofon"; "hoparlor" -> "Hoparlör"; else -> "Otomatik" }
                 OkSatir11("Kayıtta karşı tarafın sesi", yontem, false) { a.git("a_yontem") }
                 AnahtarSatir11("Başta kayıt duyurusu", "\"Bu görüşme kaydedilmektedir\"", Depo.kayitBilgilendir, false, { Depo.kayitBilgilendir = it })
-                OkSatir11("Karşıya ses yolu", if (Depo.sesYolu == "medya") "Medya sesi" else "Arama sesi", false, "Karşı taraf kısık duyarsa değiştir") { Depo.sesYolu = if (Depo.sesYolu == "medya") "arama" else "medya" }
+                OkSatir11("Karşıya ses yolu", Depo.sesYoluAdi(), false, "Karşı taraf duymazsa değiştir, sırayla dener") { val l = Depo.sesYollari; Depo.sesYolu = l[(l.indexOf(Depo.sesYolu) + 1).mod(l.size)] }
                 AnahtarSatir11("Ses çalarken hoparlörü aç", "Ses mikrofondan karşıya gider", Depo.hoparlorAc, false, { Depo.hoparlorAc = it })
                 AnahtarSatir11("Sesi en yükseğe al", "Bitince eski seviyeye döner", Depo.sesiYukselt, false, { Depo.sesiYukselt = it })
                 AnahtarSatir11("Tuş beklerken mikrofonu kapat", "Kapatırsan arayanın tuşu duyulmaz, tuşu sen seçersin", Depo.tusBeklerkenSessiz, true, { Depo.tusBeklerkenSessiz = it })
@@ -468,6 +468,25 @@ fun KapsulSayfa(a: AnaEkran) {
                     Yazi("İzin verildi. Arama ekranından çıkınca kapsül üstte görünür.", 13.sp, Color(0xFFB8E0C2), satir = 2)
                 }
             }
+        }
+    }
+}
+
+
+/** Telefon sekmesinde: hiçbir hatta telesekreter açık değilse aramalar kendisi açılmaz; tek dokunuşla Hat 1'de aç. */
+@Composable
+fun TelesekreterKapaliSerit(a: AnaEkran) {
+    Depo.surum.collectAsState().value
+    val hatlar = hatlar11(a)
+    if (hatlar.isEmpty() || hatlar.any { Depo.hat(it.first).acik }) return
+    val ilk = hatlar.first()
+    Row(Modifier.padding(start = 16.dp, end = 16.dp, top = 6.dp).fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Color(0xFF3A1A1C)).padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Yazi("Telesekreter kapalı", 14.sp, Color.White, FontWeight.SemiBold)
+            Yazi("Aramalar kendisi açılmaz", 12.sp, Color(0xFFFFB3AE))
+        }
+        Box(Modifier.clip(RoundedCornerShape(16.dp)).background(Renk9.yesil).clickable { Telesekreter.hatAcKapat(ilk.first, true) }.padding(horizontal = 12.dp, vertical = 8.dp)) {
+            Yazi("${ilk.second}'de aç", 13.sp, Color.Black, FontWeight.Bold)
         }
     }
 }

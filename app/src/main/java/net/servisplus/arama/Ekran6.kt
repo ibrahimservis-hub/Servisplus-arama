@@ -231,6 +231,7 @@ fun TelefonEkrani(a: AnaEkran) {
             }
         }
         AnaDurumSeridi(a)
+        TelesekreterKapaliSerit(a)
         Spacer(Modifier.height(10.dp))
         Filtre(filtre, listOf("Tümü", "Cevapsız", "Engellenen")) { filtre = it }
         Spacer(Modifier.height(4.dp))
