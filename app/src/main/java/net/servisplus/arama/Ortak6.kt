@@ -214,11 +214,16 @@ fun BittiOzet(act: ComponentActivity) {
     var kalan by remember { mutableStateOf(1f) }
     LaunchedEffect(bekle) {
         if (!bekle) return@LaunchedEffect
+        // İbrahim (1.16): telefonda özet hiç görünmeden kapanıyordu. Ekran kararmışken (kulak sensörü) ya da
+        // arama ekranı öne gelmeden sayılmasın: önce ekranın açık ve görünür olmasını bekle, sonra 1,5 sn göster.
+        val pm = c.getSystemService(android.os.PowerManager::class.java)
+        var bekleme = 0
+        while (bekleme < 100 && (!act.lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED) || pm?.isInteractive == false)) { delay(50); bekleme++ }
         val bas = System.currentTimeMillis()
         while (true) {
             val gecen = System.currentTimeMillis() - bas
-            kalan = (1f - gecen / 1000f).coerceAtLeast(0f)
-            if (gecen >= 1000) break
+            kalan = (1f - gecen / 1500f).coerceAtLeast(0f)
+            if (gecen >= 1500) break
             delay(30)
         }
         act.finish()
