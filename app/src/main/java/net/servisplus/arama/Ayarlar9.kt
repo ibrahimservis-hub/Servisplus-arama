@@ -730,19 +730,19 @@ fun EngellenenSayfa9(a: AnaEkran) {
 @Composable
 private fun RowScope.DurumCip(firca: Brush, ikon: String, ad: String, durum: String, on: Boolean, tik: () -> Unit, uzun: () -> Unit) {
     Row(
-        Modifier.weight(1f).height(52.dp).clip(RoundedCornerShape(16.dp)).background(R2.kart)
-            .border(1.dp, if (on) Color(0xFF2F5A3B) else Color(0xFF2C2C2E), RoundedCornerShape(16.dp))
+        Modifier.weight(1f).height(38.dp).clip(RoundedCornerShape(19.dp)).background(R2.kart)
+            .border(1.dp, if (on) Color(0xFF2F5A3B) else Color(0xFF2C2C2E), RoundedCornerShape(19.dp))
             .semantics { contentDescription = "$ad $durum" }
-            .combinedClickable(onClick = tik, onLongClick = uzun).padding(horizontal = 9.dp),
+            .combinedClickable(onClick = tik, onLongClick = uzun).padding(horizontal = 7.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Box(Modifier.size(30.dp).clip(CircleShape).background(if (on) firca else Brush.linearGradient(listOf(Color(0xFF3A3A3C), Color(0xFF3A3A3C)))), contentAlignment = Alignment.Center) {
-            CizgiIkon(ikon, 18.dp, Color.White, 1.9f)
+        Box(Modifier.size(22.dp).clip(CircleShape).background(if (on) firca else Brush.linearGradient(listOf(Color(0xFF3A3A3C), Color(0xFF3A3A3C)))), contentAlignment = Alignment.Center) {
+            CizgiIkon(ikon, 13.dp, Color.White, 2f)
         }
-        Spacer(Modifier.width(8.dp))
+        Spacer(Modifier.width(7.dp))
         Column {
-            Yazi(ad, 13.sp, R2.yazi, FontWeight.SemiBold)
-            Yazi(durum, 11.5.sp, if (on) R2.turuncuAcik else R2.alt, FontWeight.Medium)
+            Yazi(ad, 11.5.sp, R2.yazi, FontWeight.SemiBold)
+            Yazi(durum, 10.sp, if (on) R2.turuncuAcik else R2.alt, FontWeight.Medium)
         }
     }
 }
