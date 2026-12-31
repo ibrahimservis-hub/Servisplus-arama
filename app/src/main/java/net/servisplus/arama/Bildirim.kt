@@ -90,8 +90,8 @@ object Bildirim {
             .setContentIntent(ekranPI(c))
             .setColor(0xFF0A1F44.toInt())
         call?.let { Cagri.baslangic[it] }?.let { b.setWhen(it).setShowWhen(true) }
-        b.addAction(0, "Hoparlör", eylemPI(c, CagriAlici.HOPARLOR, 5))
         if (sek) b.addAction(0, "Devral", eylemPI(c, CagriAlici.DEVRAL, 6))
+        b.addAction(0, "Hoparlör", eylemPI(c, CagriAlici.HOPARLOR, 5))
         if (stil) {
             try {
                 b.setStyle(NotificationCompat.CallStyle.forOngoingCall(Person.Builder().setName(ad).setImportant(true).build(), eylemPI(c, CagriAlici.KAPAT, 4)))

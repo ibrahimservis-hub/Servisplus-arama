@@ -99,9 +99,9 @@ adb emu gsm call 05051112233; sleep 7; cek otomatik-acildi
 sleep 5; cek otomatik-menu
 adb shell input keyevent HOME; sleep 3; cek kapsul-sekreter
 adb shell cmd statusbar expand-notifications; sleep 2; cek kapsul-bildirim; adb shell cmd statusbar collapse; sleep 1
-python3 test/ui.py tap "Devral" || adb shell input tap 640 120; sleep 3; cek kapsul-devral-sonrasi
+adb shell input tap 706 187; sleep 3; cek kapsul-devral-sonrasi
 adb shell input keyevent HOME; sleep 3; cek kapsul-konusma
-python3 test/ui.py tap "Arama kapsülü, aramaya dönmek için dokun" || adb shell input tap 540 120; sleep 3; cek kapsul-dokun-geri
+adb shell input tap 470 187; sleep 3; cek kapsul-dokun-geri
 dokunYa "Görüşmeyi devral" 540 1214 3; cek otomatik-devral
 dokun "Görüşmeyi bitir" 3
 adb emu gsm cancel 05051112233; sleep 2
@@ -111,6 +111,8 @@ ac --es test_hat "menu,elle,0" --es test_sekme tuslar
 adb shell input keyevent HOME; sleep 2
 adb emu gsm call 05337776655; sleep 5; cek kapsul-gelen
 adb shell input keyevent HOME; sleep 3; cek kapsul-gelen-evde
+adb shell input swipe 540 250 540 20 200; sleep 2; cek kapsul-gelen-serit-kalkinca
+adb shell input tap 960 187; sleep 3; cek kapsul-gelen-cevaplandi
 adb emu gsm cancel 05337776655; sleep 3; cek kapsul-kalkti
 
 # --- Engellenen numara ---
