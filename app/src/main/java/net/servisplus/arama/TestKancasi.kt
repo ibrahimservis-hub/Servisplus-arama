@@ -5,7 +5,7 @@ import android.content.Intent
 /** Yalnız test sürümünde: emülatör testinde ekranları açmak ve örnek veri yüklemek için. */
 object TestKancasi {
     fun uygula(a: AnaEkran, i: Intent) {
-        if (i.hasExtra("test_ornek") && Depo.sesler().isEmpty()) ornekSesler()
+        if (i.hasExtra("test_ornek") && Depo.sesler().none { it.dosya.startsWith("ornek_") }) ornekSesler()
         i.getStringExtra("test_hat")?.let { v ->
             val ad = v.split(",")
             val hatlar = Veri.hatlar(a).map { it.anahtar }.ifEmpty { listOf("tek") }

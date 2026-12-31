@@ -202,7 +202,7 @@ object Telesekreter {
                 }
                 else -> basla(c, call)
             }
-        }, 1500)
+        }, if (Depo.ses(Depo.menu().bekleSesId) != null) 200L else 1500L)
     }
 
     /** Kullanıcı görüşmeyi devralır: ses durur, hoparlör ve ses seviyesi eski haline döner. */
@@ -230,6 +230,12 @@ object Telesekreter {
     // ---------- Hazır karşılama: hiç ses kaydedilmemişse telefonun Türkçe okuma sesiyle oluşturulur ----------
     private val alan = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.Default)
     fun hazirMetinYazisi(): String = hazirMetin()
+
+    /** Bir hatta telesekreteri aç/kapat. Açarken "Kendisi açsın" kapalıysa 5 sn yapılır (İbrahim otomatik açma istiyor). */
+    fun hatAcKapat(anahtar: String, acik: Boolean) {
+        val h = Depo.hat(anahtar)
+        Depo.hatYaz(anahtar, h.copy(acik = acik, otoAcSn = if (acik && h.otoAcSn == 0) 5 else h.otoAcSn))
+    }
     /** Telesekreter sekmesinde hazır karşılamayı dinlemek için: hazırsa hemen, değilse oluşturup çalar. */
     fun hazirDinle(c: Context, cal: (java.io.File) -> Unit) {
         val f = hazirDosya(c)

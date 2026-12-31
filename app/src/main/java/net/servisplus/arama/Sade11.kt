@@ -97,7 +97,7 @@ fun AyarlarSade(a: AnaEkran) {
                 val hatlar = hatlar11(a)
                 hatlar.forEach { (k, b, ad) ->
                     val h = Depo.hat(k)
-                    AnahtarSatir11(hatAdi11(b, ad), hatAlt11(h), h.acik, false, { Depo.hatYaz(k, h.copy(acik = it)) }) { a.git("a_hat:$k") }
+                    AnahtarSatir11(hatAdi11(b, ad), hatAlt11(h), h.acik, false, { Telesekreter.hatAcKapat(k, it) }) { a.git("a_hat:$k") }
                 }
                 OkSatir11("Karşılama sesi", Depo.ses(Depo.menu().karsilamaId)?.ad ?: "Hazır karşılama", true) { karsilamaSec = true }
             }
@@ -228,6 +228,19 @@ fun TelesekreterSade(a: AnaEkran) {
                 }
             }
             hatlar11(a).forEach { (k, b, _) -> val h = Depo.hat(k); if (h.acik) TelesekreterUyari(a, k, b, h) }
+            if (hatlar11(a).none { Depo.hat(it.first).acik }) {
+                val ilk = hatlar11(a).first()
+                Row(Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp).fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Color(0xFF3A1A1C)).padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Yazi("Telesekreter kapalı", 15.sp, Color.White, FontWeight.SemiBold)
+                        Yazi("Hiçbir hatta açık değil, aramalar normal çalar.", 12.5.sp, Color(0xFFFFB3AE), satir = 2)
+                    }
+                    Spacer(Modifier.width(10.dp))
+                    Box(Modifier.clip(RoundedCornerShape(18.dp)).background(Renk9.yesil).clickable { Telesekreter.hatAcKapat(ilk.first, true) }.padding(horizontal = 14.dp, vertical = 9.dp)) {
+                        Yazi("${ilk.second}'de aç", 13.5.sp, Color.Black, FontWeight.Bold)
+                    }
+                }
+            }
             ListeBolum("Tuşa basınca ne çalsın")
             Kart9 {
                 m.tuslar.forEach { t ->
@@ -253,7 +266,7 @@ fun TelesekreterSade(a: AnaEkran) {
                 val hatlar = hatlar11(a)
                 hatlar.forEachIndexed { i, (k, b, ad) ->
                     val h = Depo.hat(k)
-                    AnahtarSatir11(hatAdi11(b, ad), hatAlt11(h), h.acik, i == hatlar.size - 1, { Depo.hatYaz(k, h.copy(acik = it)) }) { a.git("a_hat:$k") }
+                    AnahtarSatir11(hatAdi11(b, ad), hatAlt11(h), h.acik, i == hatlar.size - 1, { Telesekreter.hatAcKapat(k, it) }) { a.git("a_hat:$k") }
                 }
             }
             Spacer(Modifier.height(10.dp))
@@ -391,7 +404,8 @@ fun YaziylaOlustur(a: AnaEkran) {
             Depo.sesEkle(s)
             Depo.menuYaz(Depo.menu().copy(karsilamaId = s.id))
             Onizleme.durdur()
-            Toast.makeText(c, "Kaydedildi, karşılama olarak seçildi", Toast.LENGTH_SHORT).show()
+            val kapali = hatlar11(a).none { Depo.hat(it.first).acik }
+            Toast.makeText(c, if (kapali) "Kaydedildi. Telesekreter kapalı, Telesekreter sayfasından hatta aç." else "Kaydedildi, karşılama olarak seçildi", Toast.LENGTH_LONG).show()
             a.geri()
         }
     }, vazgec = { kaydet = false })

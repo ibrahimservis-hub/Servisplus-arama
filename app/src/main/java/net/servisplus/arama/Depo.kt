@@ -82,7 +82,7 @@ object Depo {
         return (0 until a.length()).map { Ses.oku(a.getJSONObject(it)) }.filter { sesDosyasi(it.dosya).exists() }
     }
     private fun sesleriYaz(l: List<Ses>) { p.edit().putString("sesler", JSONArray(l.map { it.json() }).toString()).apply(); degisti() }
-    fun sesEkle(s: Ses) = sesleriYaz(sesler() + s)
+    @Synchronized fun sesEkle(s: Ses) = sesleriYaz(sesler() + s)
     fun sesGuncelle(s: Ses) = sesleriYaz(sesler().map { if (it.id == s.id) s else it })
     fun sesSil(id: String) {
         sesler().firstOrNull { it.id == id }?.let { sesDosyasi(it.dosya).delete() }

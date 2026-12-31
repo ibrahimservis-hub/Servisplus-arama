@@ -137,7 +137,7 @@ object Hizli9 {
             hatlar.forEach { Depo.hatYaz(it, Depo.hat(it).copy(acik = false)) }
         } else {
             val once = Depo.metinOku("sekreter_once").split(",").filter { it.isNotBlank() && it in hatlar }
-            (once.ifEmpty { hatlar }).forEach { Depo.hatYaz(it, Depo.hat(it).copy(acik = true)) }
+            (once.ifEmpty { hatlar }).forEach { Telesekreter.hatAcKapat(it, true) }
         }
     }
     fun kayitAcik() = Depo.kayitModu != "kapali"
@@ -330,7 +330,7 @@ fun TelesekreterSayfa9(a: AnaEkran, sekmede: Boolean) {
                                 Box(Modifier.size(12.dp, 10.dp).clip(RoundedCornerShape(2.dp)).background(Color.White.copy(alpha = 0.6f)))
                             }
                             Spacer(Modifier.weight(1f))
-                            Anahtar(h.acik) { Depo.hatYaz(k, h.copy(acik = it)) }
+                            Anahtar(h.acik) { Telesekreter.hatAcKapat(k, it) }
                         }
                         Spacer(Modifier.height(14.dp))
                         Yazi(if (ad.isNotBlank() && b != ad) "$b · $ad" else b, 14.sp, R2.yazi, FontWeight.SemiBold)
@@ -376,7 +376,7 @@ fun HatSayfa9(a: AnaEkran, anahtar: String) {
                     Yazi("Telesekreter", 16.sp, R2.yazi, FontWeight.SemiBold)
                     Yazi(if (h.acik) "Bugün $bugun kez ses çalındı" else "Kapalı · bu hat normal çalar", 12.5.sp, R2.alt)
                 }
-                Anahtar(h.acik) { Depo.hatYaz(anahtar, h.copy(acik = it)) }
+                Anahtar(h.acik) { Telesekreter.hatAcKapat(anahtar, it) }
             }
             AcmamaUyarisi(h, {})
             ListeBolum("Ne zaman çalışsın")
