@@ -136,7 +136,16 @@ object Calici {
             eskiGurultu = am.getParameters("noise_suppression").substringAfter("=", "").ifBlank { "auto" }
             am.setParameters("noise_suppression=off")
         } catch (_: Exception) {}
-        Telesekreter.olay("Ses çalıyor · yol ${Depo.sesYoluAdi()} · hoparlör ${if (Cagri.hoparlorMu) "açık" else "kapalı"} · mikrofon ${if (Cagri.sessizMi) "kapalı" else "açık"} · ses ${try { am.getStreamVolume(akis) } catch (_: Exception) { -1 }}/${try { am.getStreamMaxVolume(akis) } catch (_: Exception) { -1 }}")
+        // Mikrofon açma isteği telefona biraz geç ulaşabilir: çalarken kapalı kalırsa ses karşıya hiç gitmez, o yüzden kontrol edip yeniden aç.
+        alan.launch {
+            for (deneme in 1..3) {
+                delay(600)
+                if (mp == null) return@launch
+                if (Cagri.sessizMi) Cagri.sessiz(false) else break
+            }
+            delay(300)
+            Telesekreter.olay("Ses çalıyor · yol ${Depo.sesYoluAdi()} · hoparlör ${if (Cagri.hoparlorMu) "açık" else "kapalı"} · mikrofon ${if (Cagri.sessizMi) "kapalı" else "açık"} · ses ${try { am.getStreamVolume(akis) } catch (_: Exception) { -1 }}/${try { am.getStreamMaxVolume(akis) } catch (_: Exception) { -1 }}")
+        }
     }
     private var eskiGurultu: String? = null
 
