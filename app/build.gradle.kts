@@ -27,10 +27,12 @@ android {
         }
     }
 
+    // Gizli ayar yoksa (ör. deneme derlemesi) Android'in deneme imzası kullanılır; bu APK eskisinin üstüne kurulmaz.
+    val imzaVar = !System.getenv("ARAMA_KS_SIFRE").isNullOrEmpty() && file("arama-release.jks").exists()
     buildTypes {
-        debug { signingConfig = signingConfigs.getByName("arama") }
+        debug { if (imzaVar) signingConfig = signingConfigs.getByName("arama") }
         release {
-            signingConfig = signingConfigs.getByName("arama")
+            signingConfig = if (imzaVar) signingConfigs.getByName("arama") else signingConfigs.getByName("debug")
             isMinifyEnabled = false
         }
     }

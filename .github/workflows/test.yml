@@ -22,7 +22,7 @@ jobs:
       - name: İmza anahtarı (gizli ayardan)
         env:
           KS: ${{ secrets.ARAMA_KEYSTORE_B64 }}
-        run: echo "$KS" | base64 -d > app/arama-release.jks
+        run: if [ -n "$KS" ]; then echo "$KS" | base64 -d > app/arama-release.jks; fi
 
       - uses: actions/setup-java@v4
         with:
