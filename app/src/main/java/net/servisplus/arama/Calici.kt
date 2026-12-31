@@ -76,6 +76,7 @@ object Calici {
             oyuncu.start()
         } catch (e: Exception) {
             android.util.Log.w("Calici", "Ses calinamadi: " + f.name + " " + f.length(), e)
+            Telesekreter.olay("\"$ad\" çalınamadı · ses dosyası açılmadı")
             oyuncu.release()
             if (!zincir) geriAl(c)
             sonra?.invoke()

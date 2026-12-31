@@ -249,6 +249,40 @@ private fun kayitOzeti(a: AnaEkran): String {
 }
 
 // ---------------------------------------------------------------- TELESEKRETER
+/** Son aramada telesekreterin ne yaptığı: telefonda neden açmadığını gösterir. */
+@Composable
+fun SonOlayKarti() {
+    val o = Telesekreter.sonOlay() ?: return
+    val ne = when {
+        System.currentTimeMillis() - o.first < GUN -> Zaman.saat(o.first)
+        else -> Zaman.gunAdi(o.first) + " " + Zaman.saat(o.first)
+    }
+    Row(Modifier.padding(horizontal = 16.dp).fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(R2.kart).padding(horizontal = 14.dp, vertical = 11.dp), verticalAlignment = Alignment.CenterVertically) {
+        CizgiIkon("saat", 18.dp, R2.alt, 1.8f); Spacer(Modifier.width(10.dp))
+        Column(Modifier.weight(1f)) {
+            Yazi("Son arama · $ne", 11.5.sp, R2.alt, FontWeight.Medium)
+            Yazi(o.second, 13.sp, R2.yazi, satir = 3)
+        }
+    }
+}
+
+/** Hat ayarı şu an kendisi açmayı engelliyorsa nedenini söyler. */
+@Composable
+private fun AcmamaUyarisi(h: HatAyar, ac: () -> Unit, hat: String? = null) {
+    val m = Depo.menu()
+    val neden = when {
+        !h.acik -> "Telesekreter bu hatta kapalı. Açınca aramalar karşılanır."
+        h.otoAcSn == 0 -> "\"Kendisi açsın\" kapalı. Telefon kendisi açmaz, sen açınca menü başlar."
+        h.plan == "mesai" && !Telesekreter.mesaiDisi(m) -> "Şu an mesai saati (${m.mesaiBas}–${m.mesaiBit}). Menü ${m.mesaiBit}'den sonra devreye girer. Hemen denemek için \"Her aramada\" seç."
+        h.plan == "elle" -> "\"Ben başlatınca\" seçili. Telefon kendisi açmaz."
+        else -> null
+    } ?: return
+    Row(Modifier.padding(horizontal = 16.dp, vertical = 6.dp).fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Color(0xFF3A2A12)).clickable { ac() }.padding(horizontal = 14.dp, vertical = 11.dp), verticalAlignment = Alignment.CenterVertically) {
+        CizgiIkon("bilgi", 18.dp, Color(0xFFFFB443), 1.8f); Spacer(Modifier.width(10.dp))
+        Yazi((if (hat != null) "$hat: " else "") + neden, 12.5.sp, Color(0xFFFFD79A), satir = 4, modifier = Modifier.weight(1f))
+    }
+}
+
 @Composable
 fun TelesekreterSayfa9(a: AnaEkran, sekmede: Boolean) {
     Depo.surum.collectAsState().value
@@ -305,6 +339,12 @@ fun TelesekreterSayfa9(a: AnaEkran, sekmede: Boolean) {
                 }
                 if (hatlar.size == 1) Spacer(Modifier.weight(1f))
             }
+            hatlar.forEach { (k, b, _) ->
+                val h = Depo.hat(k)
+                if (h.acik) AcmamaUyarisi(h, { a.git("a_hat:$k") }, b)
+            }
+            Spacer(Modifier.height(8.dp))
+            SonOlayKarti()
             ListeBolum("Menü ve zaman")
             Kart9 {
                 Satir9(Renk9.yesil, "bant", "Tuşlu menü", m.tuslar.joinToString(" · ") { "${it.no} ${it.ad.split(" ").first()}" }.ifBlank { "Karşılama ve tuşlar" }, false) { a.git("menu") }
@@ -338,6 +378,7 @@ fun HatSayfa9(a: AnaEkran, anahtar: String) {
                 }
                 Anahtar(h.acik) { Depo.hatYaz(anahtar, h.copy(acik = it)) }
             }
+            AcmamaUyarisi(h, {})
             ListeBolum("Ne zaman çalışsın")
             Bolmeli9(listOf("her" to "Her aramada", "mesai" to "Mesai dışında", "elle" to "Ben başlatınca"), h.plan) { Depo.hatYaz(anahtar, h.copy(plan = it)) }
             val m = Depo.menu()
@@ -354,6 +395,8 @@ fun HatSayfa9(a: AnaEkran, anahtar: String) {
                 Yazi(if (h.otoAcSn == 0) "Telefon normal çalar, sen açınca menü başlar." else (if (h.otoAcSn == 1) "Arama gelir gelmez" else "${h.otoAcSn} saniye içinde açmazsan") + " telefon kendisi açar, menü başlar. İstediğin an Görüşmeyi devral.",
                     12.sp, R2.alt, modifier = Modifier.padding(start = 14.dp, end = 14.dp, bottom = 14.dp), satir = 3)
             }
+            Spacer(Modifier.height(10.dp))
+            SonOlayKarti()
             ListeBolum("Karşılama")
             Kart9 {
                 var sec by remember { mutableStateOf(false) }

@@ -5,6 +5,7 @@ import android.os.Handler
 import android.os.Looper
 import android.telecom.Call
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.launch
 import java.util.Calendar
 
 /** Tuşlu telesekreter menüsü: karşılama → tuş bekleme → seçilen kayıt. */
@@ -23,7 +24,31 @@ object Telesekreter {
     private var oturumBas = 0L
     private const val EN_UZUN_MS = 15 * 60 * 1000L
 
-    fun hatAnahtari(call: Call) = call.details?.accountHandle?.id ?: "tek"
+    /**
+     * Aramanın hattı. Telefon arama sırasında hattı farklı bir kimlikle bildirebilir (Honor'da görüldü);
+     * o kimlikle kayıtlı ayar yoksa hat listesindeki sırasıyla, tek hat varsa o hatla eşleşir.
+     */
+    fun hatAnahtari(call: Call): String {
+        val id = call.details?.accountHandle?.id ?: return tekHat() ?: "tek"
+        if (Depo.hatKayitli(id)) return id
+        val c = Cagri.servis ?: return id
+        val hatlar = Veri.hatlar(c)
+        hatlar.firstOrNull { it.anahtar.equals(id, ignoreCase = true) }?.let { return it.anahtar }
+        if (hatlar.size == 1) return hatlar[0].anahtar
+        val hesap = call.details?.accountHandle
+        hatlar.firstOrNull { hesap != null && it.handle.componentName == hesap.componentName && (it.anahtar.endsWith(id) || id.endsWith(it.anahtar)) }?.let { return it.anahtar }
+        return id
+    }
+    private fun tekHat(): String? = Cagri.servis?.let { Veri.hatlar(it) }?.singleOrNull()?.anahtar
+
+    /** Son aramada telesekreterin ne yaptığı; telefonda neden açmadığını görmek için ayarlarda gösterilir. */
+    fun olay(metin: String) {
+        Depo.metinYaz("son_olay", "${System.currentTimeMillis()}|$metin")
+        android.util.Log.i("Telesekreter", metin)
+    }
+    fun sonOlay(): Pair<Long, String>? = Depo.metinOku("son_olay").split("|", limit = 2).takeIf { it.size == 2 }?.let { (it[0].toLongOrNull() ?: 0L) to it[1] }
+
+    private fun hatAdi(c: Context, anahtar: String) = Veri.hatlar(c).firstOrNull { it.anahtar == anahtar }?.baslik ?: "Hat"
 
     fun planUygun(plan: String, m: MenuAyar = Depo.menu()): Boolean = when (plan) {
         "her" -> true
@@ -42,10 +67,18 @@ object Telesekreter {
 
     /** Telefon çalmaya başladı: hat ayarında "kendisi açsın" varsa zamanlayıcı kurulur. */
     fun caliyor(c: Context, call: Call) {
-        val ha = Depo.hat(hatAnahtari(call))
-        if (!ha.acik || ha.otoAcSn <= 0 || !planUygun(ha.plan)) return
+        val an = hatAnahtari(call)
+        val ha = Depo.hat(an)
+        val hat = hatAdi(c, an)
+        if (ha.acik) hazirKarsilama(c)
+        when {
+            !ha.acik -> { olay("$hat çaldı · telesekreter bu hatta kapalı, kendisi açmadı"); return }
+            ha.otoAcSn <= 0 -> { olay("$hat çaldı · \"Kendisi açsın\" kapalı, sen açınca menü başlar"); return }
+            !planUygun(ha.plan) -> { olay("$hat çaldı · " + (if (ha.plan == "mesai") "mesai saati içinde olduğu için" else "\"Ben başlatınca\" seçili olduğu için") + " kendisi açmadı"); return }
+        }
+        olay("$hat çaldı · ${if (ha.otoAcSn == 1) "hemen" else "${ha.otoAcSn} sn sonra"} kendisi açacak")
         val r = Runnable {
-            if (Cagri.durum(call) == Call.STATE_RINGING) { bekleyen.add(call); Cagri.cevapla(call) }
+            if (Cagri.durum(call) == Call.STATE_RINGING) { bekleyen.add(call); Cagri.cevapla(call); olay("$hat · telefon kendisi açtı, karşılama başlıyor") }
         }
         otoAc = r
         h.postDelayed(r, ha.otoAcSn * 1000L)
@@ -67,10 +100,11 @@ object Telesekreter {
         val ha = Depo.hat(hatAnahtari(call))
         if (ha.acik && ha.karsilama == "menu") { basla(c, call); return }
         val id = if (ha.acik && ha.karsilama != "yok") ha.karsilama else Depo.cevaplayincaId
-        val s = Depo.ses(id) ?: Depo.sesler().firstOrNull() ?: return
+        val s = Depo.ses(id) ?: Depo.sesler().firstOrNull() ?: hazirSes(c) ?: run { olay("Karşılama sesi yok · Sesler'den bir ses kaydet"); return }
         if (menuCagri != call) oturumBas = System.currentTimeMillis()
         menuCagri = call
         tekSes = s
+        olay("Karşılama çalıyor: ${s.ad}")
         durum.value = Durum("caliyor", null, false, s.ad, s.ad)
         Calici.cal(c, s, Cagri.numara(call), zincir = true) { h.post { if (menuCagri == call) son(c) } }
     }
@@ -82,7 +116,8 @@ object Telesekreter {
         menuCagri = call
         tekSes = null
         val m = Depo.menu()
-        val s = Depo.ses(m.karsilamaId)
+        val s = Depo.ses(m.karsilamaId) ?: hazirSes(c)
+        if (s == null) olay("Karşılama sesi seçilmemiş · menü sessiz bekliyor") else olay("Karşılama çalıyor: ${s.ad}")
         durum.value = Durum("karsilama", null, false, null, s?.ad)
         if (s == null) { bekle(c, call); return }
         Calici.cal(c, s, Cagri.numara(call), zincir = true) { h.post { if (menuCagri == call && durum.value?.adim == "karsilama") bekle(c, call) } }
@@ -169,5 +204,32 @@ object Telesekreter {
             menuCagri = null
             durum.value = null
         }
+    }
+
+    // ---------- Hazır karşılama: hiç ses kaydedilmemişse telefonun Türkçe okuma sesiyle oluşturulur ----------
+    private val alan = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.Default)
+    private fun hazirMetin(): String {
+        val m = Depo.menu()
+        val tuslar = m.tuslar.joinToString(", ") { "${it.ad} için ${it.no}" }
+        return "Merhaba, hoş geldiniz." + if (tuslar.isNotBlank()) " $tuslar tuşuna basabilirsiniz." else " Lütfen hatta kalın."
+    }
+    private fun hazirDosya(c: Context) = java.io.File(c.filesDir, "hazir_karsilama_${hazirMetin().hashCode().toUInt()}.wav")
+
+    /** Arama çalarken arka planda hazırlanır; açıldığında hazır olsun. */
+    fun hazirKarsilama(c: Context) {
+        if (Depo.ses(Depo.menu().karsilamaId) != null) return
+        val f = hazirDosya(c)
+        if (f.length() > 1000) return
+        alan.launch { try { Tts.olustur(c, hazirMetin(), 1f, "yok", null, 0f, f) } catch (_: Exception) {} }
+    }
+
+    private fun hazirSes(c: Context): Ses? {
+        val f = hazirDosya(c)
+        if (f.length() <= 1000) {
+            hazirKarsilama(c)
+            olay("Kayıtlı ses yok · hazır karşılama hazırlanıyor (telefonda Türkçe okuma sesi gerekir)")
+            return null
+        }
+        return Ses("hazir", "Hazır karşılama", "../" + f.name, 0L, "bant")
     }
 }

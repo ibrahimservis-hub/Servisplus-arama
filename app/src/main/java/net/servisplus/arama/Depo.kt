@@ -148,8 +148,9 @@ object Depo {
     // ---------- Hatlar ----------
     fun hat(anahtar: String): HatAyar {
         val o = JSONObject(p.getString("hat_$anahtar", "{}") ?: "{}")
-        return HatAyar(o.optBoolean("acik", false), o.optString("karsilama", "menu"), o.optString("plan", "mesai"), o.optInt("otoAc", 0), o.optBoolean("kapali", false))
+        return HatAyar(o.optBoolean("acik", false), o.optString("karsilama", "menu"), o.optString("plan", "her"), o.optInt("otoAc", 0), o.optBoolean("kapali", false))
     }
+    fun hatKayitli(anahtar: String) = p.contains("hat_$anahtar")
     fun hatYaz(anahtar: String, h: HatAyar) {
         p.edit().putString("hat_$anahtar", JSONObject().put("acik", h.acik).put("karsilama", h.karsilama).put("plan", h.plan).put("otoAc", h.otoAcSn).put("kapali", h.kapali).toString()).apply()
         degisti()
