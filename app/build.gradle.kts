@@ -11,7 +11,8 @@ android {
         applicationId = "net.servisplus.arama"
         minSdk = 29
         targetSdk = 35
-        versionCode = (System.getenv("GITHUB_RUN_NUMBER") ?: "1").toInt()
+        // Önceki depodaki sürümlerin (1-30 arası) üstüne kurulabilsin diye 100 eklenir
+        versionCode = 100 + (System.getenv("GITHUB_RUN_NUMBER") ?: "1").toInt()
         versionName = "1.8"
     }
 
