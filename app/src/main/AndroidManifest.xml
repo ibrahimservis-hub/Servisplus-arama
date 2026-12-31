@@ -80,15 +80,6 @@
         </service>
 
         <service
-            android:name=".EngelServisi"
-            android:exported="true"
-            android:permission="android.permission.BIND_SCREENING_SERVICE">
-            <intent-filter>
-                <action android:name="android.telecom.CallScreeningService" />
-            </intent-filter>
-        </service>
-
-        <service
             android:name=".DinleyiciServis"
             android:exported="true"
             android:label="@string/erisim_ad"

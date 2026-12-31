@@ -17,7 +17,6 @@ class AramaServisi : InCallService() {
                     if (Cagri.baslangic[call] == null) Cagri.baslangic[call] = System.currentTimeMillis()
                     Bildirim.suruyor(this@AramaServisi, call)
                     GorusmeServisi.baslat(this@AramaServisi)
-                    Telesekreter.acildi(this@AramaServisi, call)
                     Kayit.acildi(this@AramaServisi, call)
                 }
                 Call.STATE_DISCONNECTED -> Bildirim.gelenKaldir(this@AramaServisi)
@@ -36,14 +35,7 @@ class AramaServisi : InCallService() {
         val d = Cagri.durum(call)
         if (d == Call.STATE_RINGING) {
             if (AramaEkrani.acik) Bildirim.gelenEkranda(this, call) else Bildirim.gelen(this, call)
-            Telesekreter.caliyor(this, call)
         } else {
-            val hat = call.details?.accountHandle?.id
-            if (hat != null && Depo.hat(hat).kapali) {
-                android.widget.Toast.makeText(this, "Bu hat aramalara kapalı", android.widget.Toast.LENGTH_LONG).show()
-                Cagri.kapat(call)
-                return
-            }
             Bildirim.suruyor(this, call)
             GorusmeServisi.baslat(this)
         }

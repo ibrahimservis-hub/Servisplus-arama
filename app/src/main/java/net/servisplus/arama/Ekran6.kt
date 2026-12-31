@@ -52,8 +52,8 @@ fun YeniIcerik(a: AnaEkran) {
             "tuslar" -> { TelDurum.tusAcik.value = true; a.sekme.value = "telefon" }
             "gecmis" -> { TelDurum.tusAcik.value = false; a.sekme.value = "telefon" }
             "rehber" -> a.sekme.value = "kisiler"
-            "seslerim" -> { a.sekme.value = "telesekreter"; a.git("seslerim") }
-            "ayarlar" -> { a.sekme.value = "telesekreter"; a.git("ayarlar") }
+            "seslerim", "telesekreter" -> a.sekme.value = "telefon"  // 1.16: telesekreter kaldırıldı
+            "ayarlar" -> { a.sekme.value = "telefon"; a.git("ayarlar") }
         }
     }
     val s = sayfa
@@ -86,7 +86,6 @@ fun YeniIcerik(a: AnaEkran) {
                 when (sekme) {
                     "kisiler", "rehber" -> KisilerEkrani6(a)
                     "favoriler" -> FavorilerEkrani(a)
-                    "telesekreter" -> TelesekreterSade(a)
                     "kayitlar" -> KayitlarSekmesi(a)
                     else -> TelefonEkrani(a)
                 }
@@ -98,7 +97,7 @@ fun YeniIcerik(a: AnaEkran) {
 
 @Composable
 fun TelefonAltBar(secili: String, sec: (String) -> Unit) {
-    val ogeler = listOf("telefon" to ("tel" to "Telefon"), "kisiler" to ("kisiler" to "Kişiler"), "favoriler" to ("yildiz" to "Favoriler"), "telesekreter" to ("bant" to "Telesekreter"), "kayitlar" to ("mik" to "Kayıtlar"))
+    val ogeler = listOf("telefon" to ("tel" to "Telefon"), "kisiler" to ("kisiler" to "Kişiler"), "favoriler" to ("yildiz" to "Favoriler"), "kayitlar" to ("mik" to "Kayıtlar"))
     val sec2 = when (secili) { "tuslar", "gecmis" -> "telefon"; "rehber" -> "kisiler"; else -> secili }
     Column(Modifier.fillMaxWidth().background(Color(0xFF000000))) {
         Box(Modifier.fillMaxWidth().height(1.dp).background(R2.kartCizgi))
@@ -149,8 +148,8 @@ private fun MenuSatiri(ikon: String, t: String, alt: String, renk: Color = R2.tu
 @Composable
 fun UcNoktaMenusu(a: AnaEkran, kapat: () -> Unit) {
     fun git(s: String) { kapat(); a.git(s) }
-    MenuSatiri("kalkan", "Numara engelle", "Tek tek ya da toplu", R2.yazi, Renk9.mor) { git("toplu") }
-    MenuSatiri("ayar", "Ayarlar", "Telesekreter, sesler, kayıt, hatlar", R2.yazi, Renk9.gri) { git("ayarlar") }
+    MenuSatiri("mik", "Kayıtlar", "Kaydedilen görüşmeler", R2.yazi, Renk9.kirmizi) { kapat(); a.sifirla(); a.sekme.value = "kayitlar" }
+    MenuSatiri("ayar", "Ayarlar", "Görüşme kaydı, arama kapsülü, hatlar", R2.yazi, Renk9.gri) { git("ayarlar") }
 }
 
 /** Telesekreter açık mı: başlığın altında ince şerit. */
@@ -230,10 +229,8 @@ fun TelefonEkrani(a: AnaEkran) {
                 Yazi("Ayarla ›", 13.sp, R2.yazi, FontWeight.SemiBold)
             }
         }
-        AnaDurumSeridi(a)
-        TelesekreterKapaliSerit(a)
         Spacer(Modifier.height(10.dp))
-        Filtre(filtre, listOf("Tümü", "Cevapsız", "Engellenen")) { filtre = it }
+        Filtre(filtre.coerceAtMost(1), listOf("Tümü", "Cevapsız")) { filtre = it }
         Spacer(Modifier.height(4.dp))
         Box(Modifier.weight(1f).fillMaxWidth()) {
             if (filtre == 2) {
@@ -408,9 +405,6 @@ fun NumaraBilgisi(a: AnaEkran, numara: String) {
                     try { a.startActivity(android.content.Intent(android.content.Intent.ACTION_SENDTO, android.net.Uri.parse("smsto:$numara"))) } catch (_: Exception) {}
                 }
                 Eylem("kisiekle", if (ad == null) "Rehbere ekle" else "Düzenle") { a.rehbereEkle(numara) }
-                Eylem("kalkan", if (kural != null) "Engeli kaldır" else "Engelle", renk = R2.kirmizi) {
-                    if (kural != null) Depo.engelCikar(listOf(numara)) else Depo.spamEkle(numara)
-                }
             }
         }
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
@@ -429,7 +423,6 @@ fun NumaraBilgisi(a: AnaEkran, numara: String) {
                         YonOku(k.tur); Spacer(Modifier.width(10.dp))
                         Column(Modifier.weight(1f)) {
                             Yazi(tur + if (sira >= 0) " · Hat ${sira + 1}" else "", 14.5.sp, if (k.cevapsiz) R2.kirmizi else R2.yazi, FontWeight.SemiBold)
-                            if (iz != null) Yazi("Arayana çalındı: ${iz.sesAd}", 11.5.sp, R2.turuncuAcik, FontWeight.Medium)
                         }
                         Column(horizontalAlignment = Alignment.End) {
                             Yazi("${Zaman.gunAdi(k.zaman)} ${Zaman.saat(k.zaman)}", 12.sp, R2.alt)
@@ -439,9 +432,7 @@ fun NumaraBilgisi(a: AnaEkran, numara: String) {
                     if (i < kayitlar.take(30).size - 1) Ayrac(44.dp)
                 }
             }
-            Spacer(Modifier.height(16.dp))
-            Etiket("Bu numara için", modifier = Modifier.padding(start = 4.dp, bottom = 8.dp))
-            Kart(Modifier.fillMaxWidth()) {
+            if (false) Kart(Modifier.fillMaxWidth()) {
                 if (hatlar.isEmpty()) {
                     AyarSatiri("Engelle", "Bu numara çalmaz, geçmişte görünmez", kural != null) { if (it) Depo.spamEkle(numara) else Depo.engelCikar(listOf(numara)) }
                 } else hatlar.forEachIndexed { i, h ->

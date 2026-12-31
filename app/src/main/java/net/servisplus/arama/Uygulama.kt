@@ -8,7 +8,6 @@ class Uygulama : Application() {
         super.onCreate()
         Depo.kur(this)
         Bildirim.kanallar(this)
-        Thread { try { HazirSesler.kur() } catch (_: Exception) {} }.start()
         kotlinx.coroutines.MainScope().launch { Telesekreter.durum.collect { Kapsul.guncelle(this@Uygulama) } }
     }
 }

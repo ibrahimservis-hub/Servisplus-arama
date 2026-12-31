@@ -39,97 +39,42 @@ adb logcat -c
 # Örnek rehber ve arama geçmişi
 python3 test/veri.py
 
-ac --es test_ornek 1 --es test_sekme tuslar
-cek tuslar
+# --- 1.16: yalnız telefon ve görüşme kaydı ---
+ac --es test_sekme tuslar; cek tuslar
 ac --es test_sekme gecmis; cek gecmis
-sleep 2; uzun "Ahmet"; cek gecmis-uzun-basma; adb shell input keyevent BACK; sleep 1
-ac --es test_sekme rehber; cek rehber
-ac --es test_sekme seslerim; cek seslerim
-adb shell input swipe 540 1800 540 600 300; sleep 1; cek seslerim-alt
-ac --es test_sekme seslerim
-dokun "Yeni ses kaydet" 4; cek ses-kaydediliyor
-dokun "Bitir" 2; cek ses-ad-ver
-dokun "Kaydet" 2; cek ses-kaydedildi
-dokun "Hoş geldiniz" 2; cek onizleme-caliyor
-ac --es test_sayfa menu; cek telesekreter-menusu
-dokun "Muhasebe" 2; cek menu-ses-sec; adb shell input keyevent BACK; sleep 1
-ac --es test_sayfa yazidan; cek yazidan-ses
-dokun "Hazır metinler" 2; cek hazir-metinler; adb shell input keyevent BACK; sleep 1
-adb shell input swipe 540 1800 540 700 300; sleep 1; cek yazidan-ses-alt
-python3 test/ui.py tap "Kaydetmeden önce dinle" ; sleep 4; cek on-dinleme
-ac --es test_sayfa toplu; cek toplu-engelle
-dokun "Ali Demir" 1; dokun "Ayşe Kaya" 1; cek toplu-secili
-python3 test/ui.py tap "numarayı engelle"; sleep 2; cek toplu-sonrasi
-ac --es test_sayfa kayitlar; cek gorusme-kayitlari
-ac --es test_sayfa kurulum; cek kurulum
-[ "$ON" = "y" ] && {
-  ac --es test_sekme ayarlar; cek ayarlar; adb shell input swipe 540 1800 540 600 300; sleep 1; cek ayarlar-alt
-  dokun "Gelişmiş ayarlar" 2; cek gelismis; adb shell input keyevent BACK; sleep 1; cek gelismis-geri
-  for p in a_kapsul a_plan a_telesekreter a_hat:ilk a_mesai a_bekle a_sesler a_kayit a_yontem a_hatlar a_engel a_liste a_engellenen; do ac --es test_sayfa $p; cek ${p/:/-}; done
-  ac --es test_sayfa a_kayit; adb shell input swipe 540 1800 540 600 300; sleep 1; cek a_kayit-alt
-  ac --es test_sekme telesekreter; dokun "Yazıyla" 2; cek yaziyla-olustur; adb shell input swipe 540 1800 540 700 300; sleep 1; cek yaziyla-alt; adb shell input keyevent BACK; sleep 1; cek geri-telesekreter
-}
-ac --es test_sekme gecmis; dokun "Diğer seçenekler" 2; cek uc-nokta-menusu; adb shell input keyevent BACK; sleep 1
-dokun "Engellenen" 2; cek engellenen-listesi; dokun "Tümü" 1
+ac --es test_sekme rehber; cek kisiler
 ac --es test_sekme favoriler; cek favoriler
-ac --es test_sekme telesekreter; cek telesekreter-sekmesi; adb shell input swipe 540 1800 540 600 300; sleep 1; cek telesekreter-alt
-ac --es test_sekme tuslar
-for k in 0 5 3 2 4 1 8 2 7 9 0; do python3 test/ui.py tap "$k" >/dev/null; done
-sleep 1; cek tuslar-numara-yazildi
+ac --es test_sekme kayitlar; cek kayitlar-sekmesi
+ac --es test_sekme gecmis; dokun "Diğer seçenekler" 2; cek uc-nokta-menusu; adb shell input keyevent BACK; sleep 1
+ac --es test_sayfa ayarlar; cek ayarlar
+dokun "Gelişmiş ayarlar" 2; cek gelismis; adb shell input keyevent BACK; sleep 1; cek gelismis-geri
+for p in a_kapsul a_kayit a_yontem a_hatlar kurulum kayitlar; do ac --es test_sayfa $p; cek $p; done
+ac --es test_sayfa "bilgi:05324182790"; cek numara-bilgisi
 
-# --- Gelen arama (elle) ---
-ac --es test_hat "menu,her,0" --es test_sekme tuslar
+# --- Gelen arama ---
+ac --es test_sekme tuslar
 adb emu gsm call 05324182790; sleep 4; cek gelen-arama
-dokunYa "Telesekreterle aç" 810 1690 4; cek gorusme-karsilama
-sleep 2; cek gorusme-menu-bekliyor
-dokunYa "Servis" 540 1025 3; cek gorusme-tus-2
-dokunYa "Görüşmeyi devral" 540 1214 3; cek gorusme-devralindi
-dokunYa "Karşıya ses" 900 1700 2; cek gorusme-ses-sayfasi
-dokunYa "Bekleme müziği" 750 1500 3; cek gorusme-ses-caliyor
-adb shell input keyevent BACK; sleep 2; cek gorusme-ses-calarken
-dokunYa "Tuş takımı" 180 2160 2; cek gorusme-tus-takimi; dokunYa "Tuş takımı" 180 2160 1
-dokunYa "Kayıt" 180 1700 3; cek gorusme-kayit
+dokunYa "Cevapla" 810 2088 4; cek gorusme
+sleep 3; cek gorusme-kayit-suruyor
+adb shell input tap 180 2160; sleep 2; cek gorusme-tus-takimi; adb shell input tap 180 2160; sleep 1
+adb shell input keyevent HOME; sleep 3; cek kapsul-konusma
+adb shell input tap 470 187; sleep 3; cek kapsul-dokun-geri
 adb shell input tap 540 2160; sleep 0.8; n=$((n+1)); adb exec-out screencap -p > $S/$(printf "%s%02d-%s.png" $ON $n gorusme-bitti); echo "FOTO gorusme-bitti"
 sleep 3; cek ozet-kapandi
 adb emu gsm cancel 05324182790; sleep 2
 
-# --- Gelen arama (kendisi açsın) ---
-ac --es test_hat "menu,her,1" --es test_sekme tuslar
-adb emu gsm call 05051112233; sleep 7; cek otomatik-acildi
-sleep 5; cek otomatik-menu
-adb shell input keyevent HOME; sleep 3; cek kapsul-sekreter
-adb shell cmd statusbar expand-notifications; sleep 2; cek kapsul-bildirim; adb shell cmd statusbar collapse; sleep 1
-adb shell input tap 706 187; sleep 3; cek kapsul-devral-sonrasi
-adb shell input keyevent HOME; sleep 3; cek kapsul-konusma
-adb shell input tap 470 187; sleep 3; cek kapsul-dokun-geri
-dokunYa "Görüşmeyi devral" 540 1214 3; cek otomatik-devral
-dokun "Görüşmeyi bitir" 3
-adb emu gsm cancel 05051112233; sleep 2
-
-# --- Başka işteyken gelen arama (kapsül) ---
-ac --es test_hat "menu,elle,0" --es test_sekme tuslar
+# --- Başka işteyken gelen arama ---
 adb shell input keyevent HOME; sleep 2
-adb emu gsm call 05337776655; sleep 5; cek kapsul-gelen
-adb shell input keyevent HOME; sleep 3; cek kapsul-gelen-evde
+adb emu gsm call 05337776655; sleep 5; adb shell input keyevent HOME; sleep 3; cek kapsul-gelen
 adb shell input swipe 540 250 540 20 200; sleep 2; cek kapsul-gelen-serit-kalkinca
-adb shell input tap 960 187; sleep 3; cek kapsul-gelen-cevaplandi
 adb emu gsm cancel 05337776655; sleep 3; cek kapsul-kalkti
-
-# --- Engellenen numara ---
-ac --es test_hat "menu,elle,0" --es test_spam 05449998877 --es test_sekme tuslar
-adb emu gsm call 05449998877; sleep 5; cek engellenen-arama
-adb emu gsm cancel 05449998877; sleep 2
-ac --es test_sayfa hatlar; adb shell input swipe 540 1800 540 500 300; sleep 1; cek engel-sayaci
 
 # --- Giden arama ---
 adb shell am start -a android.intent.action.DIAL -d tel:05321234567 >/dev/null; sleep 3; cek giden-numara
 python3 test/ui.py tap "Hat 1" || python3 test/ui.py tap "Ara"; sleep 5; cek giden-arama
 python3 test/ui.py tap "Görüşmeyi bitir"; sleep 2
 ac --es test_sekme gecmis; cek gecmis-son
-
-ac --es test_sekme kayitlar; cek kayitlar-sekmesi
-ac --es test_sekme gecmis; uzun "Ahmet Yılmaz" 3; cek kisinin-kayitlari
-ac --es test_sayfa kayitlar; cek kayit-ayarlari; adb shell input swipe 540 1800 540 600 300; sleep 1; cek kayit-ayarlari-alt
+ac --es test_sekme kayitlar; cek kayitlar-son
 
 adb logcat -d > $S/${ON}-logcat.txt
 grep -B2 -A25 "FATAL EXCEPTION" $S/${ON}-logcat.txt | head -150 > $S/${ON}-hatalar.txt

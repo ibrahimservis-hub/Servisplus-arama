@@ -88,10 +88,7 @@ fun GelenEkraniH(call: Call) {
     }
     val hat = remember(call) { val s = Cagri.hatSirasi(c, call); Veri.hatlar(c).getOrNull(s)?.let { "${it.baslik} · ${it.ad}" } ?: "" }
     val ha = remember(call) { Depo.hat(Telesekreter.hatAnahtari(call)) }
-    val karsilamaAd = remember(call) {
-        if (ha.acik && ha.karsilama == "menu") "Arayana tuşlu menü dinletilir"
-        else Depo.ses(if (ha.acik && ha.karsilama != "yok") ha.karsilama else Depo.cevaplayincaId)?.let { "${it.ad} · ${SesAraclari.sureYazi(it.sureMs)}" }
-    }
+    val karsilamaAd: String? = null // 1.16: telesekreter kaldırıldı
     var cevaplayincaCal by remember { mutableStateOf(ha.acik) }
     var mesajlar by remember { mutableStateOf(false) }
     LaunchedEffect(call) { SonGorusme.temizle() }
@@ -204,17 +201,15 @@ fun GorusmeEkraniH(call: Call) {
             val satir1 = listOf(
                 Triple("kayit", "Kayıt", kayit) to { if (kayit) Kayit.durdur(c) else Kayit.basla(c, call) },
                 Triple("beklet", "Beklet", d == Call.STATE_HOLDING) to { Cagri.beklet(call, d != Call.STATE_HOLDING) },
-                Triple("duyuru", "Karşıya ses", sesSayfasi || calan != null) to { tusTakimi = false; sesSayfasi = true }
+                Triple("sessiz", "Sessiz", Cagri.sessizMi) to { Cagri.sessiz(!Cagri.sessizMi) }
             )
-            val satir2 = listOf(
-                Triple("bant", "Telesekreter", menu != null) to { if (menu != null) Telesekreter.durdur(c) else { tusTakimi = false; Telesekreter.basla(c, call) } },
-                Triple("sessiz", "Sessiz", Cagri.sessizMi) to { Cagri.sessiz(!Cagri.sessizMi) },
+            val satir2 = listOf<Pair<Triple<String, String, Boolean>, () -> Unit>>(
                 Triple("kisiler", "Kişiler", false) to {
                     runCatching { c.startActivity(Intent(Intent.ACTION_VIEW, ContactsContract.Contacts.CONTENT_URI).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
                     Unit
                 }
             )
-            listOf(satir1, satir2).forEach { satir ->
+            listOf(satir1 + satir2).forEach { satir ->
                 Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp)) {
                     satir.forEach { (b, tik) -> GorusmeDugmesi(b.first, b.second, b.third, Modifier.weight(1f), tik) }
                 }
@@ -242,7 +237,7 @@ fun GorusmeEkraniH(call: Call) {
             }
             Spacer(Modifier.height(34.dp))
         }
-        if (sesSayfasi) SesSayfasi(call, calan, menu != null) { sesSayfasi = false }
+        // 1.16: karşıya ses kaldırıldı
     }
 }
 

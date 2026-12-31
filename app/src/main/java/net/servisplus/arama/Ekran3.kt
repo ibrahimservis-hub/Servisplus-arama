@@ -287,22 +287,11 @@ fun KurulumEkrani(a: AnaEkran) {
             }
             val kapsulIzin = remember(tik) { Kapsul.izinVar(c) }
             Adim(4, "Üstte arama kapsülü", "Başka uygulamadayken arama üstte küçük bir kapsül olarak dursun, dokununca aramaya dön.", kapsulIzin, "İzin ver") { Kapsul.izinAyari(c); tik++ }
-            Adim(5, "Tuş algılama ve görüşme kaydı (dinleyici)",
+            Adim(5, "Görüşme kaydı (dinleyici)",
                 "Android görüşme sırasında mikrofonu yalnızca erişilebilirlik hizmetlerine verir. Erişilebilirlik listesinden \"ServisPlus Arama dinleyici\"yi aç. Açılmıyorsa önce Uygulama bilgisi > sağ üst üç nokta > \"Kısıtlanmış ayarlara izin ver\" adımını yap.",
                 erisim, "Ayarı aç") { a.erisimAyari() }
             if (!erisim) Yazi("Uygulama bilgisini aç ›", 13.sp, R2.mavi, FontWeight.SemiBold, modifier = Modifier.padding(start = 46.dp, bottom = 12.dp).clickable { a.uygulamaAyari() })
-            Adim(6, "Türkçe okuma sesi", "Yazıdan ses için telefonun metin okuma ayarında Türkçe ses paketi yüklü olmalı.", null, "Ayarı aç") {
-                try { c.startActivity(Intent("com.android.settings.TTS_SETTINGS")) } catch (_: Exception) {}
-            }
-            Spacer(Modifier.height(10.dp))
-            Kart(Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(14.dp)) {
-                    Yazi("Kayıtlı ses karşıya nasıl gider?", 14.sp, R2.yazi, FontWeight.SemiBold)
-                    Spacer(Modifier.height(4.dp))
-                    Yazi("Android uygulamaların sesi doğrudan hattın içine vermesine izin vermez. Bu yüzden tuşa basınca hoparlör açılır, ses en yükseğe çıkar, kayıt çalar ve mikrofon onu karşıya taşır. Bitince her şey eski haline döner. Karşı taraf sesi biraz telefondan dinler gibi duyar. Sesi kısık giderse Seslerim > Çalma ayarları > Ses yolu bölümünden diğer seçeneği dene.",
-                        12.5.sp, R2.alt, satir = 10)
-                }
-            }
+
             Spacer(Modifier.height(20.dp))
         }
     }

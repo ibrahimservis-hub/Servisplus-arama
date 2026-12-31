@@ -93,27 +93,10 @@ fun AyarlarSade(a: AnaEkran) {
         SayfaBasligi9(a, "Ayarlar")
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(top = 8.dp, bottom = 24.dp)) {
             Kart9 {
-                KartBaslik11(Renk9.yesil, "bant", "Telesekreter")
-                val hatlar = hatlar11(a)
-                hatlar.forEach { (k, b, ad) ->
-                    val h = Depo.hat(k)
-                    AnahtarSatir11(hatAdi11(b, ad), hatAlt11(h), h.acik, false, { Telesekreter.hatAcKapat(k, it) }) { a.git("a_hat:$k") }
-                }
-                OkSatir11("Karşılama sesi", Depo.ses(Depo.menu().karsilamaId)?.ad ?: "Hazır karşılama", true) { karsilamaSec = true }
-            }
-            Spacer(Modifier.height(14.dp))
-            Kart9 {
                 KartBaslik11(Renk9.kirmizi, "mik", "Görüşme kaydı")
                 val ky = Depo.kayitModu != "kapali"
                 AnahtarSatir11("Bütün aramaları kaydet", if (ky) "Açık · " + hatlar11(a).filter { it.first !in Depo.kayitKapaliHatlar() }.joinToString(" ve ") { it.second } else "Kapalı", ky, false, { Hizli9.kayit(it) })
                 OkSatir11("Kayıtları dinle", "${Depo.gorusmeler().size} kayıt", true) { a.sifirla(); a.sekme.value = "kayitlar" }
-            }
-            Spacer(Modifier.height(14.dp))
-            Kart9 {
-                KartBaslik11(Renk9.mor, "kalkan", "Engelleme")
-                val en = Hizli9.engelAcik()
-                AnahtarSatir11("Gizli ve istenmeyenler", if (en) "Açık · gizli, yurt dışı ve listedekiler" else "Kapalı", en, false, { Hizli9.engel(it) })
-                OkSatir11("Engel listesi", "${Depo.spamListe().size} numara", true) { a.git("a_liste") }
             }
             Spacer(Modifier.height(14.dp))
             Kart9 {
@@ -139,33 +122,16 @@ fun GelismisSayfa(a: AnaEkran) {
     Column(Modifier.fillMaxSize().background(R2.zemin)) {
         SayfaBasligi9(a, "Gelişmiş ayarlar", "Çoğu zaman değiştirmen gerekmez")
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(top = 6.dp, bottom = 24.dp)) {
-            ListeBolum("Telesekreter")
-            Kart9 {
-                val plan = ilk?.let { Depo.hat(it.first).plan } ?: "her"
-                OkSatir11("Ne zaman çalışsın", when (plan) { "her" -> "Her aramada"; "mesai" -> "Mesai dışında"; else -> "Ben başlatınca" }, false) { a.git("a_plan") }
-                OkSatir11("Mesai saatleri", "${m.mesaiBas}–${m.mesaiBit}", false) { a.git("a_mesai") }
-                OkSatir11("Tuşa basılmazsa", "${m.bekleSn} sn", false) { a.git("a_bekle") }
-                OkSatir11("Tuş menüsü ayrıntıları", "${m.tuslar.size} tuş", true) { a.git("menu") }
-            }
-            ListeBolum("Ses ve kayıt")
+            ListeBolum("Görüşme kaydı")
             Kart9 {
                 val yontem = when (Depo.kayitYontemi) { "honor" -> "Honor servisi"; "arama" -> "Arama sesi"; "iletisim" -> "İletişim sesi"; "tanima" -> "Mikrofon"; "hoparlor" -> "Hoparlör"; else -> "Otomatik" }
                 OkSatir11("Kayıtta karşı tarafın sesi", yontem, false) { a.git("a_yontem") }
-                AnahtarSatir11("Başta kayıt duyurusu", "\"Bu görüşme kaydedilmektedir\"", Depo.kayitBilgilendir, false, { Depo.kayitBilgilendir = it })
-                OkSatir11("Karşıya ses yolu", Depo.sesYoluAdi(), false, "Karşı taraf duymazsa değiştir, sırayla dener") { val l = Depo.sesYollari; Depo.sesYolu = l[(l.indexOf(Depo.sesYolu) + 1).mod(l.size)] }
-                AnahtarSatir11("Ses çalarken hoparlörü aç", "Ses mikrofondan karşıya gider", Depo.hoparlorAc, false, { Depo.hoparlorAc = it })
-                AnahtarSatir11("Sesi en yükseğe al", "Bitince eski seviyeye döner", Depo.sesiYukselt, false, { Depo.sesiYukselt = it })
-                AnahtarSatir11("Tuş beklerken mikrofonu kapat", "Kapatırsan arayanın tuşu duyulmaz, tuşu sen seçersin", Depo.tusBeklerkenSessiz, true, { Depo.tusBeklerkenSessiz = it })
-            }
-            ListeBolum("Engelleme")
-            Kart9 {
-                OkSatir11("Engelleme ayrıntıları", "", false, "Gizli, yurt dışı, reklam hatları ayrı ayrı") { a.git("a_engel") }
-                OkSatir11("Engellenen aramalar", "${Depo.engellenenler().size}", true) { a.git("a_engellenen") }
+                OkSatir11("Ne kaydedilsin", "", false, "Hepsi, seçtiklerim ya da hatlara göre") { a.git("a_kayit") }
+                AnahtarSatir11("Başta kayıt duyurusu", "\"Bu görüşme kaydedilmektedir\"", Depo.kayitBilgilendir, true, { Depo.kayitBilgilendir = it })
             }
             ListeBolum("Telefon")
             Kart9 {
                 OkSatir11("Hatlar ve SIM", "${a.hatlar.value.size.coerceAtLeast(1)} hat", false) { a.git("a_hatlar") }
-                OkSatir11("Sesler", "${Depo.sesler().size}", false) { a.git("a_sesler") }
                 OkSatir11("İzinler ve kurulum", if (a.kurulumTam.value) "Tamam" else "Eksik", true) { a.git("kurulum") }
             }
         }
