@@ -210,9 +210,18 @@ fun BittiOzet(act: ComponentActivity) {
     val numara = SonGorusme.numara
     var bekle by remember { mutableStateOf(true) }
     // İbrahim: özet süreyi göstersin, 2 saniye sonra kapansın. Ekrana dokunulursa bekler.
-    val kalan = remember { androidx.compose.animation.core.Animatable(1f) }
+    // Saat ile sayılır (telefonda animasyonlar kapalıysa da 2 saniye sürsün).
+    var kalan by remember { mutableStateOf(1f) }
     LaunchedEffect(bekle) {
-        if (bekle) { kalan.animateTo(0f, androidx.compose.animation.core.tween(2000, easing = androidx.compose.animation.core.LinearEasing)); if (bekle) act.finish() }
+        if (!bekle) return@LaunchedEffect
+        val bas = System.currentTimeMillis()
+        while (true) {
+            val gecen = System.currentTimeMillis() - bas
+            kalan = (1f - gecen / 2000f).coerceAtLeast(0f)
+            if (gecen >= 2000) break
+            delay(30)
+        }
+        act.finish()
     }
     DisposableEffect(Unit) { onDispose { SonGorusme.temizle() } }
     fun ss(s: Long) = "%02d:%02d".format(s / 60, s % 60)
@@ -261,7 +270,7 @@ fun BittiOzet(act: ComponentActivity) {
         Spacer(Modifier.weight(1f))
         if (bekle) {
             Box(Modifier.size(140.dp, 4.dp).clip(RoundedCornerShape(2.dp)).background(Color.White.copy(alpha = 0.15f))) {
-                Box(Modifier.fillMaxHeight().fillMaxWidth(kalan.value).clip(RoundedCornerShape(2.dp)).background(R2.turuncu))
+                Box(Modifier.fillMaxHeight().fillMaxWidth(kalan).clip(RoundedCornerShape(2.dp)).background(R2.turuncu))
             }
             Spacer(Modifier.height(8.dp))
             Yazi("2 saniye sonra kapanır · dokununca bekler", 12.sp, Color(0xFF8E8E93))
