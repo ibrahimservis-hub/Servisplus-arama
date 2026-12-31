@@ -1,0 +1,132 @@
+package net.servisplus.arama
+
+import android.content.Context
+import android.media.AudioAttributes
+import android.media.AudioManager
+import android.media.MediaPlayer
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
+import java.io.File
+
+/**
+ * Görüşmede kayıtlı sesi karşı tarafa çalar.
+ * Android uygulamalara hattın içine ses vermeye izin vermediği için: hoparlör açılır, ses en yükseğe alınır,
+ * kayıt çalar ve mikrofon onu karşıya taşır. Bitince her şey eski haline döner.
+ */
+object Calici {
+    data class Calan(val id: String?, val ad: String, val pozMs: Long, val sureMs: Long)
+
+    val calan = MutableStateFlow<Calan?>(null)
+    private val alan = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+    private var mp: MediaPlayer? = null
+    private var takip: Job? = null
+    private var eskiSes = -1
+    private var hoparloruBizActik = false
+    private var akis = AudioManager.STREAM_VOICE_CALL
+
+    /** durdur() her çağrıldığında artar: hazırlanırken durdurulan ses sonradan çalmaya başlamasın. */
+    @Volatile private var nesil = 0
+
+    fun cal(c: Context, ses: Ses, numara: String?, zincir: Boolean = false, sonra: (() -> Unit)? = null) {
+        val benim = ++nesil
+        alan.launch {
+            var dosya = Depo.sesDosyasi(ses.dosya)
+            val metin = ses.metin
+            if (metin != null && metin.contains("{ad}")) {
+                val ad = Veri.adBul(c, numara)
+                if (ad != null) {
+                    val gecici = File(c.cacheDir, "kisisel.wav")
+                    val ok = withTimeoutOrNull(6000) { Tts.olustur(c, metin.replace("{ad}", ilkAd(ad)), ses.sesHiz, ses.muzik, ses.muzikDosya, ses.muzikSeviye, gecici) }
+                    if (ok != null && gecici.length() > 1000) dosya = gecici
+                }
+            }
+            if (benim != nesil) return@launch
+            dosyaCal(c, dosya, ses.id, ses.ad, numara, zincir, sonra)
+        }
+    }
+
+    private fun ilkAd(ad: String) = ad.trim().split(" ").firstOrNull() ?: ad
+
+    fun dosyaCal(c: Context, f: File, id: String?, ad: String, numara: String?, zincir: Boolean = false, sonra: (() -> Unit)? = null) {
+        durdur(c, geriAl = false)
+        hazirla(c)
+        val oyuncu = MediaPlayer()
+        try {
+            val medya = Depo.sesYolu == "medya"
+            oyuncu.setAudioAttributes(
+                AudioAttributes.Builder()
+                    .setUsage(if (medya) AudioAttributes.USAGE_MEDIA else AudioAttributes.USAGE_VOICE_COMMUNICATION)
+                    .setContentType(if (medya) AudioAttributes.CONTENT_TYPE_MUSIC else AudioAttributes.CONTENT_TYPE_SPEECH)
+                    .build()
+            )
+            oyuncu.setDataSource(f.path)
+            oyuncu.prepare()
+            oyuncu.setOnCompletionListener {
+                birak()
+                if (!zincir) geriAl(c)
+                sonra?.invoke()
+            }
+            oyuncu.start()
+        } catch (e: Exception) {
+            android.util.Log.w("Calici", "Ses calinamadi: " + f.name + " " + f.length(), e)
+            oyuncu.release()
+            if (!zincir) geriAl(c)
+            sonra?.invoke()
+            return
+        }
+        mp = oyuncu
+        val sure = oyuncu.duration.toLong()
+        calan.value = Calan(id, ad, 0, sure)
+        takip = alan.launch {
+            while (isActive) {
+                val m = mp ?: break
+                calan.value = Calan(id, ad, try { m.currentPosition.toLong() } catch (_: Exception) { 0 }, sure)
+                delay(150)
+            }
+        }
+        if (id != null) Depo.sesCalindi(id)
+        if (numara != null) Depo.calmaIziEkle(numara, ad)
+    }
+
+    private fun hazirla(c: Context) {
+        val am = c.getSystemService(AudioManager::class.java)
+        akis = if (Depo.sesYolu == "medya") AudioManager.STREAM_MUSIC else AudioManager.STREAM_VOICE_CALL
+        if (Depo.hoparlorAc && !Cagri.hoparlorMu && Cagri.aramalar.value.isNotEmpty()) { Cagri.hoparlor(true); hoparloruBizActik = true }
+        if (Depo.sesiYukselt && eskiSes < 0) {
+            try { eskiSes = am.getStreamVolume(akis); am.setStreamVolume(akis, am.getStreamMaxVolume(akis), 0) } catch (_: Exception) {}
+        }
+        if (Cagri.sessizMi) Cagri.sessiz(false)
+    }
+
+    private fun birak() {
+        takip?.cancel(); takip = null
+        mp?.let { try { it.release() } catch (_: Exception) {} }
+        mp = null
+        calan.value = null
+    }
+
+    /** Sesi durdurur; geriAl true ise hoparlör ve ses seviyesi eski haline döner. */
+    fun durdur(c: Context, geriAl: Boolean = true) {
+        nesil++
+        mp?.let { try { it.stop() } catch (_: Exception) {} }
+        birak()
+        if (geriAl) geriAl(c)
+    }
+
+    fun geriAl(c: Context) {
+        val am = c.getSystemService(AudioManager::class.java)
+        if (eskiSes >= 0) { try { am.setStreamVolume(akis, eskiSes, 0) } catch (_: Exception) {}; eskiSes = -1 }
+        if (hoparloruBizActik) {
+            hoparloruBizActik = false
+            val kayittaKalsin = Kayit.kaydediyor.value && Depo.kayitHoparlor
+            if (!kayittaKalsin && Cagri.aramalar.value.isNotEmpty()) Cagri.hoparlor(false)
+        }
+    }
+}

@@ -1,0 +1,51 @@
+name: Arama APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      ARAMA_KS_SIFRE: ${{ secrets.ARAMA_KS_SIFRE }}
+    defaults:
+      run:
+        working-directory: .
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: İmza anahtarı (gizli ayardan)
+        env:
+          KS: ${{ secrets.ARAMA_KEYSTORE_B64 }}
+        run: echo "$KS" | base64 -d > app/arama-release.jks
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.10.2'
+
+      - name: APK derle
+        run: |
+          set +e
+          gradle assembleYeniRelease --no-daemon > build.log 2>&1
+          rc=$?
+          grep -E "^e: |What went wrong|error:|Execution failed|Could not" build.log | head -80 | while IFS= read -r l; do echo "::error::${l:0:900}"; done
+          exit $rc
+
+      - name: APK'yı sürüm olarak yayınla
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: arama-apk-${{ github.run_number }}
+          name: ServisPlus Arama APK ${{ github.run_number }}
+          body: "Telefona doğrudan kurulabilir APK."
+          files: app/build/outputs/apk/yeni/release/app-yeni-release.apk
+          prerelease: true

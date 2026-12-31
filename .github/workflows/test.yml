@@ -1,0 +1,72 @@
+name: Arama emülatör testi
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    env:
+      ARAMA_KS_SIFRE: ${{ secrets.ARAMA_KS_SIFRE }}
+    defaults:
+      run:
+        working-directory: .
+    steps:
+      - uses: actions/checkout@v4
+      - name: İmza anahtarı (gizli ayardan)
+        env:
+          KS: ${{ secrets.ARAMA_KEYSTORE_B64 }}
+        run: echo "$KS" | base64 -d > app/arama-release.jks
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.10.2'
+      - name: Derle
+        run: |
+          set +e
+          gradle assembleYeniDebug --no-daemon > build.log 2>&1
+          rc=$?
+          grep -E "^e: |What went wrong|error:" build.log | head -60 | while IFS= read -r l; do echo "::error::${l:0:900}"; done
+          exit $rc
+      - name: Yer aç
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/share/boost /opt/hostedtoolcache/CodeQL /usr/local/.ghcup /usr/share/swift || true
+          df -h /home/runner | tail -1
+      - name: KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Emülatörde dene
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          disk-size: 3000M
+          cores: 4
+          ram-size: 3072M
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          working-directory: .
+          script: bash test/hepsi.sh
+      - name: Sonuçları yayınla
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG=arama-test-${{ github.run_number }}
+          find shots -type f -empty -delete || true
+          gh release create $TAG --prerelease --title "Arama test ${{ github.run_number }}" --notes "Emülatör ekran görüntüleri" --target ${{ github.sha }} shots/* || true
+          echo "::notice::$(cat shots/hatalar.txt 2>/dev/null | head -20 | tr '\n' ' ')"

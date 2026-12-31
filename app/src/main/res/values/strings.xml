@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="erisim_ad">ServisPlus Arama dinleyici</string>
+    <string name="erisim_aciklama">Görüşme sırasında arayanın bastığı tuşları duymak ve görüşme kaydı almak için mikrofonu dinler. Ekrandaki içerikleri okumaz.</string>
+</resources>
