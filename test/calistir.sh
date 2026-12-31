@@ -88,7 +88,8 @@ dokunYa "Bekleme müziği" 750 1500 3; cek gorusme-ses-caliyor
 adb shell input keyevent BACK; sleep 2; cek gorusme-ses-calarken
 dokunYa "Tuş takımı" 180 2160 2; cek gorusme-tus-takimi; dokunYa "Tuş takımı" 180 2160 1
 dokunYa "Kayıt" 180 1700 3; cek gorusme-kayit
-dokunYa "Görüşmeyi bitir" 540 2160 3; cek gorusme-bitti
+adb shell input tap 540 2160; sleep 0.8; n=$((n+1)); adb exec-out screencap -p > $S/$(printf "%s%02d-%s.png" $ON $n gorusme-bitti); echo "FOTO gorusme-bitti"
+sleep 3; cek ozet-kapandi
 adb emu gsm cancel 05324182790; sleep 2
 
 # --- Gelen arama (kendisi açsın) ---

@@ -227,7 +227,8 @@ fun TelefonEkrani(a: AnaEkran) {
                 Yazi("Ayarla ›", 13.sp, R2.yazi, FontWeight.SemiBold)
             }
         }
-        Spacer(Modifier.height(6.dp))
+        AnaDurumSeridi(a)
+        Spacer(Modifier.height(10.dp))
         Filtre(filtre, listOf("Tümü", "Cevapsız", "Engellenen")) { filtre = it }
         Spacer(Modifier.height(4.dp))
         Box(Modifier.weight(1f).fillMaxWidth()) {

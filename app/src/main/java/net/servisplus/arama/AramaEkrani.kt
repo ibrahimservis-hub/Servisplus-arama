@@ -68,8 +68,8 @@ fun AramaKok(act: ComponentActivity) {
     val aramalar by Cagri.aramalar.collectAsState()
     Cagri.tik.collectAsState().value
     val ses = Cagri.sesDurumu.collectAsState().value
-    val ozetVar = Gorunum.yeni && SonGorusme.numara != null
-    LaunchedEffect(aramalar.isEmpty()) { if (aramalar.isEmpty() && !ozetVar) { delay(900); act.finish() } }
+    val ozetVar = Gorunum.yeni && SonGorusme.cagri != null
+    LaunchedEffect(aramalar.isEmpty()) { if (aramalar.isEmpty() && !ozetVar) { delay(250); act.finish() } }
     val call = Cagri.ekrandaki()
     // Görüşme kulaklıktan (ahizeden) sürerken telefon kulağa yaklaşınca ekran kararsın, yanaklar düğmelere basmasın.
     val dc = call?.let { Cagri.durum(it) }
@@ -78,7 +78,7 @@ fun AramaKok(act: ComponentActivity) {
     YakinlikSensoru(act, kulakta)
     Box(Modifier.fillMaxSize().background(R2.lacivert)) {
         when {
-            call == null -> if (ozetVar) BittiOzet(act) else Bitti()
+            call == null -> if (ozetVar) BittiOzet(act) else Box(Modifier.fillMaxSize().background(Color.Black))
             Cagri.durum(call) == Call.STATE_RINGING -> if (Gorunum.yeni) GelenEkraniH(call) else GelenEkrani(call)
             else -> if (Gorunum.yeni) GorusmeEkraniH(call) else GorusmeEkrani(call)
         }

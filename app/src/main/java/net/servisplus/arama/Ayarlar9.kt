@@ -3,6 +3,7 @@ package net.servisplus.arama
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -721,5 +722,42 @@ fun EngellenenSayfa9(a: AnaEkran) {
                 }
             }
         }
+    }
+}
+
+// ---------------------------------------------------------------- ANA SAYFA: AÇIK / KAPALI DURUMU
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+@Composable
+private fun RowScope.DurumCip(firca: Brush, ikon: String, ad: String, durum: String, on: Boolean, tik: () -> Unit, uzun: () -> Unit) {
+    Row(
+        Modifier.weight(1f).height(52.dp).clip(RoundedCornerShape(16.dp)).background(R2.kart)
+            .border(1.dp, if (on) Color(0xFF2F5A3B) else Color(0xFF2C2C2E), RoundedCornerShape(16.dp))
+            .semantics { contentDescription = "$ad $durum" }
+            .combinedClickable(onClick = tik, onLongClick = uzun).padding(horizontal = 9.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(Modifier.size(30.dp).clip(CircleShape).background(if (on) firca else Brush.linearGradient(listOf(Color(0xFF3A3A3C), Color(0xFF3A3A3C)))), contentAlignment = Alignment.Center) {
+            CizgiIkon(ikon, 18.dp, Color.White, 1.9f)
+        }
+        Spacer(Modifier.width(8.dp))
+        Column {
+            Yazi(ad, 13.sp, R2.yazi, FontWeight.SemiBold)
+            Yazi(durum, 11.5.sp, if (on) R2.turuncuAcik else R2.alt, FontWeight.Medium)
+        }
+    }
+}
+
+/** Telefon sekmesinin üstünde: telesekreter, kayıt ve engelleme açık mı; dokununca aç/kapat, basılı tutunca ayar sayfası. */
+@Composable
+fun AnaDurumSeridi(a: AnaEkran) {
+    Depo.surum.collectAsState().value
+    val acikHatlar = hatListesi(a).filter { Depo.hat(it.first).acik }.map { it.second }
+    Row(Modifier.padding(horizontal = 16.dp).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        val sek = acikHatlar.isNotEmpty()
+        DurumCip(Renk9.yesil, "bant", "Sekreter", if (sek) "Açık · " + acikHatlar.joinToString(", ") else "Kapalı", sek, { Hizli9.sekreter(a, !sek) }, { a.git("a_telesekreter") })
+        val ky = Hizli9.kayitAcik()
+        DurumCip(Renk9.kirmizi, "mik", "Kayıt", if (ky) "Açık" else "Kapalı", ky, { Hizli9.kayit(!ky) }, { a.git("a_kayit") })
+        val en = Hizli9.engelAcik()
+        DurumCip(Renk9.mor, "kalkan", "Engel", if (en) "Açık" else "Kapalı", en, { Hizli9.engel(!en) }, { a.git("a_engel") })
     }
 }

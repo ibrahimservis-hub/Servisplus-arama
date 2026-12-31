@@ -209,12 +209,18 @@ fun BittiOzet(act: ComponentActivity) {
     val c = LocalContext.current
     val numara = SonGorusme.numara
     var bekle by remember { mutableStateOf(true) }
-    LaunchedEffect(Unit) { delay(6000); if (bekle) act.finish() }
+    // İbrahim: özet süreyi göstersin, 2 saniye sonra kapansın. Ekrana dokunulursa bekler.
+    val kalan = remember { androidx.compose.animation.core.Animatable(1f) }
+    LaunchedEffect(bekle) {
+        if (bekle) { kalan.animateTo(0f, androidx.compose.animation.core.tween(2000, easing = androidx.compose.animation.core.LinearEasing)); if (bekle) act.finish() }
+    }
     DisposableEffect(Unit) { onDispose { SonGorusme.temizle() } }
     fun ss(s: Long) = "%02d:%02d".format(s / 60, s % 60)
     Column(
         Modifier.fillMaxSize().background(Brush.radialGradient(0f to Color(0xFF3A3E45), 0.55f to Color(0xFF16181B), 1f to Color(0xFF050506),
-            center = androidx.compose.ui.geometry.Offset(540f, 500f), radius = 2100f)).statusBarsPadding().navigationBarsPadding(),
+            center = androidx.compose.ui.geometry.Offset(540f, 500f), radius = 2100f))
+            .clickable(indication = null, interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }) { bekle = false }
+            .statusBarsPadding().navigationBarsPadding(),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Spacer(Modifier.height(14.dp))
@@ -222,16 +228,16 @@ fun BittiOzet(act: ComponentActivity) {
         Spacer(Modifier.height(22.dp))
         Avatar(SonGorusme.ad, 110.dp)
         Spacer(Modifier.height(20.dp))
-        Yazi(SonGorusme.ad ?: Numara.guzel(numara), 30.sp, Color.White, FontWeight.Medium)
+        val gizli = numara.isNullOrBlank()
+        Yazi(SonGorusme.ad ?: if (gizli) "Gizli numara" else Numara.guzel(numara), 30.sp, Color.White, FontWeight.Medium)
         Spacer(Modifier.height(4.dp))
-        Yazi(if (SonGorusme.ad != null) "${Numara.guzel(numara)}  ·  Rehberde" else "Rehberde yok", 14.sp, Color(0xFFD1D1D6))
-        Spacer(Modifier.height(4.dp))
-        Yazi("Arama sona erdi  ·  ${ss(SonGorusme.sureSn)}", 14.sp, Color(0xFFFF6B63), FontWeight.Medium)
+        Yazi(if (SonGorusme.ad != null) "${Numara.guzel(numara)}  ·  Rehberde" else if (gizli) "Numara görünmüyor" else "Rehberde yok", 14.sp, Color(0xFFD1D1D6))
         Spacer(Modifier.height(26.dp))
+        Yazi("Görüşme süresi", 13.sp, Color(0xFFC7C7CC), FontWeight.Medium)
+        Yazi(ss(SonGorusme.sureSn), 46.sp, Color.White, FontWeight.SemiBold)
+        Yazi((if (SonGorusme.gelen) "Gelen" else "Giden") + " arama · bitti", 13.sp, Color(0xFFFF6B63), FontWeight.Medium)
+        Spacer(Modifier.height(20.dp))
         Column(Modifier.padding(horizontal = 20.dp).fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Color.White.copy(alpha = 0.08f)).padding(16.dp)) {
-            Yazi("Görüşme özeti", 14.sp, Color.White, FontWeight.SemiBold)
-            Spacer(Modifier.height(10.dp))
-            OzetSatiri("gecmis", "Süre", "${ss(SonGorusme.sureSn)} · ${if (SonGorusme.gelen) "gelen arama" else "giden arama"}")
             val tele = listOfNotNull(SonGorusme.karsilama, SonGorusme.secilen?.let { "$it seçildi" }).joinToString(", ")
             if (tele.isNotEmpty()) OzetSatiri("bant", "Telesekreter", tele)
             SonGorusme.devralSn?.let { OzetSatiri("tel", "Devraldın", "${ss(it)}'de konuşmaya geçtin") }
@@ -253,7 +259,13 @@ fun BittiOzet(act: ComponentActivity) {
             }
         }
         Spacer(Modifier.weight(1f))
-        if (bekle) Yazi("Ekran birkaç saniye sonra kendiliğinden kapanır", 12.sp, Color(0xFF8E8E93))
+        if (bekle) {
+            Box(Modifier.size(140.dp, 4.dp).clip(RoundedCornerShape(2.dp)).background(Color.White.copy(alpha = 0.15f))) {
+                Box(Modifier.fillMaxHeight().fillMaxWidth(kalan.value).clip(RoundedCornerShape(2.dp)).background(R2.turuncu))
+            }
+            Spacer(Modifier.height(8.dp))
+            Yazi("2 saniye sonra kapanır · dokununca bekler", 12.sp, Color(0xFF8E8E93))
+        }
         Spacer(Modifier.height(10.dp))
         Box(Modifier.size(140.dp, 42.dp).clip(RoundedCornerShape(21.dp)).background(Color.White.copy(alpha = 0.12f)).clickable { act.finish() }, contentAlignment = Alignment.Center) {
             Yazi("Kapat", 14.5.sp, Color.White, FontWeight.SemiBold)
