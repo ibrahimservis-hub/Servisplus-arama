@@ -131,7 +131,14 @@ object Calici {
             try { eskiSes = am.getStreamVolume(akis); am.setStreamVolume(akis, am.getStreamMaxVolume(akis), 0) } catch (_: Exception) {}
         }
         if (Cagri.sessizMi) Cagri.sessiz(false)
+        // Telefonun gürültü bastırması hoparlörden gelen sesi de silebiliyor; çalarken kapatmayı dene (telefon kabul etmezse bir şey değişmez).
+        if (eskiGurultu == null) try {
+            eskiGurultu = am.getParameters("noise_suppression").substringAfter("=", "").ifBlank { "auto" }
+            am.setParameters("noise_suppression=off")
+        } catch (_: Exception) {}
+        Telesekreter.olay("Ses çalıyor · yol ${Depo.sesYoluAdi()} · hoparlör ${if (Cagri.hoparlorMu) "açık" else "kapalı"} · mikrofon ${if (Cagri.sessizMi) "kapalı" else "açık"} · ses ${try { am.getStreamVolume(akis) } catch (_: Exception) { -1 }}/${try { am.getStreamMaxVolume(akis) } catch (_: Exception) { -1 }}")
     }
+    private var eskiGurultu: String? = null
 
     private fun birak() {
         takip?.cancel(); takip = null
@@ -151,6 +158,7 @@ object Calici {
     fun geriAl(c: Context) {
         val am = c.getSystemService(AudioManager::class.java)
         if (eskiSes >= 0) { try { am.setStreamVolume(akis, eskiSes, 0) } catch (_: Exception) {}; eskiSes = -1 }
+        eskiGurultu?.let { try { am.setParameters("noise_suppression=$it") } catch (_: Exception) {} }; eskiGurultu = null
         if (hoparloruBizActik) {
             hoparloruBizActik = false
             val kayittaKalsin = Kayit.kaydediyor.value && Depo.kayitHoparlor
