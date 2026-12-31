@@ -24,6 +24,27 @@ object Telesekreter {
     private var oturumBas = 0L
     private const val EN_UZUN_MS = 15 * 60 * 1000L
 
+    /*
+     * Mikrofon (İbrahim, 1.11): telesekreter çalışırken senin sesin karşıya gitmesin.
+     * Ses karşıya hoparlör + mikrofonla gittiği için ses çalarken mikrofon açık kalmak zorunda;
+     * tuş beklerken de arayanın tuşu mikrofondan duyulur (ayarla kapatılabilir). Diğer anlarda kapatılır.
+     */
+    private var otoSessiz = false
+    private val mikAlan = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.Main)
+    init {
+        mikAlan.launch {
+            kotlinx.coroutines.flow.combine(durum, Calici.calan) { d, cl -> d to cl }.collect { (d, cl) -> mikrofon(d, cl) }
+        }
+    }
+    private fun mikrofon(d: Durum?, cl: Calici.Calan?) {
+        if (d == null || d.adim == "bitti") { if (otoSessiz) { Cagri.sessiz(false); otoSessiz = false }; return }
+        val ac = cl != null || (d.adim == "bekliyor" && !Depo.tusBeklerkenSessiz)
+        if (ac) { if (otoSessiz) { Cagri.sessiz(false); otoSessiz = false } }
+        else if (!Cagri.sessizMi) { Cagri.sessiz(true); otoSessiz = true }
+    }
+    /** Görüşme ekranında gösterilir: mikrofon şu an telesekreter yüzünden kapalı mı. */
+    val mikrofonKapali: Boolean get() = otoSessiz
+
     /**
      * Aramanın hattı. Telefon arama sırasında hattı farklı bir kimlikle bildirebilir (Honor'da görüldü);
      * o kimlikle kayıtlı ayar yoksa hat listesindeki sırasıyla, tek hat varsa o hatla eşleşir.
@@ -208,6 +229,16 @@ object Telesekreter {
 
     // ---------- Hazır karşılama: hiç ses kaydedilmemişse telefonun Türkçe okuma sesiyle oluşturulur ----------
     private val alan = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.Default)
+    fun hazirMetinYazisi(): String = hazirMetin()
+    /** Telesekreter sekmesinde hazır karşılamayı dinlemek için: hazırsa hemen, değilse oluşturup çalar. */
+    fun hazirDinle(c: Context, cal: (java.io.File) -> Unit) {
+        val f = hazirDosya(c)
+        if (f.length() > 1000) { cal(f); return }
+        alan.launch {
+            val ok = try { Tts.olustur(c, hazirMetin(), 1f, "yok", null, 0f, f) } catch (_: Exception) { null }
+            h.post { if (ok != null && f.length() > 1000) cal(f) else android.widget.Toast.makeText(c, Tts.sonHata ?: "Telefonda Türkçe okuma sesi yok", android.widget.Toast.LENGTH_LONG).show() }
+        }
+    }
     private fun hazirMetin(): String {
         val m = Depo.menu()
         val tuslar = m.tuslar.joinToString(", ") { "${it.ad} için ${it.no}" }

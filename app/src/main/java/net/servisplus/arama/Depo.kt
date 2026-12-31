@@ -215,10 +215,14 @@ object Depo {
     var kayitModu: String
         get() = p.getString("kayitmod", "hepsi") ?: "hepsi"
         set(v) { p.edit().putString("kayitmod", v).apply(); degisti() }
+    /** Telesekreter tuş beklerken arama mikrofonu kapatılsın mı (kapatılırsa arayanın tuşu duyulmaz). */
+    var tusBeklerkenSessiz: Boolean
+        get() = p.getBoolean("tus_sessiz", false)
+        set(v) { p.edit().putBoolean("tus_sessiz", v).apply(); degisti() }
     fun metinOku(k: String): String = p.getString("m_$k", "") ?: ""
     fun metinYaz(k: String, v: String) { p.edit().putString("m_$k", v).apply() }
     var kayitBilgilendir: Boolean
-        get() = p.getBoolean("kayitbilgi", true)
+        get() = p.getBoolean("kayitbilgi", false)
         set(v) { p.edit().putBoolean("kayitbilgi", v).apply(); degisti() }
     /** oto / honor / arama / iletisim / tanima / mikrofon / hoparlor */
     var kayitYontemi: String

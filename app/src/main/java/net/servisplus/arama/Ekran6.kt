@@ -59,7 +59,7 @@ fun YeniIcerik(a: AnaEkran) {
     val s = sayfa
     when {
         s == "menu" -> MenuEkrani(a)
-        s == "yazidan" -> YazidanSesEkrani(a)
+        s == "yazidan" -> YaziylaOlustur(a)
         s == "hatlar" -> TelesekreterSayfa9(a, sekmede = false)
         s == "kayitlar" -> KayitlarEkrani(a)
         s == "a_telesekreter" -> TelesekreterSayfa9(a, sekmede = false)
@@ -76,14 +76,16 @@ fun YeniIcerik(a: AnaEkran) {
         s == "kurulum" -> KurulumEkrani(a)
         s == "toplu" -> TopluEngelEkrani(a)
         s == "seslerim" -> SeslerimEkrani(a)
-        s == "ayarlar" -> AyarlarAna9(a)
+        s == "ayarlar" -> AyarlarSade(a)
+        s == "a_gelismis" -> GelismisSayfa(a)
+        s == "a_plan" -> PlanSayfa(a)
         s != null && s.startsWith("bilgi:") -> NumaraBilgisi(a, s.removePrefix("bilgi:"))
         else -> Column(Modifier.fillMaxSize()) {
             Box(Modifier.weight(1f)) {
                 when (sekme) {
                     "kisiler", "rehber" -> KisilerEkrani6(a)
                     "favoriler" -> FavorilerEkrani(a)
-                    "telesekreter" -> TelesekreterSayfa9(a, sekmede = true)
+                    "telesekreter" -> TelesekreterSade(a)
                     "kayitlar" -> KayitlarSekmesi(a)
                     else -> TelefonEkrani(a)
                 }

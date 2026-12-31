@@ -281,6 +281,19 @@ private fun TelesekreterKarti(call: Call, d: Telesekreter.Durum, calan: Calici.C
         // Ses kayıtlar arasında kısa süre dursa da dalga yeri sabit kalır; aşağıdaki düğmeler kaymaz.
         if (calan != null) Dalga(Modifier.fillMaxWidth().height(22.dp), calan.ad.hashCode(), calan.pozMs / maxOf(1f, calan.sureMs.toFloat()), YesilRenk, Color(0xFF5A5A5E), 46)
         else Yazi(if (d.adim == "bekliyor" && sessiz) "Mikrofon kapalı, tuş duyulamıyor" else "Arayanın tuşu hoparlörden dinleniyor", 12.sp, Soluk2, modifier = Modifier.height(22.dp))
+        Spacer(Modifier.height(10.dp))
+        val kapali = (Cagri.sesDurumu.collectAsState().value?.isMuted == true)
+        Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Color.Black.copy(alpha = 0.35f)).padding(horizontal = 12.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
+            CizgiIkon(if (kapali) "sessiz" else "mik", 20.dp, if (kapali) Color(0xFFFF8A84) else YesilRenk, 1.9f); Spacer(Modifier.width(10.dp))
+            Column {
+                Yazi(if (kapali) "Mikrofonun kapalı" else "Mikrofonun açık", 13.sp, Color.White, FontWeight.SemiBold)
+                Yazi(when {
+                    kapali -> "Ortam sesin gitmez · devralınca açılır"
+                    calan != null -> "Ses karşıya hoparlörden mikrofonla gidiyor"
+                    else -> "Arayanın tuşu dinleniyor"
+                }, 11.sp, Soluk2)
+            }
+        }
         Spacer(Modifier.height(12.dp))
         Yazi("Tuş duyulmazsa sen seç:", 11.5.sp, Soluk2)
         Spacer(Modifier.height(8.dp))
