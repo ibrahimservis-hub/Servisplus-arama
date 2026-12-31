@@ -11,6 +11,7 @@ class AramaServisi : InCallService() {
     private val geri = object : Call.Callback() {
         override fun onStateChanged(call: Call, state: Int) {
             Cagri.tikla()
+            Kapsul.guncelle(this@AramaServisi)
             when (state) {
                 Call.STATE_ACTIVE -> {
                     if (Cagri.baslangic[call] == null) Cagri.baslangic[call] = System.currentTimeMillis()
@@ -47,6 +48,7 @@ class AramaServisi : InCallService() {
             GorusmeServisi.baslat(this)
         }
         ekraniAc()
+        Kapsul.guncelle(this)
     }
 
     override fun onCallRemoved(call: Call) {
@@ -60,6 +62,7 @@ class AramaServisi : InCallService() {
             Bildirim.hepsiniKaldir(this)
             GorusmeServisi.durdur(this)
         }
+        Kapsul.guncelle(this)
     }
 
     @Deprecated("API 34 öncesi ile uyum")

@@ -75,19 +75,30 @@ object Bildirim {
         goster(c, ID_GELEN, b.build())
     }
 
-    fun suruyorBildirimi(c: Context, call: Call?): Notification {
+    /** stil = true yalnız ön plan servisinden: Android arama bildirimi (CallStyle) ister ki perdede en üstte dursun. */
+    fun suruyorBildirimi(c: Context, call: Call?, stil: Boolean = false): Notification {
         val ad = if (call != null) baslik(c, call) else "Görüşme"
-        return NotificationCompat.Builder(c, KANAL_SURUYOR)
+        val sek = Telesekreter.durum.value != null
+        val b = NotificationCompat.Builder(c, KANAL_SURUYOR)
             .setSmallIcon(android.R.drawable.sym_action_call)
             .setContentTitle(ad)
-            .setContentText("Görüşme sürüyor")
+            .setContentText(if (sek) "Telesekreter karşılıyor" else "Görüşme sürüyor")
             .setCategory(NotificationCompat.CATEGORY_CALL)
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setOngoing(true)
             .setUsesChronometer(true)
             .setContentIntent(ekranPI(c))
             .setColor(0xFF0A1F44.toInt())
-            .addAction(0, "Görüşmeyi bitir", eylemPI(c, CagriAlici.KAPAT, 4))
-            .build()
+        call?.let { Cagri.baslangic[it] }?.let { b.setWhen(it).setShowWhen(true) }
+        b.addAction(0, "Hoparlör", eylemPI(c, CagriAlici.HOPARLOR, 5))
+        if (sek) b.addAction(0, "Devral", eylemPI(c, CagriAlici.DEVRAL, 6))
+        if (stil) {
+            try {
+                b.setStyle(NotificationCompat.CallStyle.forOngoingCall(Person.Builder().setName(ad).setImportant(true).build(), eylemPI(c, CagriAlici.KAPAT, 4)))
+                return b.build()
+            } catch (_: Exception) {}
+        }
+        return b.addAction(0, "Bitir", eylemPI(c, CagriAlici.KAPAT, 4)).build()
     }
 
     fun suruyor(c: Context, call: Call) {

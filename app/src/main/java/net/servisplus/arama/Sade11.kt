@@ -115,6 +115,12 @@ fun AyarlarSade(a: AnaEkran) {
                 AnahtarSatir11("Gizli ve istenmeyenler", if (en) "Açık · gizli, yurt dışı ve listedekiler" else "Kapalı", en, false, { Hizli9.engel(it) })
                 OkSatir11("Engel listesi", "${Depo.spamListe().size} numara", true) { a.git("a_liste") }
             }
+            Spacer(Modifier.height(14.dp))
+            Kart9 {
+                KartBaslik11(Renk9.mavi, "tel", "Arama kapsülü")
+                val izin = remember(Depo.surum.value) { Kapsul.izinVar(a) }
+                AnahtarSatir11("Üstte arama kapsülü", if (!izin) "İzin gerekiyor · dokun" else if (Depo.kapsulAcik) "Başka işteyken arama üstte durur" else "Kapalı", Depo.kapsulAcik && izin, true, { if (!izin) a.git("a_kapsul") else Depo.kapsulAcik = it }) { a.git("a_kapsul") }
+            }
             Spacer(Modifier.height(18.dp))
             Row(Modifier.fillMaxWidth().clickable { a.git("a_gelismis") }.padding(vertical = 14.dp), horizontalArrangement = Arrangement.Center) {
                 Yazi("Gelişmiş ayarlar  ›", 14.5.sp, R2.alt, FontWeight.Medium)
@@ -409,4 +415,59 @@ fun YaziylaOlustur(a: AnaEkran) {
             a.geri()
         }
     }, vazgec = { kaydet = false })
+}
+
+
+// ---------------------------------------------------------------- ARAMA KAPSÜLÜ (1.13)
+@Composable
+fun KapsulSayfa(a: AnaEkran) {
+    Depo.surum.collectAsState().value
+    val c = LocalContext.current
+    var izin by remember { mutableStateOf(Kapsul.izinVar(c)) }
+    LaunchedEffect(Unit) { while (true) { izin = Kapsul.izinVar(c); kotlinx.coroutines.delay(800) } }
+    Column(Modifier.fillMaxSize().background(R2.zemin)) {
+        SayfaBasligi9(a, "Arama kapsülü", "Başka uygulamadayken arama üstte durur")
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(top = 8.dp, bottom = 24.dp)) {
+            // önizleme
+            Box(Modifier.padding(horizontal = 16.dp).fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(Color(0xFFF4F4F6)).padding(vertical = 16.dp), contentAlignment = Alignment.TopCenter) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Row(Modifier.width(240.dp).height(40.dp).clip(RoundedCornerShape(20.dp)).background(Color.Black).padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Box(Modifier.size(24.dp).clip(CircleShape).background(Color(0xFF34C759)), contentAlignment = Alignment.Center) { CizgiIkon("tel", 14.dp, Color.Black, 2.2f) }
+                        Spacer(Modifier.width(9.dp))
+                        Yazi("Ahmet Y.", 13.sp, Color.White, FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                        Yazi("01:24", 13.sp, Color(0xFF34C759), FontWeight.SemiBold)
+                        Spacer(Modifier.width(6.dp))
+                    }
+                    repeat(3) { Spacer(Modifier.height(10.dp)); Box(Modifier.padding(horizontal = 16.dp).fillMaxWidth().height(24.dp).clip(RoundedCornerShape(8.dp)).background(Color.White)) }
+                }
+            }
+            Spacer(Modifier.height(16.dp))
+            Kart9 {
+                AnahtarSatir11("Üstte arama kapsülü", "Dokununca arama ekranına döner", Depo.kapsulAcik, false, { Depo.kapsulAcik = it })
+                AnahtarSatir11("Gelen aramada büyük göster", "Cevapla ve reddet kapsülde", Depo.kapsulBuyuk, false, { Depo.kapsulBuyuk = it })
+                AnahtarSatir11("Kapsülü sürükleyerek taşı", "İstediğin yere çek", Depo.kapsulTasi, true, { Depo.kapsulTasi = it })
+            }
+            Spacer(Modifier.height(16.dp))
+            if (!izin) {
+                Row(Modifier.padding(horizontal = 16.dp).fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Color(0xFF2A1F0E)).padding(14.dp)) {
+                    CizgiIkon("bilgi", 22.dp, Color(0xFFF5A623))
+                    Spacer(Modifier.width(10.dp))
+                    Column {
+                        Yazi("Bir kez izin gerekiyor", 14.5.sp, Color.White, FontWeight.SemiBold)
+                        Yazi("Telefon \"Diğer uygulamaların üzerinde göster\" iznini soracak. ServisPlus Arama'yı aç ve geri dön.", 12.5.sp, Color(0xFFD7C4A1), satir = 3)
+                    }
+                }
+                Spacer(Modifier.height(16.dp))
+                Box(Modifier.padding(horizontal = 16.dp).fillMaxWidth().height(52.dp).clip(RoundedCornerShape(26.dp)).background(Renk9.yesil).clickable { Kapsul.izinAyari(c) }, contentAlignment = Alignment.Center) {
+                    Yazi("İzin ver", 16.sp, Color.Black, FontWeight.Bold)
+                }
+            } else {
+                Row(Modifier.padding(horizontal = 16.dp).fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Color(0xFF13271A)).padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                    CizgiIkon("tik", 22.dp, Color(0xFF34C759), 2.2f)
+                    Spacer(Modifier.width(10.dp))
+                    Yazi("İzin verildi. Arama ekranından çıkınca kapsül üstte görünür.", 13.sp, Color(0xFFB8E0C2), satir = 2)
+                }
+            }
+        }
+    }
 }

@@ -1,6 +1,7 @@
 package net.servisplus.arama
 
 import android.app.Application
+import kotlinx.coroutines.launch
 
 class Uygulama : Application() {
     override fun onCreate() {
@@ -8,6 +9,7 @@ class Uygulama : Application() {
         Depo.kur(this)
         Bildirim.kanallar(this)
         Thread { try { HazirSesler.kur() } catch (_: Exception) {} }.start()
+        kotlinx.coroutines.MainScope().launch { Telesekreter.durum.collect { Kapsul.guncelle(this@Uygulama) } }
     }
 }
 

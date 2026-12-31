@@ -79,6 +79,7 @@ fun YeniIcerik(a: AnaEkran) {
         s == "ayarlar" -> AyarlarSade(a)
         s == "a_gelismis" -> GelismisSayfa(a)
         s == "a_plan" -> PlanSayfa(a)
+        s == "a_kapsul" -> KapsulSayfa(a)
         s != null && s.startsWith("bilgi:") -> NumaraBilgisi(a, s.removePrefix("bilgi:"))
         else -> Column(Modifier.fillMaxSize()) {
             Box(Modifier.weight(1f)) {

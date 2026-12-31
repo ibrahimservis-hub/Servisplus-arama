@@ -24,6 +24,7 @@ adb shell settings put secure anr_show_background 0
 sleep 45
 adb install -r $APK || exit 1
 for p in READ_CONTACTS WRITE_CONTACTS READ_CALL_LOG WRITE_CALL_LOG CALL_PHONE READ_PHONE_STATE READ_PHONE_NUMBERS RECORD_AUDIO POST_NOTIFICATIONS; do adb shell pm grant $PK android.permission.$p 2>/dev/null; done
+adb shell appops set $PK SYSTEM_ALERT_WINDOW allow 2>/dev/null
 sleep 20
 for i in 1 2 3 4 5 6; do
   adb shell cmd role add-role-holder android.app.role.DIALER $PK 2>/dev/null
@@ -64,7 +65,7 @@ ac --es test_sayfa kurulum; cek kurulum
 [ "$ON" = "y" ] && {
   ac --es test_sekme ayarlar; cek ayarlar; adb shell input swipe 540 1800 540 600 300; sleep 1; cek ayarlar-alt
   dokun "Gelişmiş ayarlar" 2; cek gelismis; adb shell input keyevent BACK; sleep 1; cek gelismis-geri
-  for p in a_plan a_telesekreter a_hat:ilk a_mesai a_bekle a_sesler a_kayit a_yontem a_hatlar a_engel a_liste a_engellenen; do ac --es test_sayfa $p; cek ${p/:/-}; done
+  for p in a_kapsul a_plan a_telesekreter a_hat:ilk a_mesai a_bekle a_sesler a_kayit a_yontem a_hatlar a_engel a_liste a_engellenen; do ac --es test_sayfa $p; cek ${p/:/-}; done
   ac --es test_sayfa a_kayit; adb shell input swipe 540 1800 540 600 300; sleep 1; cek a_kayit-alt
   ac --es test_sekme telesekreter; dokun "Yazıyla" 2; cek yaziyla-olustur; adb shell input swipe 540 1800 540 700 300; sleep 1; cek yaziyla-alt; adb shell input keyevent BACK; sleep 1; cek geri-telesekreter
 }
@@ -96,9 +97,21 @@ adb emu gsm cancel 05324182790; sleep 2
 ac --es test_hat "menu,her,1" --es test_sekme tuslar
 adb emu gsm call 05051112233; sleep 7; cek otomatik-acildi
 sleep 5; cek otomatik-menu
+adb shell input keyevent HOME; sleep 3; cek kapsul-sekreter
+adb shell cmd statusbar expand-notifications; sleep 2; cek kapsul-bildirim; adb shell cmd statusbar collapse; sleep 1
+python3 test/ui.py tap "Devral" || adb shell input tap 640 120; sleep 3; cek kapsul-devral-sonrasi
+adb shell input keyevent HOME; sleep 3; cek kapsul-konusma
+python3 test/ui.py tap "Arama kapsülü, aramaya dönmek için dokun" || adb shell input tap 540 120; sleep 3; cek kapsul-dokun-geri
 dokunYa "Görüşmeyi devral" 540 1214 3; cek otomatik-devral
 dokun "Görüşmeyi bitir" 3
 adb emu gsm cancel 05051112233; sleep 2
+
+# --- Başka işteyken gelen arama (kapsül) ---
+ac --es test_hat "menu,elle,0" --es test_sekme tuslar
+adb shell input keyevent HOME; sleep 2
+adb emu gsm call 05337776655; sleep 5; cek kapsul-gelen
+adb shell input keyevent HOME; sleep 3; cek kapsul-gelen-evde
+adb emu gsm cancel 05337776655; sleep 3; cek kapsul-kalkti
 
 # --- Engellenen numara ---
 ac --es test_hat "menu,elle,0" --es test_spam 05449998877 --es test_sekme tuslar

@@ -219,6 +219,22 @@ object Depo {
     var tusBeklerkenSessiz: Boolean
         get() = p.getBoolean("tus_sessiz", false)
         set(v) { p.edit().putBoolean("tus_sessiz", v).apply(); degisti() }
+    // ---------- Arama kapsülü (1.13) ----------
+    var kapsulAcik: Boolean
+        get() = p.getBoolean("kapsul", true)
+        set(v) { p.edit().putBoolean("kapsul", v).apply(); degisti() }
+    var kapsulBuyuk: Boolean
+        get() = p.getBoolean("kapsul_buyuk", true)
+        set(v) { p.edit().putBoolean("kapsul_buyuk", v).apply(); degisti() }
+    var kapsulTasi: Boolean
+        get() = p.getBoolean("kapsul_tasi", true)
+        set(v) { p.edit().putBoolean("kapsul_tasi", v).apply(); degisti() }
+    var kapsulX: Int
+        get() = p.getInt("kapsul_x", 0)
+        set(v) { p.edit().putInt("kapsul_x", v).apply() }
+    var kapsulY: Int
+        get() = p.getInt("kapsul_y", -1)
+        set(v) { p.edit().putInt("kapsul_y", v).apply() }
     fun metinOku(k: String): String = p.getString("m_$k", "") ?: ""
     fun metinYaz(k: String, v: String) { p.edit().putString("m_$k", v).apply() }
     var kayitBilgilendir: Boolean

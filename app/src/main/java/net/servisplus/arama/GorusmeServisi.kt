@@ -12,7 +12,7 @@ class GorusmeServisi : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        val n = Bildirim.suruyorBildirimi(this, Cagri.ekrandaki())
+        val n = Bildirim.suruyorBildirimi(this, Cagri.ekrandaki(), stil = true)
         val mik = checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) == android.content.pm.PackageManager.PERMISSION_GRANTED
         val denemeler = if (Build.VERSION.SDK_INT >= 30) listOfNotNull(
             if (mik) ServiceInfo.FOREGROUND_SERVICE_TYPE_PHONE_CALL or ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE else null,

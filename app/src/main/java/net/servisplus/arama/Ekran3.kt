@@ -285,11 +285,13 @@ fun KurulumEkrani(a: AnaEkran) {
             Adim(3, "Gelen aramada tam ekran", "Telefon kilitliyken gelen arama ekranı açılsın.", tamEkran, "Ayarı aç") {
                 if (Build.VERSION.SDK_INT >= 34) try { c.startActivity(Intent(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT, Uri.parse("package:" + c.packageName))) } catch (_: Exception) { a.uygulamaAyari() }
             }
-            Adim(4, "Tuş algılama ve görüşme kaydı (dinleyici)",
+            val kapsulIzin = remember(tik) { Kapsul.izinVar(c) }
+            Adim(4, "Üstte arama kapsülü", "Başka uygulamadayken arama üstte küçük bir kapsül olarak dursun, dokununca aramaya dön.", kapsulIzin, "İzin ver") { Kapsul.izinAyari(c); tik++ }
+            Adim(5, "Tuş algılama ve görüşme kaydı (dinleyici)",
                 "Android görüşme sırasında mikrofonu yalnızca erişilebilirlik hizmetlerine verir. Erişilebilirlik listesinden \"ServisPlus Arama dinleyici\"yi aç. Açılmıyorsa önce Uygulama bilgisi > sağ üst üç nokta > \"Kısıtlanmış ayarlara izin ver\" adımını yap.",
                 erisim, "Ayarı aç") { a.erisimAyari() }
             if (!erisim) Yazi("Uygulama bilgisini aç ›", 13.sp, R2.mavi, FontWeight.SemiBold, modifier = Modifier.padding(start = 46.dp, bottom = 12.dp).clickable { a.uygulamaAyari() })
-            Adim(5, "Türkçe okuma sesi", "Yazıdan ses için telefonun metin okuma ayarında Türkçe ses paketi yüklü olmalı.", null, "Ayarı aç") {
+            Adim(6, "Türkçe okuma sesi", "Yazıdan ses için telefonun metin okuma ayarında Türkçe ses paketi yüklü olmalı.", null, "Ayarı aç") {
                 try { c.startActivity(Intent("com.android.settings.TTS_SETTINGS")) } catch (_: Exception) {}
             }
             Spacer(Modifier.height(10.dp))

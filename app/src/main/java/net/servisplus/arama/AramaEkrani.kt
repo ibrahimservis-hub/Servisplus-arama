@@ -51,6 +51,7 @@ class AramaEkrani : ComponentActivity() {
         super.onResume()
         acik = true
         Cagri.calan()?.let { Bildirim.gelenEkranda(this, it) }
+        Kapsul.guncelle(this)
     }
 
     override fun onStop() {
@@ -58,6 +59,7 @@ class AramaEkrani : ComponentActivity() {
         acik = false
         // Ekrandan çıkıldı ama telefon hâlâ çalıyorsa bildirim yeniden görünür olsun
         if (!isFinishing) Cagri.calan()?.let { Bildirim.gelen(this, it) }
+        Kapsul.guncelle(this)
     }
 
     companion object { @Volatile var acik = false }
