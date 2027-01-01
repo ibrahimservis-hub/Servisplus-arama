@@ -43,6 +43,16 @@ object TestKancasi {
                 .build()
             a.getSystemService(android.app.NotificationManager::class.java).notify(4399, n)
         }
+        i.getStringExtra("test_wa_gorusme")?.replace('_', ' ')?.let { ad ->
+            OdakYonet.kanallar(a)
+            val nm = a.getSystemService(android.app.NotificationManager::class.java)
+            nm.cancel(4399)
+            val pi = android.app.PendingIntent.getBroadcast(a, 4396, Intent(a, OdakAlici::class.java).setAction("net.servisplus.arama.TEST_WA_KAPAT"), android.app.PendingIntent.FLAG_IMMUTABLE or android.app.PendingIntent.FLAG_UPDATE_CURRENT)
+            nm.notify(4395, android.app.Notification.Builder(a, OdakYonet.KANAL_OZET).setSmallIcon(R.drawable.odak_ay).setContentTitle(ad).setContentText("Sesli arama sürüyor")
+                .setCategory(android.app.Notification.CATEGORY_CALL).setOngoing(true).addExtras(android.os.Bundle().apply { putBoolean("test_wa", true) })
+                .addAction(android.app.Notification.Action.Builder(null, "Kapat", pi).build()).build())
+        }
+        if (i.hasExtra("test_wa_bitir")) a.getSystemService(android.app.NotificationManager::class.java).cancel(4395)
         if (i.hasExtra("test_odak_sayfa")) OdakSayfa.ac(i.getStringExtra("test_odak_sayfa")?.ifEmpty { null })
         i.getStringExtra("test_sayfa")?.let { s ->
             a.sayfa.value = if (s == "a_hat:ilk") "a_hat:" + (Veri.hatlar(a).firstOrNull()?.anahtar ?: "tek") else s

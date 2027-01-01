@@ -220,11 +220,15 @@ private fun Nokta9(renk: Color, boy: androidx.compose.ui.unit.Dp = 5.dp) {
 // ---------------------------------------------------------------- SON ARAMALAR
 private data class Grup16(val k: AramaKaydi, val adet: Int, val hepsi: List<AramaKaydi>)
 
+/** 1.23: WhatsApp kayıtları numarasız; ada göre gruplanır */
+private fun grupAnahtari(k: AramaKaydi) = if (k.hesap == "whatsapp") "wa:" + k.ad else Numara.sade(k.numara)
+val AramaKaydi.whatsapp get() = hesap == "whatsapp"
+
 private fun grupla16(l: List<AramaKaydi>): List<Grup16> {
     val out = mutableListOf<Grup16>()
     for (k in l) {
         val son = out.lastOrNull()
-        if (son != null && Numara.sade(son.k.numara) == Numara.sade(k.numara) && son.k.cevapsiz == k.cevapsiz && Zaman.gunAdi(son.k.zaman) == Zaman.gunAdi(k.zaman))
+        if (son != null && grupAnahtari(son.k) == grupAnahtari(k) && son.k.cevapsiz == k.cevapsiz && Zaman.gunAdi(son.k.zaman) == Zaman.gunAdi(k.zaman))
             out[out.size - 1] = son.copy(adet = son.adet + 1, hepsi = son.hepsi + k)
         else out.add(Grup16(k, 1, listOf(k)))
     }
@@ -250,17 +254,26 @@ fun IosSonAramalar(a: AnaEkran) {
     val secili = remember { mutableStateListOf<String>() }
     val kayitlar = remember(Depo.surum.collectAsState().value) { Depo.gorusmeler() }
     val odakIzleri = remember(OdakDepo.surum.collectAsState().value) { OdakDepo.izler() }
+    // 1.23: WhatsApp aramaları da listede (bildirimlerden tutulan kayıtlar)
+    val waSurum = WaGecmis.surum.collectAsState().value
+    val wa = remember(waSurum) { WaGecmis.hepsi(c).map { WaGecmis.aramaKaydi(it) } }
     BackHandler(enabled = duzenle) { duzenle = false; secili.clear() }
     SecimModu(duzenle)
     LaunchedEffect(gecmis) { CevapsizAlici.okundu(c) }
-    val liste = remember(gecmis, filtre, hatFiltre, ara) {
+    val liste = remember(gecmis, wa, filtre, hatFiltre, ara) {
         val s = ara.trim().lowercase(Veri.tr)
-        grupla16(gecmis.filter { k ->
+        grupla16((if (wa.isEmpty()) gecmis else (gecmis + wa).sortedByDescending { it.zaman }).filter { k ->
             (filtre == 0 || (k.cevapsiz && !k.engellendi)) && (hatFiltre < 0 || Veri.hatSirasi(c, k.hesap) == hatFiltre) &&
                 (s.isEmpty() || (k.ad ?: "").lowercase(Veri.tr).contains(s) || Numara.sade(k.numara).contains(Numara.sade(s).ifEmpty { "\u0000" }))
         })
     }
-    fun sil(gruplar: List<Grup16>) { Rehber.gecmisSil(c, gruplar.flatMap { it.hepsi }); secili.clear(); a.yenile() }
+    fun sil(gruplar: List<Grup16>) {
+        val hepsi = gruplar.flatMap { it.hepsi }
+        val (waK, tel) = hepsi.partition { it.whatsapp }
+        if (tel.isNotEmpty()) Rehber.gecmisSil(c, tel)
+        if (waK.isNotEmpty()) WaGecmis.sil(c, waK.map { it.numara.removePrefix("wa:") }.toSet())
+        secili.clear(); a.yenile()
+    }
     Column(Modifier.fillMaxSize().statusBarsPadding()) {
         Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             HapDugme(if (duzenle) "Bitti" else "Düzenle") { duzenle = !duzenle; secili.clear() }
@@ -315,7 +328,7 @@ fun IosSonAramalar(a: AnaEkran) {
         silSor = false; sil(liste.filter { it.anahtar() in secili })
     }
     if (temizleSor) OnayPenceresi("Tüm Son Aramalar temizlensin mi?", "Bütün arama geçmişi silinecek. Görüşme kayıtları silinmez.", "Tümünü Temizle", { temizleSor = false }) {
-        temizleSor = false; Rehber.gecmisTemizle(c); secili.clear(); duzenle = false; a.yenile()
+        temizleSor = false; Rehber.gecmisTemizle(c); WaGecmis.temizle(c); secili.clear(); duzenle = false; a.yenile()
     }
 }
 
@@ -354,18 +367,21 @@ fun telSahibiAdi(c: android.content.Context, s: String): String =
 private fun SonAramaSatiri(a: AnaEkran, g: Grup16, kayitlar: List<Gorusme>, duzenle: Boolean, secili: Boolean, sec: () -> Unit, iz: OdakIz?, sil: () -> Unit) {
     val k = g.k
     val c = LocalContext.current
-    val ad = k.ad?.ifBlank { null } ?: remember(k.numara) { Veri.adBul(a, k.numara) }
+    val ad = k.ad?.ifBlank { null } ?: remember(k.numara) { if (k.whatsapp) null else Veri.adBul(a, k.numara) }
+    // 1.23: WhatsApp satırı: kişinin rehberdeki numarası (dokununca kişi kartı)
+    val waNumara = if (k.whatsapp) remember(k.ad, a.kisiler.value) { a.kisiler.value.firstOrNull { it.ad.equals(k.ad, true) }?.numara } else null
+    fun waAc() { if (waNumara != null) a.git("bilgi:$waNumara") else try { a.startActivity(a.packageManager.getLaunchIntentForPackage("com.whatsapp")) } catch (_: Exception) {} }
     val sira = remember(k.hesap) { Veri.hatSirasi(a, k.hesap) }
     val kayitVar = remember(kayitlar, k) { val s = Numara.sade(k.numara); kayitlar.any { Numara.sade(it.numara) == s && kotlin.math.abs(it.zaman - k.zaman) < 3 * 60_000 } }
     var menu by remember { mutableStateOf(false) }
     var engelli by remember(k.numara) { mutableStateOf(k.numara.isNotBlank() && Rehber.engelliMi(c, k.numara)) }
     Box {
-        KaydirSatir(if (engelli) "Engeli kaldır" else "Engelle", if (k.numara.isBlank()) null else ({
+        KaydirSatir(if (engelli) "Engeli kaldır" else "Engelle", if (k.numara.isBlank() || k.whatsapp) null else ({
             if (Rehber.engelle(c, k.numara, !engelli)) { engelli = !engelli; android.widget.Toast.makeText(c, if (engelli) "Engellendi. Bu numara artık aramaz ve mesaj atamaz." else "Engel kaldırıldı", android.widget.Toast.LENGTH_SHORT).show() }
         }), sil, etkin = !duzenle) { acik, kapat ->
         Column(Modifier.background(Ik.zemin)) {
             Row(
-                Modifier.fillMaxWidth().combinedClickable(onClick = { if (acik) kapat() else if (duzenle) sec() else a.ara(k.numara) }, onLongClick = { if (duzenle) sec() else menu = true })
+                Modifier.fillMaxWidth().combinedClickable(onClick = { if (acik) kapat() else if (duzenle) sec() else if (k.whatsapp) waAc() else a.ara(k.numara) }, onLongClick = { if (duzenle) sec() else menu = true })
                     .padding(start = 16.dp, end = 12.dp, top = 9.dp, bottom = 9.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -377,7 +393,16 @@ private fun SonAramaSatiri(a: AnaEkran, g: Grup16, kayitlar: List<Gorusme>, duze
                     Spacer(Modifier.height(2.dp))
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         val izOdak = iz?.let { OdakDepo.odak(it.odak) }
-                        if (iz != null && iz.tur == "red" && !k.giden) {
+                        if (k.whatsapp) {
+                            Box(Modifier.size(15.dp).clip(RoundedCornerShape(4.5.dp)).background(Color(0xFF25D366)), contentAlignment = Alignment.Center) { CizgiIkon("tel_dolu", 10.dp, Color.White) }
+                            Spacer(Modifier.width(5.dp))
+                            Yazi(when (k.tur) {
+                                android.provider.CallLog.Calls.REJECTED_TYPE -> "WhatsApp · odakta reddedildi"
+                                android.provider.CallLog.Calls.MISSED_TYPE -> "WhatsApp · cevapsız"
+                                android.provider.CallLog.Calls.OUTGOING_TYPE -> "WhatsApp · giden"
+                                else -> "WhatsApp · gelen"
+                            } + if (k.sure > 0) " · " + (if (k.sure >= 60) "${k.sure / 60} dk ${k.sure % 60} sn" else "${k.sure} sn") else "", 13.sp, Color(0xFF25D366), FontWeight.Medium)
+                        } else if (iz != null && iz.tur == "red" && !k.giden) {
                             // 1.21: odak açıkken reddedildi
                             OdakRozet(izOdak?.renk ?: "teal", izOdak?.simge ?: "ay", 15.dp, 0.3f)
                             Spacer(Modifier.width(5.dp))
@@ -400,7 +425,7 @@ private fun SonAramaSatiri(a: AnaEkran, g: Grup16, kayitlar: List<Gorusme>, duze
                 Yazi(zamanYazi(k.zaman), 14.sp, Ik.alt)
                 if (!duzenle) {
                     Spacer(Modifier.width(10.dp))
-                    Box(Modifier.size(34.dp).clip(CircleShape).background(Ik.kutu).semantics { contentDescription = "Bilgi" }.clickable { a.git("bilgi:" + k.numara) }, contentAlignment = Alignment.Center) {
+                    Box(Modifier.size(34.dp).clip(CircleShape).background(Ik.kutu).semantics { contentDescription = "Bilgi" }.clickable { if (k.whatsapp) waAc() else a.git("bilgi:" + k.numara) }, contentAlignment = Alignment.Center) {
                         Yazi("i", 18.sp, Ik.mavi, FontWeight.SemiBold)
                     }
                 }
@@ -408,7 +433,11 @@ private fun SonAramaSatiri(a: AnaEkran, g: Grup16, kayitlar: List<Gorusme>, duze
             Cizgi(if (duzenle) 108 else 72)
         }
         }
-        IosMenu(menu, { menu = false }, listOfNotNull(
+        if (k.whatsapp) IosMenu(menu, { menu = false }, listOfNotNull(
+            if (waNumara != null) MenuOgesi("Telefonla Ara", "tel") { a.ara(waNumara) } else null,
+            MenuOgesi("Kişi Bilgisi", "bilgi") { waAc() },
+            MenuOgesi("Sil", "cop") { sil() }
+        )) else IosMenu(menu, { menu = false }, listOfNotNull(
             MenuOgesi("Ara", "tel") { a.ara(k.numara) },
             MenuOgesi("Mesaj Gönder", "mesaj") { Rehber.mesaj(c, k.numara) },
             MenuOgesi("Kişi Bilgisi", "bilgi") { a.git("bilgi:" + k.numara) },

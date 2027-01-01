@@ -315,6 +315,10 @@ adb logcat -c
 ac --es test_wa_arama Ali_Demir; sleep 4
 kayit "WhatsApp izinli kişi (boş olmalı, bildirim duruyor): $(adb logcat -d -s OdakWhatsApp | tr -d '\r' | grep -o 'reddedildi.*\|TEST_WA_REDDEDILDI.*' | tr '\n' ' ') · bildirim: $(adb shell dumpsys notification --noredact | grep -c 'android.title=String (Ali Demir')"
 adb shell cmd statusbar expand-notifications; sleep 2; cek whatsapp-izinli-bildirim-duruyor; adb shell cmd statusbar collapse
+# 1.23: WhatsApp aramaları Son Aramalar'da: Ali Demir cevaplandı, 6 sn konuştu
+ac --es test_wa_gorusme Ali_Demir; sleep 6; ac --es test_wa_bitir 1; sleep 2
+ac --es test_sekme telefon; sleep 2; cek son-aramalar-whatsapp
+kayit "Son Aramalar'da WhatsApp satırları: $(python3 test/ui.py yer 'WhatsApp · odakta reddedildi') / $(python3 test/ui.py yer 'WhatsApp · gelen')"
 ac --es test_odak kapat; sleep 1; ac --es test_odak is
 # Telefonun Rahatsız etmeyin ayarıyla eşleme (izni emülatörde kabukla veriyoruz; telefonda kullanıcı verir)
 adb shell cmd notification allow_dnd $PK; sleep 1
