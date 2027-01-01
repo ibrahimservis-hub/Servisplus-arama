@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut android:shortcutId="tuslar" android:enabled="true" android:icon="@mipmap/ic_launcher" android:shortcutShortLabel="@string/kisa_tuslar">
+        <intent android:action="android.intent.action.MAIN" android:targetPackage="net.servisplus.arama" android:targetClass="net.servisplus.arama.AnaEkran">
+            <extra android:name="sekme" android:value="tuslar" />
+        </intent>
+    </shortcut>
+    <shortcut android:shortcutId="kisiler" android:enabled="true" android:icon="@mipmap/ic_launcher" android:shortcutShortLabel="@string/kisa_kisiler">
+        <intent android:action="android.intent.action.MAIN" android:targetPackage="net.servisplus.arama" android:targetClass="net.servisplus.arama.AnaEkran">
+            <extra android:name="sekme" android:value="kisiler" />
+        </intent>
+    </shortcut>
+    <shortcut android:shortcutId="kayitlar" android:enabled="true" android:icon="@mipmap/ic_launcher" android:shortcutShortLabel="@string/kisa_kayitlar">
+        <intent android:action="android.intent.action.MAIN" android:targetPackage="net.servisplus.arama" android:targetClass="net.servisplus.arama.AnaEkran">
+            <extra android:name="sekme" android:value="kayitlar" />
+        </intent>
+    </shortcut>
+</shortcuts>

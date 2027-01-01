@@ -7,6 +7,8 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -93,6 +95,7 @@ fun GelenEkraniH(call: Call) {
     var mesajlar by remember { mutableStateOf(false) }
     LaunchedEffect(call) { SonGorusme.temizle() }
 
+    Box(Modifier.fillMaxSize()) {
     Column(Modifier.fillMaxSize().background(Arka).statusBarsPadding().navigationBarsPadding(), horizontalAlignment = Alignment.CenterHorizontally) {
         Baslik(ad, numara, hat, "Gelen arama", kucuk = false)
         Spacer(Modifier.height(18.dp))
@@ -110,31 +113,102 @@ fun GelenEkraniH(call: Call) {
             Spacer(Modifier.width(8.dp))
             Anahtar(cevaplayincaCal) { cevaplayincaCal = it }
         }
-        Spacer(Modifier.height(30.dp))
-        Row(Modifier.fillMaxWidth()) {
+        Spacer(Modifier.height(24.dp))
+        // 1.18: iPhone gibi: üstte Sessiz ve Mesaj; ekran kilitliyken kaydırarak cevapla, açıkken Reddet / Cevapla
+        val kilitli by produceState(initialValue = kilitliMi(c), call) { while (true) { value = kilitliMi(c); delay(700) } }
+        var sessizde by remember { mutableStateOf(false) }
+        Row(Modifier.fillMaxWidth().padding(horizontal = 40.dp)) {
+            KucukDugme(if (sessizde) "zil_kapali" else "zil_kapali", if (sessizde) "Sessizde" else "Sessiz", Modifier.weight(1f)) {
+                try { c.getSystemService(android.telecom.TelecomManager::class.java).silenceRinger() } catch (_: Exception) {}
+                sessizde = true
+            }
             KucukDugme("mesaj", "Mesaj", Modifier.weight(1f)) { mesajlar = true }
-            if (karsilamaAd != null) KucukDugme("bant", "Telesekreterle aç", Modifier.weight(1f)) { Telesekreter.cevaplaVeCal(call) }
-            else Spacer(Modifier.weight(1f))
         }
-        Spacer(Modifier.height(18.dp))
-        Row(Modifier.fillMaxWidth()) {
-            Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                Daire(66.dp, Kirmizi, 135f, "Reddet") { Cagri.reddet(call) }
-                Spacer(Modifier.height(10.dp)); Yazi("Reddet", 12.5.sp, Soluk)
+        Spacer(Modifier.height(22.dp))
+        if (kilitli) {
+            KaydirCevapla { Cagri.cevapla(call) }
+            Spacer(Modifier.height(44.dp))
+        } else {
+            Row(Modifier.fillMaxWidth()) {
+                Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Daire(74.dp, Kirmizi, 135f, "Reddet") { Cagri.reddet(call) }
+                    Spacer(Modifier.height(10.dp)); Yazi("Reddet", 13.sp, Soluk)
+                }
+                Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Daire(74.dp, Yesil, 0f, "Cevapla") { Cagri.cevapla(call) }
+                    Spacer(Modifier.height(10.dp)); Yazi("Cevapla", 13.sp, Soluk)
+                }
             }
-            Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                Daire(66.dp, Yesil, 0f, "Cevapla") { if (cevaplayincaCal && karsilamaAd != null) Telesekreter.cevaplaVeCal(call) else Cagri.cevapla(call) }
-                Spacer(Modifier.height(10.dp)); Yazi("Cevapla", 12.5.sp, Soluk)
-            }
+            Spacer(Modifier.height(36.dp))
         }
-        Spacer(Modifier.height(36.dp))
     }
-    if (mesajlar) AlertDialog(
-        onDismissRequest = { mesajlar = false },
-        title = { Yazi("Mesajla reddet", 17.sp, R2.yazi, FontWeight.SemiBold) },
-        text = { Column { Depo.hazirMesajlar.forEach { m -> Secenek(m) { mesajlar = false; Cagri.mesajlaReddet(call, m) }; Ayrac() } } },
-        confirmButton = { TextButton(onClick = { mesajlar = false }) { Yazi("Vazgeç", 14.sp, R2.mavi, FontWeight.SemiBold) } }
-    )
+    if (mesajlar) MesajSayfasi(kapat = { mesajlar = false }) { m -> mesajlar = false; Cagri.mesajlaReddet(call, m) }
+    }
+}
+
+private fun kilitliMi(c: android.content.Context): Boolean =
+    try { c.getSystemService(android.app.KeyguardManager::class.java).isKeyguardLocked } catch (_: Exception) { false }
+
+@Composable
+private fun KaydirCevapla(cevapla: () -> Unit) {
+    val yog = androidx.compose.ui.platform.LocalDensity.current
+    BoxWithConstraints(
+        Modifier.padding(horizontal = 26.dp).fillMaxWidth().height(80.dp).clip(RoundedCornerShape(40.dp)).background(Color.White.copy(alpha = 0.16f))
+    ) {
+        val top = with(yog) { 68.dp.toPx() }
+        val bosluk = with(yog) { 6.dp.toPx() }
+        val enFazla = constraints.maxWidth - top - bosluk * 2
+        var x by remember { mutableStateOf(0f) }
+        var bitti by remember { mutableStateOf(false) }
+        val parilti = androidx.compose.animation.core.rememberInfiniteTransition(label = "p")
+        val kay by parilti.animateFloat(0f, 1f, androidx.compose.animation.core.infiniteRepeatable(androidx.compose.animation.core.tween(2200)), label = "k")
+        Box(Modifier.fillMaxSize().padding(start = 70.dp), contentAlignment = Alignment.Center) {
+            val alfa = (1f - x / maxOf(1f, enFazla) * 1.6f).coerceIn(0f, 1f)
+            Yazi("kaydırarak cevapla", 20.sp, Color.White.copy(alpha = alfa * (0.55f + 0.45f * kotlin.math.abs(kotlin.math.sin(kay * Math.PI.toFloat())))), FontWeight.Normal)
+        }
+        Box(
+            Modifier.padding(6.dp).offset { androidx.compose.ui.unit.IntOffset(x.toInt(), 0) }.size(68.dp).clip(CircleShape).background(Color.White)
+                .semantics { contentDescription = "Kaydırarak cevapla" }
+                .pointerInput(enFazla) {
+                    detectHorizontalDragGestures(
+                        onDragEnd = { if (x > enFazla * 0.75f && !bitti) { bitti = true; x = enFazla; cevapla() } else x = 0f },
+                        onDragCancel = { x = 0f }
+                    ) { _, d -> x = (x + d).coerceIn(0f, enFazla) }
+                },
+            contentAlignment = Alignment.Center
+        ) { CizgiIkon("tel_dolu", 32.dp, YesilRenk) }
+    }
+}
+
+@Composable
+private fun MesajSayfasi(kapat: () -> Unit, gonder: (String) -> Unit) {
+    var ozel by remember { mutableStateOf<String?>(null) }
+    Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.55f)).clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { kapat() }, contentAlignment = Alignment.BottomCenter) {
+        Column(
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp)).background(Color(0xFF1C1C1E))
+                .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {}.navigationBarsPadding().imePadding().padding(bottom = 10.dp)
+        ) {
+            Yazi("Mesajla reddet", 15.sp, Soluk2, FontWeight.SemiBold, modifier = Modifier.padding(start = 20.dp, top = 18.dp, bottom = 8.dp))
+            if (ozel == null) {
+                Depo.hazirMesajlar.forEach { m ->
+                    Yazi(m, 17.sp, Color.White, modifier = Modifier.fillMaxWidth().clickable { gonder(m) }.padding(horizontal = 20.dp, vertical = 14.dp), satir = 2)
+                    Box(Modifier.fillMaxWidth().padding(start = 20.dp).height(0.7.dp).background(Color(0xFF38383A)))
+                }
+                Yazi("Özel mesaj yaz...", 17.sp, Color(0xFF0A84FF), modifier = Modifier.fillMaxWidth().clickable { ozel = "" }.padding(horizontal = 20.dp, vertical = 14.dp))
+            } else {
+                Row(Modifier.padding(horizontal = 16.dp, vertical = 8.dp).fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Color(0xFF2C2C2E)).padding(start = 14.dp, end = 6.dp, top = 6.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.weight(1f).padding(vertical = 8.dp)) {
+                        if (ozel!!.isEmpty()) Yazi("Mesaj", 17.sp, Soluk2)
+                        androidx.compose.foundation.text.BasicTextField(ozel!!, { ozel = it }, textStyle = androidx.compose.ui.text.TextStyle(color = Color.White, fontSize = 17.sp, fontFamily = Plex), cursorBrush = androidx.compose.ui.graphics.SolidColor(Color(0xFF0A84FF)), modifier = Modifier.fillMaxWidth().semantics { contentDescription = "Mesaj" })
+                    }
+                    Box(Modifier.size(36.dp).clip(CircleShape).background(if (ozel!!.isNotBlank()) Color(0xFF0A84FF) else Color(0xFF48484A)).semantics { contentDescription = "Gönder" }.clickable(enabled = ozel!!.isNotBlank()) { gonder(ozel!!.trim()) }, contentAlignment = Alignment.Center) {
+                        CizgiIkon("yukari", 18.dp, Color.White, 2.6f)
+                    }
+                }
+            }
+            Yazi("Vazgeç", 17.sp, Color(0xFF0A84FF), FontWeight.SemiBold, modifier = Modifier.fillMaxWidth().clickable { kapat() }.padding(vertical = 14.dp).wrapContentWidth())
+        }
+    }
 }
 
 @Composable
@@ -207,7 +281,7 @@ fun GorusmeEkraniH(call: Call) {
             )
             val satir2 = listOf<Pair<Triple<String, String, Boolean>, () -> Unit>>(
                 Triple("kisiler", "Kişiler", false) to {
-                    runCatching { c.startActivity(Intent(Intent.ACTION_VIEW, ContactsContract.Contacts.CONTENT_URI).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+                    runCatching { c.startActivity(Intent(c, AnaEkran::class.java).putExtra("sekme", "kisiler").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
                     Unit
                 },
                 Triple("beklet", "Beklet", d == Call.STATE_HOLDING) to { Cagri.beklet(call, d != Call.STATE_HOLDING) },

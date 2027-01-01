@@ -15,7 +15,7 @@ data class Hat(val sira: Int, val handle: PhoneAccountHandle, val ad: String) {
     val baslik: String get() = "Hat ${sira + 1}"
 }
 
-data class Kisi(val id: Long, val ad: String, val numara: String, val yildiz: Boolean, val kez: Int)
+data class Kisi(val id: Long, val ad: String, val numara: String, val yildiz: Boolean, val kez: Int, val sabit: Int = 0)
 
 data class AramaKaydi(val numara: String, val ad: String?, val tur: Int, val zaman: Long, val sure: Long, val hesap: String?) {
     val cevapsiz get() = tur == CallLog.Calls.MISSED_TYPE || tur == CallLog.Calls.REJECTED_TYPE
@@ -54,14 +54,15 @@ object Veri {
                 ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME,
                 ContactsContract.CommonDataKinds.Phone.NUMBER,
                 ContactsContract.CommonDataKinds.Phone.STARRED,
-                ContactsContract.CommonDataKinds.Phone.TIMES_CONTACTED
+                ContactsContract.CommonDataKinds.Phone.TIMES_CONTACTED,
+                ContactsContract.CommonDataKinds.Phone.PINNED
             ), null, null, null
         )?.use { k ->
             while (k.moveToNext()) {
                 val id = k.getLong(0)
                 if (!gorulen.add(id)) continue
                 val ad = k.getString(1) ?: continue
-                l.add(Kisi(id, ad, k.getString(2) ?: "", k.getInt(3) == 1, k.getInt(4)))
+                l.add(Kisi(id, ad, k.getString(2) ?: "", k.getInt(3) == 1, k.getInt(4), k.getInt(5)))
             }
         }
         l.sortedWith { a, b -> siralayici.compare(a.ad, b.ad) }

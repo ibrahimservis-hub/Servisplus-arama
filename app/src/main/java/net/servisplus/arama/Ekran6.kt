@@ -79,7 +79,9 @@ fun YeniIcerik(a: AnaEkran) {
         s == "a_gelismis" -> GelismisSayfa(a)
         s == "a_plan" -> PlanSayfa(a)
         s == "a_kapsul" -> KapsulSayfa(a)
-        s != null && s.startsWith("bilgi:") -> NumaraBilgisi(a, s.removePrefix("bilgi:"))
+        s != null && (s.startsWith("bilgi:") || s.startsWith("kisi:")) -> IosKisiDetay(a, s)
+        s != null && (s.startsWith("kisi_yeni:") || s.startsWith("kisi_duzen:")) -> IosKisiFormu(a, s)
+        s != null && (s == "favori_sec" || s.startsWith("kisi_sec:")) -> IosKisiSecici(a, s)
         else -> IosKok(a)
     }
 }

@@ -69,15 +69,32 @@ class AnaEkran : ComponentActivity() {
 
     private fun disNumara(i: Intent?) {
         if (BuildConfig.DEBUG && i != null) TestKancasi.uygula(this, i)
-        val d = i?.data ?: return
-        if (d.scheme == "tel") { numaraGirisi.value = d.schemeSpecificPart ?: ""; sekme.value = "tuslar"; sifirla() }
+        i?.getStringExtra("sekme")?.let { sekme.value = it; sifirla() }
+        if (i?.action == Intent.ACTION_CALL_BUTTON) { sekme.value = "telefon"; sifirla(); return }
+        if (i?.type == android.provider.CallLog.Calls.CONTENT_TYPE) { sekme.value = "telefon"; sifirla(); return }
+        val d = i?.data ?: run { if (i?.action == Intent.ACTION_DIAL) { sekme.value = "tuslar"; sifirla() }; return }
+        when (d.scheme) {
+            "tel" -> { numaraGirisi.value = d.schemeSpecificPart ?: ""; sekme.value = "tuslar"; sifirla() }
+            "voicemail" -> { sekme.value = "tuslar"; sifirla() }
+            "content" -> {
+                // Rehberden ya da başka uygulamadan gelen kişi / numara
+                val numara = try { contentResolver.query(d, arrayOf(android.provider.ContactsContract.CommonDataKinds.Phone.NUMBER), null, null, null)?.use { if (it.moveToFirst()) it.getString(0) else null } } catch (_: Exception) { null }
+                val kisiId = try { contentResolver.query(d, arrayOf(android.provider.ContactsContract.Contacts._ID), null, null, null)?.use { if (it.moveToFirst()) it.getLong(0) else null } } catch (_: Exception) { null }
+                sifirla()
+                when {
+                    numara != null -> { numaraGirisi.value = numara; sekme.value = "tuslar" }
+                    kisiId != null -> git("kisi:$kisiId")
+                    else -> sekme.value = "kisiler"
+                }
+            }
+        }
     }
 
     override fun onResume() { super.onResume(); yenile() }
 
     val gerekenIzinler: Array<String> get() {
         val l = mutableListOf(
-            Manifest.permission.READ_CONTACTS, Manifest.permission.READ_CALL_LOG, Manifest.permission.WRITE_CALL_LOG,
+            Manifest.permission.READ_CONTACTS, Manifest.permission.WRITE_CONTACTS, Manifest.permission.READ_CALL_LOG, Manifest.permission.WRITE_CALL_LOG,
             Manifest.permission.CALL_PHONE, Manifest.permission.READ_PHONE_STATE, Manifest.permission.READ_PHONE_NUMBERS,
             Manifest.permission.RECORD_AUDIO
         )
@@ -155,6 +172,7 @@ class AnaEkran : ComponentActivity() {
     }
 
     fun rehbereEkle(numara: String) {
+        if (Gorunum.yeni) { git("kisi_yeni:" + numara); return }
         try {
             startActivity(Intent(Intent.ACTION_INSERT).setType(android.provider.ContactsContract.Contacts.CONTENT_TYPE)
                 .putExtra(android.provider.ContactsContract.Intents.Insert.PHONE, numara))

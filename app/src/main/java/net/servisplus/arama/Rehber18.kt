@@ -1,0 +1,172 @@
+package net.servisplus.arama
+
+import android.content.ContentProviderOperation
+import android.content.ContentUris
+import android.content.ContentValues
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.provider.CallLog
+import android.provider.ContactsContract
+import android.provider.ContactsContract.CommonDataKinds.Email
+import android.provider.ContactsContract.CommonDataKinds.Organization
+import android.provider.ContactsContract.CommonDataKinds.Phone
+import android.provider.ContactsContract.CommonDataKinds.StructuredName
+import android.provider.ContactsContract.Data
+import android.provider.ContactsContract.RawContacts
+import androidx.core.content.FileProvider
+import java.io.File
+
+/**
+ * 1.18: rehber uygulamanın içinden yönetilir (İbrahim: "rehberde ekle, sil, toplu silme yok").
+ * Her değişiklik telefonun kendi rehberine yazılır, başka uygulamalar da aynı kişiyi görür.
+ */
+data class Telefon18(val numara: String, val tur: Int)
+data class KisiDetay(
+    val id: Long, val ad: String, val soyad: String, val sirket: String,
+    val telefonlar: List<Telefon18>, val epostalar: List<String>, val yildiz: Boolean, val gorunen: String
+)
+
+object Rehber {
+    val TURLER = listOf(Phone.TYPE_MOBILE to "cep", Phone.TYPE_WORK to "iş", Phone.TYPE_HOME to "ev", Phone.TYPE_MAIN to "ana", Phone.TYPE_OTHER to "diğer")
+    fun turAdi(t: Int) = TURLER.firstOrNull { it.first == t }?.second ?: "cep"
+
+    fun idBul(c: Context, numara: String?): Long? {
+        if (numara.isNullOrBlank()) return null
+        return try {
+            val uri = Uri.withAppendedPath(ContactsContract.PhoneLookup.CONTENT_FILTER_URI, Uri.encode(numara))
+            c.contentResolver.query(uri, arrayOf(ContactsContract.PhoneLookup._ID), null, null, null)?.use { if (it.moveToFirst()) it.getLong(0) else null }
+        } catch (_: Exception) { null }
+    }
+
+    fun detay(c: Context, id: Long): KisiDetay? = try {
+        var ad = ""; var soyad = ""; var sirket = ""; var gorunen = ""; var yildiz = false
+        val tel = mutableListOf<Telefon18>(); val ep = mutableListOf<String>()
+        c.contentResolver.query(ContentUris.withAppendedId(ContactsContract.Contacts.CONTENT_URI, id),
+            arrayOf(ContactsContract.Contacts.DISPLAY_NAME, ContactsContract.Contacts.STARRED), null, null, null)?.use {
+            if (it.moveToFirst()) { gorunen = it.getString(0) ?: ""; yildiz = it.getInt(1) == 1 } else return null
+        }
+        c.contentResolver.query(Data.CONTENT_URI, arrayOf(Data.MIMETYPE, Data.DATA1, Data.DATA2, Data.DATA3),
+            "${Data.CONTACT_ID}=?", arrayOf(id.toString()), null)?.use { k ->
+            while (k.moveToNext()) {
+                when (k.getString(0)) {
+                    StructuredName.CONTENT_ITEM_TYPE -> { ad = k.getString(2) ?: ad; soyad = k.getString(3) ?: soyad; if (ad.isEmpty() && soyad.isEmpty()) ad = k.getString(1) ?: "" }
+                    Phone.CONTENT_ITEM_TYPE -> k.getString(1)?.let { n -> if (tel.none { Numara.sade(it.numara) == Numara.sade(n) }) tel.add(Telefon18(n, k.getInt(2))) }
+                    Email.CONTENT_ITEM_TYPE -> k.getString(1)?.let { if (it !in ep) ep.add(it) }
+                    Organization.CONTENT_ITEM_TYPE -> sirket = k.getString(1) ?: sirket
+                }
+            }
+        }
+        if (ad.isEmpty() && soyad.isEmpty()) ad = gorunen
+        KisiDetay(id, ad, soyad, sirket, tel, ep, yildiz, gorunen)
+    } catch (_: Exception) { null }
+
+    private fun hamKisiler(c: Context, id: Long): List<Long> {
+        val l = mutableListOf<Long>()
+        c.contentResolver.query(RawContacts.CONTENT_URI, arrayOf(RawContacts._ID), "${RawContacts.CONTACT_ID}=? AND ${RawContacts.DELETED}=0", arrayOf(id.toString()), null)?.use {
+            while (it.moveToNext()) l.add(it.getLong(0))
+        }
+        return l
+    }
+
+    /** Yeni kişi ya da düzenleme. Dönen değer kişinin id'si (hata olursa null). */
+    fun kaydet(c: Context, eski: KisiDetay?, ad: String, soyad: String, sirket: String, telefonlar: List<Telefon18>, epostalar: List<String>): Long? = try {
+        val ops = ArrayList<ContentProviderOperation>()
+        val tel = telefonlar.filter { it.numara.isNotBlank() }
+        val ep = epostalar.map { it.trim() }.filter { it.isNotEmpty() }
+        if (eski == null) {
+            ops.add(ContentProviderOperation.newInsert(RawContacts.CONTENT_URI).withValue(RawContacts.ACCOUNT_TYPE, null).withValue(RawContacts.ACCOUNT_NAME, null).build())
+            fun ekle(mime: String, vararg d: Pair<String, Any?>) {
+                val b = ContentProviderOperation.newInsert(Data.CONTENT_URI).withValueBackReference(Data.RAW_CONTACT_ID, 0).withValue(Data.MIMETYPE, mime)
+                d.forEach { (k, v) -> b.withValue(k, v) }
+                ops.add(b.build())
+            }
+            ekle(StructuredName.CONTENT_ITEM_TYPE, StructuredName.GIVEN_NAME to ad.trim(), StructuredName.FAMILY_NAME to soyad.trim())
+            if (sirket.isNotBlank()) ekle(Organization.CONTENT_ITEM_TYPE, Organization.COMPANY to sirket.trim())
+            tel.forEach { ekle(Phone.CONTENT_ITEM_TYPE, Phone.NUMBER to it.numara.trim(), Phone.TYPE to it.tur) }
+            ep.forEach { ekle(Email.CONTENT_ITEM_TYPE, Email.ADDRESS to it, Email.TYPE to Email.TYPE_HOME) }
+            val sonuc = c.contentResolver.applyBatch(ContactsContract.AUTHORITY, ops)
+            val ham = sonuc.firstOrNull()?.uri?.let { ContentUris.parseId(it) } ?: return null
+            c.contentResolver.query(ContentUris.withAppendedId(RawContacts.CONTENT_URI, ham), arrayOf(RawContacts.CONTACT_ID), null, null, null)?.use { if (it.moveToFirst()) it.getLong(0) else null }
+        } else {
+            val hamlar = hamKisiler(c, eski.id)
+            val ilk = hamlar.firstOrNull() ?: return null
+            val hamSec = "${Data.RAW_CONTACT_ID} IN (${hamlar.joinToString(",")}) AND ${Data.MIMETYPE}=?"
+            listOf(StructuredName.CONTENT_ITEM_TYPE, Phone.CONTENT_ITEM_TYPE, Email.CONTENT_ITEM_TYPE, Organization.CONTENT_ITEM_TYPE).forEach { m ->
+                ops.add(ContentProviderOperation.newDelete(Data.CONTENT_URI).withSelection(hamSec, arrayOf(m)).build())
+            }
+            fun ekle(mime: String, vararg d: Pair<String, Any?>) {
+                val b = ContentProviderOperation.newInsert(Data.CONTENT_URI).withValue(Data.RAW_CONTACT_ID, ilk).withValue(Data.MIMETYPE, mime)
+                d.forEach { (k, v) -> b.withValue(k, v) }
+                ops.add(b.build())
+            }
+            ekle(StructuredName.CONTENT_ITEM_TYPE, StructuredName.GIVEN_NAME to ad.trim(), StructuredName.FAMILY_NAME to soyad.trim())
+            if (sirket.isNotBlank()) ekle(Organization.CONTENT_ITEM_TYPE, Organization.COMPANY to sirket.trim())
+            tel.forEach { ekle(Phone.CONTENT_ITEM_TYPE, Phone.NUMBER to it.numara.trim(), Phone.TYPE to it.tur) }
+            ep.forEach { ekle(Email.CONTENT_ITEM_TYPE, Email.ADDRESS to it, Email.TYPE to Email.TYPE_HOME) }
+            c.contentResolver.applyBatch(ContactsContract.AUTHORITY, ops)
+            eski.id
+        }
+    } catch (e: Exception) { android.util.Log.w("Rehber", "kaydet", e); null }
+
+    fun sil(c: Context, idler: Collection<Long>): Int {
+        var n = 0
+        idler.forEach { id ->
+            try { n += c.contentResolver.delete(ContentUris.withAppendedId(ContactsContract.Contacts.CONTENT_URI, id), null, null).coerceAtMost(1) } catch (e: Exception) { android.util.Log.w("Rehber", "sil", e) }
+        }
+        return n
+    }
+
+    fun yildiz(c: Context, id: Long, evet: Boolean): Boolean = try {
+        val v = ContentValues().apply { put(ContactsContract.Contacts.STARRED, if (evet) 1 else 0) }
+        c.contentResolver.update(ContentUris.withAppendedId(ContactsContract.Contacts.CONTENT_URI, id), v, null, null) > 0
+    } catch (_: Exception) { false }
+
+    /** Favorilerin sırası: telefonun rehberindeki "sabitleme" sırasına yazılır. */
+    fun sirala(c: Context, idler: List<Long>) {
+        try {
+            val v = ContentValues()
+            idler.forEachIndexed { i, id -> v.put(id.toString(), i + 1) }
+            c.contentResolver.update(ContactsContract.PinnedPositions.UPDATE_URI, v, null, null)
+        } catch (e: Exception) { android.util.Log.w("Rehber", "sirala", e) }
+    }
+
+    fun paylas(c: Context, id: Long) {
+        try {
+            var anahtar: String? = null
+            c.contentResolver.query(ContentUris.withAppendedId(ContactsContract.Contacts.CONTENT_URI, id), arrayOf(ContactsContract.Contacts.LOOKUP_KEY), null, null, null)?.use { if (it.moveToFirst()) anahtar = it.getString(0) }
+            val d = detay(c, id)
+            val i = Intent(Intent.ACTION_SEND)
+            if (anahtar != null) {
+                i.type = ContactsContract.Contacts.CONTENT_VCARD_TYPE
+                i.putExtra(Intent.EXTRA_STREAM, Uri.withAppendedPath(ContactsContract.Contacts.CONTENT_VCARD_URI, anahtar))
+                i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            } else i.type = "text/plain"
+            if (d != null) i.putExtra(Intent.EXTRA_TEXT, (listOf(d.gorunen) + d.telefonlar.map { Numara.guzel(it.numara) }).joinToString("\n"))
+            c.startActivity(Intent.createChooser(i, "Kişiyi paylaş").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        } catch (_: Exception) {}
+    }
+
+    fun mesaj(c: Context, numara: String) {
+        try { c.startActivity(Intent(Intent.ACTION_SENDTO, Uri.parse("smsto:" + numara)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } catch (_: Exception) {}
+    }
+
+    /** Arama geçmişinden silme (tek, toplu ya da hepsi). */
+    fun gecmisSil(c: Context, kayitlar: Collection<AramaKaydi>) {
+        kayitlar.forEach { k -> try { c.contentResolver.delete(CallLog.Calls.CONTENT_URI, "${CallLog.Calls.DATE}=? AND ${CallLog.Calls.NUMBER}=?", arrayOf(k.zaman.toString(), k.numara)) } catch (_: Exception) {} }
+    }
+    fun gecmisTemizle(c: Context) { try { c.contentResolver.delete(CallLog.Calls.CONTENT_URI, null, null) } catch (_: Exception) {} }
+
+    /** Görüşme kayıtlarını paylaşma (WhatsApp, e-posta, Drive...). */
+    fun kayitPaylas(c: Context, dosyalar: List<String>) {
+        try {
+            val uriler = ArrayList(dosyalar.map { File(Depo.kayitKlasor, it) }.filter { it.exists() }.map { FileProvider.getUriForFile(c, c.packageName + ".dosyalar", it) })
+            if (uriler.isEmpty()) return
+            val i = if (uriler.size == 1) Intent(Intent.ACTION_SEND).putExtra(Intent.EXTRA_STREAM, uriler[0])
+            else Intent(Intent.ACTION_SEND_MULTIPLE).putParcelableArrayListExtra(Intent.EXTRA_STREAM, uriler)
+            i.type = "audio/*"
+            i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            c.startActivity(Intent.createChooser(i, if (uriler.size == 1) "Kaydı paylaş" else "${uriler.size} kaydı paylaş").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_GRANT_READ_URI_PERMISSION))
+        } catch (e: Exception) { android.util.Log.w("Rehber", "paylas", e) }
+    }
+}

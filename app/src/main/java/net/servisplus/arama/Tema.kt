@@ -286,7 +286,13 @@ private val CIZGI = mapOf(
     "dis" to listOf("M14 4h6v6", "M20 4l-9 9", "M18 14v6H4V6h6"),
     "sim" to listOf("M7 3h7l4 4v14H7z", "M10 11h5v6h-5z"),
     "yasak" to listOf("M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z", "M5.6 5.6l12.8 12.8"),
-    "tik" to listOf("M5 12.5l4.5 4.5L19 7.5")
+    "tik" to listOf("M5 12.5l4.5 4.5L19 7.5"),
+    "paylas" to listOf("M12 3v12", "M8 7l4-4 4 4", "M7 11H5v10h14V11h-2"),
+    "sirala" to listOf("M4 8h16", "M4 12h16", "M4 16h16"),
+    "yukari" to listOf("M6 14l6-6 6 6"),
+    "asagi" to listOf("M6 10l6 6 6-6"),
+    "zil_kapali" to listOf("M6 17h12l-1.5-2V10a4.5 4.5 0 0 0-9 0v5z", "M10 20h4", "M4 4l16 16"),
+    "saat_alarm" to listOf("M12 21a8 8 0 1 0 0-16 8 8 0 0 0 0 16z", "M12 9v4l3 2")
 )
 private val DOLU = mapOf(
     "tel_dolu" to "M6.5 4h3.2l1.5 4.2-2.2 1.5a10.5 10.5 0 0 0 5.3 5.3l1.5-2.2 4.2 1.5v3.2A2.5 2.5 0 0 1 17.5 20 14 14 0 0 1 4 6.5 2.5 2.5 0 0 1 6.5 4z",

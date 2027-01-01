@@ -2,4 +2,7 @@
 <resources>
     <string name="erisim_ad">ServisPlus Arama dinleyici</string>
     <string name="erisim_aciklama">Görüşme kaydında karşı tarafın sesini de alabilmek için görüşme sırasında mikrofonu dinler. Ekrandaki içerikleri okumaz.</string>
+    <string name="kisa_tuslar">Tuş Takımı</string>
+    <string name="kisa_kisiler">Kişiler</string>
+    <string name="kisa_kayitlar">Kayıtlar</string>
 </resources>

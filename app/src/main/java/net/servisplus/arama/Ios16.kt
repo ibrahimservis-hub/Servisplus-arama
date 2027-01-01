@@ -14,6 +14,7 @@ import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -152,8 +153,8 @@ fun IosKok(a: AnaEkran) {
                 else -> IosSonAramalar(a)
             }
             // Çubuğun arkasında liste kaynaşarak kaybolsun (İbrahim: çubuk havada duruyordu, altından satırlar görünüyordu)
-            Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().background(Brush.verticalGradient(listOf(Ik.zemin.copy(alpha = 0f), Ik.zemin.copy(alpha = 0.92f), Ik.zemin), startY = 0f, endY = 140f)).navigationBarsPadding().height(96.dp))
-            IosSekmeCubugu(if (sekme == "rehber") "kisiler" else sekme, Modifier.align(Alignment.BottomCenter)) { a.sekme.value = it }
+            if (!Alt18.gizle) Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().background(Brush.verticalGradient(listOf(Ik.zemin.copy(alpha = 0f), Ik.zemin.copy(alpha = 0.92f), Ik.zemin), startY = 0f, endY = 140f)).navigationBarsPadding().height(96.dp))
+            if (!Alt18.gizle) IosSekmeCubugu(if (sekme == "rehber") "kisiler" else sekme, Modifier.align(Alignment.BottomCenter)) { a.sekme.value = it }
         }
     }
 }
@@ -207,6 +208,8 @@ private fun grupla16(l: List<AramaKaydi>): List<Grup16> {
     return out
 }
 
+private fun Grup16.anahtar() = k.zaman.toString() + k.numara
+
 @Composable
 fun IosSonAramalar(a: AnaEkran) {
     val c = LocalContext.current
@@ -218,8 +221,13 @@ fun IosSonAramalar(a: AnaEkran) {
     var ara by remember { mutableStateOf("") }
     var duzenle by remember { mutableStateOf(false) }
     var menu by remember { mutableStateOf(false) }
+    var temizleSor by remember { mutableStateOf(false) }
+    var silSor by remember { mutableStateOf(false) }
+    val secili = remember { mutableStateListOf<String>() }
     val kayitlar = remember(Depo.surum.collectAsState().value) { Depo.gorusmeler() }
-    BackHandler(enabled = duzenle) { duzenle = false }
+    BackHandler(enabled = duzenle) { duzenle = false; secili.clear() }
+    SecimModu(duzenle)
+    LaunchedEffect(gecmis) { CevapsizAlici.okundu(c) }
     val liste = remember(gecmis, filtre, hatFiltre, ara) {
         val s = ara.trim().lowercase(Veri.tr)
         grupla16(gecmis.filter { k ->
@@ -227,89 +235,107 @@ fun IosSonAramalar(a: AnaEkran) {
                 (s.isEmpty() || (k.ad ?: "").lowercase(Veri.tr).contains(s) || Numara.sade(k.numara).contains(Numara.sade(s).ifEmpty { "\u0000" }))
         })
     }
+    fun sil(gruplar: List<Grup16>) { Rehber.gecmisSil(c, gruplar.flatMap { it.hepsi }); secili.clear(); a.yenile() }
     Column(Modifier.fillMaxSize().statusBarsPadding()) {
         Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            HapDugme(if (duzenle) "Bitti" else "Düzenle") { duzenle = !duzenle }
+            HapDugme(if (duzenle) "Bitti" else "Düzenle") { duzenle = !duzenle; secili.clear() }
             Spacer(Modifier.weight(1f))
             Bolmeli(listOf("Tümü", "Cevapsız"), filtre) { filtre = it }
             Spacer(Modifier.weight(1f))
-            Box {
+            if (duzenle) Box(Modifier.clip(RoundedCornerShape(20.dp)).background(Ik.kutu).clickable(enabled = gecmis.isNotEmpty()) { temizleSor = true }.padding(horizontal = 14.dp, vertical = 8.dp)) {
+                Yazi("Temizle", 15.sp, if (gecmis.isNotEmpty()) Ik.kirmizi else Ik.ipucu, FontWeight.SemiBold)
+            } else Box {
                 YuvarlakDugme("filtre", "Süz ve ayarlar") { menu = true }
-                DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                    DropdownMenuItem(text = { Yazi((if (hatFiltre < 0) "✓  " else "     ") + "Bütün hatlar", 15.sp, R2.yazi) }, onClick = { hatFiltre = -1; menu = false })
+                DropdownMenu(expanded = menu, onDismissRequest = { menu = false }, modifier = Modifier.background(Ik.kutu)) {
+                    DropdownMenuItem(text = { Yazi((if (hatFiltre < 0) "✓  " else "     ") + "Bütün hatlar", 15.sp, Ik.yazi) }, onClick = { hatFiltre = -1; menu = false })
                     hatlar.forEach { h ->
-                        DropdownMenuItem(text = { Yazi((if (hatFiltre == h.sira) "✓  " else "     ") + "${h.baslik} · ${h.ad}", 15.sp, R2.yazi) }, onClick = { hatFiltre = h.sira; menu = false })
+                        DropdownMenuItem(text = { Yazi((if (hatFiltre == h.sira) "✓  " else "     ") + "${h.baslik} · ${h.ad}", 15.sp, Ik.yazi) }, onClick = { hatFiltre = h.sira; menu = false })
                     }
-                    DropdownMenuItem(text = { Yazi("     Ayarlar", 15.sp, R2.yazi) }, onClick = { menu = false; a.git("ayarlar") })
+                    DropdownMenuItem(text = { Yazi("     Ayarlar", 15.sp, Ik.yazi) }, onClick = { menu = false; a.git("ayarlar") })
                 }
             }
         }
         BuyukBaslik("Son Aramalar")
         if (!a.kurulumTam.value) {
             Row(Modifier.padding(horizontal = 16.dp, vertical = 4.dp).fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Ik.kirmizi.copy(alpha = 0.14f)).clickable { a.git("kurulum") }.padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                Yazi(if (a.rolReddedildi.value) "Telefon izni kilitledi. Nasıl açılacağını göster" else "Varsayılan telefon uygulaması yap", 14.sp, Ik.kirmizi, FontWeight.Medium, modifier = Modifier.weight(1f), satir = 2)
+                Yazi(if (a.rolReddedildi.value) "Telefon izni kilitledi. Nasıl açılacağını göster" else if (!a.varsayilanMi()) "Varsayılan telefon uygulaması yap" else "Rehber ve arama izinlerini aç", 14.sp, Ik.kirmizi, FontWeight.Medium, modifier = Modifier.weight(1f), satir = 2)
                 Yazi("Ayarla", 14.sp, Ik.mavi, FontWeight.SemiBold)
             }
         }
-        AramaKutusu(ara) { ara = it }
+        if (!duzenle) AramaKutusu(ara) { ara = it }
         Spacer(Modifier.height(6.dp))
         Box(Modifier.weight(1f).fillMaxWidth()) {
             if (liste.isEmpty()) Yazi(if (ara.isNotBlank()) "Sonuç yok" else if (filtre == 1) "Cevapsız arama yok" else "Son arama yok", 17.sp, Ik.yazi, FontWeight.SemiBold, modifier = Modifier.align(Alignment.Center))
-            LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 120.dp)) {
-                items(liste, key = { it.k.zaman.toString() + it.k.numara }) { g ->
-                    SonAramaSatiri(a, g, kayitlar, duzenle) {
-                        try {
-                            g.hepsi.forEach { k -> c.contentResolver.delete(CallLog.Calls.CONTENT_URI, "${CallLog.Calls.DATE}=? AND ${CallLog.Calls.NUMBER}=?", arrayOf(k.zaman.toString(), k.numara)) }
-                        } catch (_: Exception) {}
-                        a.yenile()
-                    }
+            LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = if (duzenle) 20.dp else 120.dp)) {
+                items(liste, key = { it.anahtar() }) { g ->
+                    val an = g.anahtar()
+                    SonAramaSatiri(a, g, kayitlar, duzenle, an in secili, { if (an in secili) secili.remove(an) else secili.add(an) }) { sil(listOf(g)) }
                 }
             }
         }
+        if (duzenle) SecimCubugu(
+            Triple(if (secili.size == liste.size && liste.isNotEmpty()) "Seçimi Kaldır" else "Tümünü Seç", liste.isNotEmpty()) { if (secili.size == liste.size) secili.clear() else { secili.clear(); secili.addAll(liste.map { it.anahtar() }) } },
+            Triple(if (secili.isEmpty()) "Sil" else "Sil (${secili.size})", secili.isNotEmpty()) { silSor = true }
+        )
+    }
+    if (silSor) OnayPenceresi("Aramalar silinsin mi?", "Seçilen ${secili.size} satır arama geçmişinden silinecek.", "Sil", { silSor = false }) {
+        silSor = false; sil(liste.filter { it.anahtar() in secili })
+    }
+    if (temizleSor) OnayPenceresi("Tüm Son Aramalar temizlensin mi?", "Bütün arama geçmişi silinecek. Görüşme kayıtları silinmez.", "Tümünü Temizle", { temizleSor = false }) {
+        temizleSor = false; Rehber.gecmisTemizle(c); secili.clear(); duzenle = false; a.yenile()
     }
 }
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun SonAramaSatiri(a: AnaEkran, g: Grup16, kayitlar: List<Gorusme>, duzenle: Boolean, sil: () -> Unit) {
+private fun SonAramaSatiri(a: AnaEkran, g: Grup16, kayitlar: List<Gorusme>, duzenle: Boolean, secili: Boolean, sec: () -> Unit, sil: () -> Unit) {
     val k = g.k
+    val c = LocalContext.current
     val ad = k.ad?.ifBlank { null } ?: remember(k.numara) { Veri.adBul(a, k.numara) }
     val sira = remember(k.hesap) { Veri.hatSirasi(a, k.hesap) }
     val kayitVar = remember(kayitlar, k) { val s = Numara.sade(k.numara); kayitlar.any { Numara.sade(it.numara) == s && kotlin.math.abs(it.zaman - k.zaman) < 3 * 60_000 } }
-    Column {
-        Row(
-            Modifier.fillMaxWidth().combinedClickable(onClick = { if (!duzenle) a.ara(k.numara) }, onLongClick = { a.git("bilgi:" + k.numara) })
-                .padding(start = 16.dp, end = 12.dp, top = 9.dp, bottom = 9.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            if (duzenle) {
-                Box(Modifier.size(24.dp).clip(CircleShape).background(Ik.kirmizi).semantics { contentDescription = "Sil" }.clickable { sil() }, contentAlignment = Alignment.Center) {
-                    Box(Modifier.size(11.dp, 2.dp).background(Color.White))
-                }
+    var menu by remember { mutableStateOf(false) }
+    Box {
+        Column {
+            Row(
+                Modifier.fillMaxWidth().combinedClickable(onClick = { if (duzenle) sec() else a.ara(k.numara) }, onLongClick = { if (duzenle) sec() else menu = true })
+                    .padding(start = 16.dp, end = 12.dp, top = 9.dp, bottom = 9.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                if (duzenle) { SecimDairesi(secili); Spacer(Modifier.width(12.dp)) }
+                IosAvatar(ad, 44.dp)
                 Spacer(Modifier.width(12.dp))
-            }
-            IosAvatar(ad, 44.dp)
-            Spacer(Modifier.width(12.dp))
-            Column(Modifier.weight(1f)) {
-                Yazi((ad ?: Numara.guzel(k.numara).let { if (it == "Gizli numara") "Gizli numara" else it }) + if (g.adet > 1) " (${g.adet})" else "", 16.5.sp, if (k.cevapsiz) Ik.kirmizi else Ik.yazi, FontWeight.Medium)
-                Spacer(Modifier.height(2.dp))
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    CizgiIkon(if (k.giden) "yon_cikis" else "yon_giris", 13.dp, Ik.alt, 1.8f)
-                    Spacer(Modifier.width(4.dp))
-                    Yazi(if (sira >= 0) "Hat ${sira + 1}" else if (ad != null) "cep" else "Rehberde yok", 13.5.sp, Ik.alt)
-                    if (kayitVar) {
-                        Spacer(Modifier.width(8.dp)); Box(Modifier.size(6.dp).clip(CircleShape).background(Ik.kirmizi)); Spacer(Modifier.width(4.dp))
-                        Yazi("Kayıt", 12.5.sp, Ik.kirmizi, FontWeight.Medium)
+                Column(Modifier.weight(1f)) {
+                    Yazi((ad ?: Numara.guzel(k.numara).let { if (it == "Gizli numara") "Gizli numara" else it }) + if (g.adet > 1) " (${g.adet})" else "", 16.5.sp, if (k.cevapsiz) Ik.kirmizi else Ik.yazi, FontWeight.Medium)
+                    Spacer(Modifier.height(2.dp))
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        CizgiIkon(if (k.giden) "yon_cikis" else "yon_giris", 13.dp, Ik.alt, 1.8f)
+                        Spacer(Modifier.width(4.dp))
+                        Yazi(if (sira >= 0) "Hat ${sira + 1}" else if (ad != null) "cep" else "Rehberde yok", 13.5.sp, Ik.alt)
+                        if (kayitVar) {
+                            Spacer(Modifier.width(8.dp)); Box(Modifier.size(6.dp).clip(CircleShape).background(Ik.kirmizi)); Spacer(Modifier.width(4.dp))
+                            Yazi("Kayıt", 12.5.sp, Ik.kirmizi, FontWeight.Medium)
+                        }
+                    }
+                }
+                Yazi(zamanYazi(k.zaman), 14.sp, Ik.alt)
+                if (!duzenle) {
+                    Spacer(Modifier.width(10.dp))
+                    Box(Modifier.size(34.dp).clip(CircleShape).background(Ik.kutu).semantics { contentDescription = "Bilgi" }.clickable { a.git("bilgi:" + k.numara) }, contentAlignment = Alignment.Center) {
+                        Yazi("i", 18.sp, Ik.mavi, FontWeight.SemiBold)
                     }
                 }
             }
-            Yazi(zamanYazi(k.zaman), 14.sp, Ik.alt)
-            Spacer(Modifier.width(10.dp))
-            Box(Modifier.size(34.dp).clip(CircleShape).background(Ik.kutu).semantics { contentDescription = "Bilgi" }.clickable { a.git("bilgi:" + k.numara) }, contentAlignment = Alignment.Center) {
-                Yazi("i", 18.sp, Ik.mavi, FontWeight.SemiBold)
-            }
+            Cizgi(if (duzenle) 108 else 72)
         }
-        Cizgi(if (duzenle) 108 else 72)
+        IosMenu(menu, { menu = false }, listOfNotNull(
+            MenuOgesi("Ara", "tel") { a.ara(k.numara) },
+            MenuOgesi("Mesaj Gönder", "mesaj") { Rehber.mesaj(c, k.numara) },
+            MenuOgesi("Kişi Bilgisi", "bilgi") { a.git("bilgi:" + k.numara) },
+            if (ad == null && k.numara.isNotBlank()) MenuOgesi("Rehbere Kaydet", "kisiekle") { a.git("kisi_yeni:" + k.numara) } else null,
+            MenuOgesi("Numarayı Kopyala", "dosya") { kopyala(c, k.numara) },
+            MenuOgesi("Sil", "cop") { sil() }
+        ))
     }
 }
 
@@ -364,7 +390,7 @@ fun IosTuslar(a: AnaEkran) {
                     Column(
                         Modifier.size(78.dp).clip(CircleShape).background(Ik.tus).border(0.8.dp, Ik.tusCizgi, CircleShape)
                             .semantics { contentDescription = n }
-                            .combinedClickable(onClick = { numara += n; ton?.startTone(ton16(n), 120) }, onLongClick = { if (n == "0") numara += "+" }),
+                            .combinedClickable(onClick = { numara += n; ton?.startTone(ton16(n), 120); GizliKod.kontrol(a, numara) { numara = "" } }, onLongClick = { if (n == "0") numara += "+" else if (n == "1" && numara.isEmpty()) GizliKod.sesliMesaj(a) }),
                         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center
                     ) {
                         Yazi(n, if (n == "*") 34.sp else 34.sp, Ik.yazi, FontWeight.Normal)
@@ -400,33 +426,45 @@ private fun harfi(ad: String): String {
     return if (h in TR_HARF) h else "#"
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun IosKisiler(a: AnaEkran) {
+    val c = LocalContext.current
     val kisiler by a.kisiler
     var ara by remember { mutableStateOf("") }
+    var secim by remember { mutableStateOf(false) }
+    var silSor by remember { mutableStateOf(false) }
+    val secili = remember { mutableStateListOf<Long>() }
     val coll = remember { Collator.getInstance(Veri.tr) }
-    val gruplar = remember(kisiler, ara) {
+    BackHandler(enabled = secim) { secim = false; secili.clear() }
+    SecimModu(secim)
+    val tekil = remember(kisiler) { kisiler.distinctBy { it.id } }
+    val gruplar = remember(tekil, ara) {
         val s = ara.trim().lowercase(Veri.tr)
-        kisiler.distinctBy { it.id }.filter { s.isEmpty() || it.ad.lowercase(Veri.tr).contains(s) || Numara.sade(it.numara).contains(Numara.sade(s).ifEmpty { "\u0000" }) }
+        tekil.filter { s.isEmpty() || it.ad.lowercase(Veri.tr).contains(s) || Numara.sade(it.numara).contains(Numara.sade(s).ifEmpty { "\u0000" }) }
             .sortedWith { x, y -> coll.compare(x.ad, y.ad) }.groupBy { harfi(it.ad) }.toSortedMap(compareBy { TR_HARF.indexOf(it) })
     }
+    val gorunen = remember(gruplar) { gruplar.values.flatten().map { it.id } }
     val durum = rememberLazyListState()
     val alan = rememberCoroutineScope()
-    val basIndeks = remember(gruplar) { var i = 0; gruplar.map { (h, l) -> val b = i; i += l.size + 1; h to b }.toMap() }
+    val basIndeks = remember(gruplar) { var i = 1; gruplar.map { (h, l) -> val b = i; i += l.size + 1; h to b }.toMap() }
     Column(Modifier.fillMaxSize().statusBarsPadding()) {
         Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Spacer(Modifier.size(40.dp))
-            Yazi("Kişiler", 17.sp, Ik.yazi, FontWeight.SemiBold, modifier = Modifier.weight(1f).wrapContentWidth())
-            YuvarlakDugme("arti", "Yeni kişi") {
-                try { a.startActivity(Intent(Intent.ACTION_INSERT).setType(android.provider.ContactsContract.Contacts.CONTENT_TYPE)) } catch (_: Exception) {}
-            }
+            HapDugme(if (secim) "Vazgeç" else "Seç") { secim = !secim; secili.clear() }
+            Yazi(if (secim) (if (secili.isEmpty()) "Kişi seç" else "${secili.size} seçildi") else "Kişiler", 17.sp, Ik.yazi, FontWeight.SemiBold, modifier = Modifier.weight(1f).wrapContentWidth())
+            if (!secim) YuvarlakDugme("arti", "Yeni kişi") { a.git("kisi_yeni:") } else Spacer(Modifier.size(40.dp))
         }
         Spacer(Modifier.height(12.dp))
         AramaKutusu(ara) { ara = it }
         Spacer(Modifier.height(6.dp))
         Box(Modifier.weight(1f).fillMaxWidth()) {
             if (gruplar.isEmpty()) Yazi(if (ara.isNotBlank()) "Sonuç yok" else "Rehberde kişi yok", 17.sp, Ik.yazi, FontWeight.SemiBold, modifier = Modifier.align(Alignment.Center))
-            LazyColumn(Modifier.fillMaxSize().padding(end = 18.dp), state = durum, contentPadding = PaddingValues(bottom = 120.dp)) {
+            LazyColumn(Modifier.fillMaxSize().padding(end = 18.dp), state = durum, contentPadding = PaddingValues(bottom = if (secim) 20.dp else 120.dp)) {
+                item(key = "ust") {
+                    if (!secim && ara.isBlank() && tekil.isNotEmpty()) Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Yazi("${tekil.size} kişi", 13.5.sp, Ik.alt, modifier = Modifier.weight(1f))
+                    }
+                }
                 gruplar.forEach { (h, l) ->
                     item(key = "h$h") {
                         Column(Modifier.fillMaxWidth().background(Ik.zemin)) {
@@ -434,19 +472,35 @@ fun IosKisiler(a: AnaEkran) {
                             Cizgi(16)
                         }
                     }
-                    items(l, key = { "k" + it.id + it.numara }) { k ->
-                        Column(Modifier.fillMaxWidth().clickable { a.git("bilgi:" + k.numara) }) {
-                            Row(Modifier.padding(start = 16.dp, top = 9.dp, bottom = 9.dp), verticalAlignment = Alignment.CenterVertically) {
-                                IosAvatar(k.ad, 42.dp); Spacer(Modifier.width(14.dp))
-                                Yazi(k.ad, 17.sp, Ik.yazi, FontWeight.Normal, modifier = Modifier.weight(1f))
-                                if (k.yildiz) { CizgiIkon("yildiz", 16.dp, Ik.alt, 1.8f); Spacer(Modifier.width(12.dp)) }
+                    items(l, key = { "k" + it.id }) { k ->
+                        var menu by remember { mutableStateOf(false) }
+                        val on = k.id in secili
+                        Box {
+                            Column(Modifier.fillMaxWidth().combinedClickable(
+                                onClick = { if (secim) { if (on) secili.remove(k.id) else secili.add(k.id) } else a.git("kisi:" + k.id) },
+                                onLongClick = { if (secim) { if (on) secili.remove(k.id) else secili.add(k.id) } else menu = true }
+                            )) {
+                                Row(Modifier.padding(start = 16.dp, top = 9.dp, bottom = 9.dp), verticalAlignment = Alignment.CenterVertically) {
+                                    if (secim) { SecimDairesi(on); Spacer(Modifier.width(12.dp)) }
+                                    IosAvatar(k.ad, 42.dp); Spacer(Modifier.width(14.dp))
+                                    Yazi(k.ad, 17.sp, Ik.yazi, FontWeight.Normal, modifier = Modifier.weight(1f))
+                                    if (k.yildiz) { CizgiIkon("yildiz_dolu", 15.dp, Ik.alt); Spacer(Modifier.width(12.dp)) }
+                                }
+                                Cizgi(if (secim) 108 else 72)
                             }
-                            Cizgi(72)
+                            IosMenu(menu, { menu = false }, listOf(
+                                MenuOgesi("Ara", "tel") { a.ara(k.numara) },
+                                MenuOgesi("Mesaj Gönder", "mesaj") { Rehber.mesaj(c, k.numara) },
+                                MenuOgesi(if (k.yildiz) "Favorilerden Çıkar" else "Favorilere Ekle", "yildiz") { Rehber.yildiz(c, k.id, !k.yildiz); a.yenile() },
+                                MenuOgesi("Düzenle", "kalem") { a.git("kisi_duzen:" + k.id) },
+                                MenuOgesi("Kişiyi Paylaş", "paylas") { Rehber.paylas(c, k.id) },
+                                MenuOgesi("Sil", "cop") { secili.clear(); secili.add(k.id); silSor = true }
+                            ))
                         }
                     }
                 }
             }
-            if (ara.isBlank() && gruplar.size > 3) {
+            if (!secim && ara.isBlank() && gruplar.size > 3) {
                 var yuk by remember { mutableStateOf(1) }
                 Column(
                     Modifier.align(Alignment.CenterEnd).padding(end = 2.dp).onSizeChanged { yuk = it.height }
@@ -465,45 +519,93 @@ fun IosKisiler(a: AnaEkran) {
                 }
             }
         }
+        if (secim) SecimCubugu(
+            Triple(if (secili.size == gorunen.size && gorunen.isNotEmpty()) "Seçimi Kaldır" else "Tümünü Seç", gorunen.isNotEmpty()) { if (secili.size == gorunen.size) secili.clear() else { secili.clear(); secili.addAll(gorunen) } },
+            Triple("Paylaş", secili.size == 1) { secili.firstOrNull()?.let { Rehber.paylas(c, it) } },
+            Triple(if (secili.isEmpty()) "Sil" else "Sil (${secili.size})", secili.isNotEmpty()) { silSor = true }
+        )
+    }
+    if (silSor) OnayPenceresi(if (secili.size == 1) "Kişi silinsin mi?" else "${secili.size} kişi silinsin mi?", "Seçilen kişiler telefonun rehberinden de silinecek. Geri alınamaz.", "Sil", { silSor = false; if (!secim) secili.clear() }) {
+        silSor = false
+        val n = Rehber.sil(c, secili.toList())
+        android.widget.Toast.makeText(c, if (n == secili.size) "$n kişi silindi" else "$n kişi silindi, ${secili.size - n} kişi silinemedi", android.widget.Toast.LENGTH_SHORT).show()
+        secili.clear(); secim = false; a.yenile()
     }
 }
 
 // ---------------------------------------------------------------- FAVORİLER
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun IosFavoriler(a: AnaEkran) {
+    val c = LocalContext.current
     val kisiler by a.kisiler
-    val yildizli = kisiler.filter { it.yildiz }.distinctBy { it.id }
+    var duzenle by remember { mutableStateOf(false) }
+    val coll = remember { Collator.getInstance(Veri.tr) }
+    val yildizli = remember(kisiler) { kisiler.filter { it.yildiz }.distinctBy { it.id }.sortedWith(compareBy<Kisi> { if (it.sabit > 0) it.sabit else Int.MAX_VALUE }.thenComparator { x, y -> coll.compare(x.ad, y.ad) }) }
+    val sira = remember(yildizli) { mutableStateListOf<Kisi>().apply { addAll(yildizli) } }
     val sik = kisiler.filter { it.kez > 0 && !it.yildiz }.sortedByDescending { it.kez }.distinctBy { it.id }.take(8)
+    BackHandler(enabled = duzenle) { duzenle = false }
+    fun tası(i: Int, j: Int) {
+        if (j !in sira.indices) return
+        val x = sira.removeAt(i); sira.add(j, x)
+        Rehber.sirala(c, sira.map { it.id })
+    }
     Column(Modifier.fillMaxSize().statusBarsPadding()) {
         Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (yildizli.isNotEmpty() || duzenle) HapDugme(if (duzenle) "Bitti" else "Düzenle") { if (duzenle) a.yenile(); duzenle = !duzenle }
             Spacer(Modifier.weight(1f))
-            YuvarlakDugme("arti", "Favori ekle") { a.sekme.value = "kisiler" }
+            if (!duzenle) YuvarlakDugme("arti", "Favori ekle") { a.git("favori_sec") }
         }
         BuyukBaslik("Favoriler")
         Box(Modifier.weight(1f).fillMaxWidth()) {
-            if (yildizli.isEmpty() && sik.isEmpty()) Yazi("Favori yok", 17.sp, Ik.yazi, FontWeight.SemiBold, modifier = Modifier.align(Alignment.Center))
+            if (sira.isEmpty() && sik.isEmpty()) Column(Modifier.align(Alignment.Center).padding(32.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                Yazi("Favori yok", 20.sp, Ik.yazi, FontWeight.SemiBold)
+                Spacer(Modifier.height(6.dp))
+                Yazi("Sık aradığın kişileri + ile ekle.", 14.sp, Ik.alt)
+            }
             LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 120.dp)) {
-                if (yildizli.isNotEmpty()) item { Yazi("Favoriler", 15.sp, Ik.alt, FontWeight.SemiBold, modifier = Modifier.padding(start = 16.dp, top = 6.dp, bottom = 6.dp)) }
-                items(yildizli, key = { "y" + it.id }) { k -> FavoriSatiri(a, k) }
-                if (sik.isNotEmpty()) item { Yazi("Sık aradıkların", 15.sp, Ik.alt, FontWeight.SemiBold, modifier = Modifier.padding(start = 16.dp, top = 18.dp, bottom = 6.dp)) }
-                items(sik, key = { "s" + it.id }) { k -> FavoriSatiri(a, k) }
+                if (sira.isNotEmpty()) item { Yazi("Favoriler", 15.sp, Ik.alt, FontWeight.SemiBold, modifier = Modifier.padding(start = 16.dp, top = 6.dp, bottom = 6.dp)) }
+                itemsIndexed(sira, key = { _, k -> "y" + k.id }) { i, k ->
+                    FavoriSatiri(a, k, duzenle, cikar = { Rehber.yildiz(c, k.id, false); sira.remove(k); a.yenile() },
+                        yukari = if (i > 0) ({ tası(i, i - 1) }) else null, asagi = if (i < sira.size - 1) ({ tası(i, i + 1) }) else null)
+                }
+                if (sik.isNotEmpty() && !duzenle) item { Yazi("Sık aradıkların", 15.sp, Ik.alt, FontWeight.SemiBold, modifier = Modifier.padding(start = 16.dp, top = 18.dp, bottom = 6.dp)) }
+                if (!duzenle) items(sik, key = { "s" + it.id }) { k -> FavoriSatiri(a, k, false, null, null, null) }
             }
         }
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun FavoriSatiri(a: AnaEkran, k: Kisi) {
-    Column(Modifier.fillMaxWidth().clickable { a.ara(k.numara) }) {
-        Row(Modifier.padding(start = 16.dp, end = 12.dp, top = 9.dp, bottom = 9.dp), verticalAlignment = Alignment.CenterVertically) {
-            IosAvatar(k.ad, 44.dp); Spacer(Modifier.width(12.dp))
-            Column(Modifier.weight(1f)) {
-                Yazi(k.ad, 16.5.sp, Ik.yazi, FontWeight.Medium)
-                Row(verticalAlignment = Alignment.CenterVertically) { CizgiIkon("tel", 12.dp, Ik.alt, 1.8f); Spacer(Modifier.width(4.dp)); Yazi(Numara.guzel(k.numara), 13.5.sp, Ik.alt) }
+private fun FavoriSatiri(a: AnaEkran, k: Kisi, duzenle: Boolean, cikar: (() -> Unit)?, yukari: (() -> Unit)?, asagi: (() -> Unit)?) {
+    val c = LocalContext.current
+    var menu by remember { mutableStateOf(false) }
+    Box {
+        Column(Modifier.fillMaxWidth().combinedClickable(onClick = { if (!duzenle) a.ara(k.numara) }, onLongClick = { if (!duzenle) menu = true })) {
+            Row(Modifier.padding(start = 16.dp, end = 12.dp, top = 9.dp, bottom = 9.dp), verticalAlignment = Alignment.CenterVertically) {
+                if (duzenle && cikar != null) {
+                    Box(Modifier.size(24.dp).clip(CircleShape).background(Ik.kirmizi).semantics { contentDescription = "Favoriden çıkar" }.clickable { cikar() }, contentAlignment = Alignment.Center) { Box(Modifier.size(11.dp, 2.dp).background(Color.White)) }
+                    Spacer(Modifier.width(12.dp))
+                }
+                IosAvatar(k.ad, 44.dp); Spacer(Modifier.width(12.dp))
+                Column(Modifier.weight(1f)) {
+                    Yazi(k.ad, 16.5.sp, Ik.yazi, FontWeight.Medium)
+                    Row(verticalAlignment = Alignment.CenterVertically) { CizgiIkon("tel", 12.dp, Ik.alt, 1.8f); Spacer(Modifier.width(4.dp)); Yazi(Numara.guzel(k.numara), 13.5.sp, Ik.alt) }
+                }
+                if (duzenle) {
+                    Box(Modifier.size(36.dp).clip(CircleShape).semantics { contentDescription = "Yukarı taşı" }.clickable(enabled = yukari != null) { yukari?.invoke() }, contentAlignment = Alignment.Center) { CizgiIkon("yukari", 20.dp, if (yukari != null) Ik.mavi else Ik.kutu2, 2.2f) }
+                    Box(Modifier.size(36.dp).clip(CircleShape).semantics { contentDescription = "Aşağı taşı" }.clickable(enabled = asagi != null) { asagi?.invoke() }, contentAlignment = Alignment.Center) { CizgiIkon("asagi", 20.dp, if (asagi != null) Ik.mavi else Ik.kutu2, 2.2f) }
+                } else Box(Modifier.size(34.dp).clip(CircleShape).background(Ik.kutu).semantics { contentDescription = "Bilgi" }.clickable { a.git("kisi:" + k.id) }, contentAlignment = Alignment.Center) { Yazi("i", 18.sp, Ik.mavi, FontWeight.SemiBold) }
             }
-            Box(Modifier.size(34.dp).clip(CircleShape).background(Ik.kutu).clickable { a.git("bilgi:" + k.numara) }, contentAlignment = Alignment.Center) { Yazi("i", 18.sp, Ik.mavi, FontWeight.SemiBold) }
+            Cizgi(72)
         }
-        Cizgi(72)
+        IosMenu(menu, { menu = false }, listOf(
+            MenuOgesi("Ara", "tel") { a.ara(k.numara) },
+            MenuOgesi("Mesaj Gönder", "mesaj") { Rehber.mesaj(c, k.numara) },
+            MenuOgesi("Kişi Bilgisi", "bilgi") { a.git("kisi:" + k.id) },
+            MenuOgesi(if (k.yildiz) "Favorilerden Çıkar" else "Favorilere Ekle", "yildiz") { Rehber.yildiz(c, k.id, !k.yildiz); a.yenile() }
+        ))
     }
 }
 
@@ -516,83 +618,108 @@ fun IosKayitlar(a: AnaEkran) {
     val hatlar by a.hatlar
     var filtre by remember { mutableStateOf(-1) }
     var duzenle by remember { mutableStateOf(false) }
-    var silinecek by remember { mutableStateOf<Gorusme?>(null) }
+    var silSor by remember { mutableStateOf(false) }
+    val secili = remember { mutableStateListOf<String>() }
     val onizle by Onizleme.durum.collectAsState()
+    var ara by remember { mutableStateOf("") }
     val hepsi = remember(surum) { Depo.gorusmeler() }
-    val liste = hepsi.filter { filtre < 0 || it.hat == filtre }
-    BackHandler(enabled = duzenle) { duzenle = false }
+    val liste = hepsi.filter { g ->
+        (filtre < 0 || g.hat == filtre) && (ara.isBlank() || (g.ad ?: Veri.adBul(c, g.numara) ?: "").lowercase(Veri.tr).contains(ara.trim().lowercase(Veri.tr)) || Numara.sade(g.numara).contains(Numara.sade(ara).ifEmpty { "\u0000" }))
+    }
+    BackHandler(enabled = duzenle) { duzenle = false; secili.clear() }
+    SecimModu(duzenle)
     Column(Modifier.fillMaxSize().statusBarsPadding()) {
         Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            HapDugme(if (duzenle) "Bitti" else "Düzenle") { duzenle = !duzenle }
+            HapDugme(if (duzenle) "Bitti" else "Seç") { duzenle = !duzenle; secili.clear() }
             Spacer(Modifier.weight(1f))
             if (hatlar.size > 1) Bolmeli(listOf("Tümü") + hatlar.map { it.baslik }, filtre + 1) { filtre = it - 1 }
             Spacer(Modifier.weight(1f))
             YuvarlakDugme("ayar", "Kayıt ayarları") { Onizleme.durdur(); a.git("a_kayit") }
         }
         BuyukBaslik("Kayıtlar")
-        val acik = Depo.kayitModu != "kapali"
-        Row(Modifier.padding(horizontal = 16.dp).fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Ik.kutu).padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(30.dp).clip(CircleShape).background(Ik.kirmizi), contentAlignment = Alignment.Center) { CizgiIkon("mik", 17.dp, Color.White, 2f) }
-            Spacer(Modifier.width(12.dp))
-            Column(Modifier.weight(1f)) {
-                Yazi("Bütün aramaları kaydet", 15.5.sp, Ik.yazi, FontWeight.Medium)
-                val kapaliHat = Depo.kayitKapaliHatlar()
-                val hatYazi = hatlar.filter { it.anahtar !in kapaliHat }.joinToString(" ve ") { it.baslik }
-                Yazi(if (!acik) "Kapalı · görüşmede Kayıt'a basınca kaydeder" else listOfNotNull(hatYazi.ifBlank { null }, "${hepsi.size} kayıt").joinToString(" · "), 12.5.sp, Ik.alt)
+        if (!duzenle) {
+            val acik = Depo.kayitModu != "kapali"
+            Row(Modifier.padding(horizontal = 16.dp).fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Ik.kutu).padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(30.dp).clip(CircleShape).background(Ik.kirmizi), contentAlignment = Alignment.Center) { CizgiIkon("mik", 17.dp, Color.White, 2f) }
+                Spacer(Modifier.width(12.dp))
+                Column(Modifier.weight(1f)) {
+                    Yazi("Bütün aramaları kaydet", 15.5.sp, Ik.yazi, FontWeight.Medium)
+                    val kapaliHat = Depo.kayitKapaliHatlar()
+                    val hatYazi = hatlar.filter { it.anahtar !in kapaliHat }.joinToString(" ve ") { it.baslik }
+                    Yazi(if (!acik) "Kapalı · görüşmede Kayıt'a basınca kaydeder" else listOfNotNull(hatYazi.ifBlank { null }, "${hepsi.size} kayıt").joinToString(" · "), 12.5.sp, Ik.alt)
+                }
+                IosAnahtar(acik) { Hizli9.kayit(it) }
             }
-            IosAnahtar(acik) { Hizli9.kayit(it) }
+            if (hepsi.size > 3) { Spacer(Modifier.height(10.dp)); AramaKutusu(ara) { ara = it } }
         }
         Box(Modifier.weight(1f).fillMaxWidth()) {
             if (liste.isEmpty()) Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally) {
-                Yazi("Kayıt Yok", 20.sp, Ik.yazi, FontWeight.SemiBold)
+                Yazi(if (ara.isNotBlank()) "Sonuç yok" else "Kayıt Yok", 20.sp, Ik.yazi, FontWeight.SemiBold)
                 Spacer(Modifier.height(6.dp))
-                Yazi("Aramalar kaydedildikçe burada görünür.", 14.sp, Ik.alt)
+                if (ara.isBlank()) Yazi("Aramalar kaydedildikçe burada görünür.", 14.sp, Ik.alt)
             }
-            LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(top = 6.dp, bottom = 120.dp)) {
+            LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(top = 6.dp, bottom = if (duzenle) 20.dp else 120.dp)) {
                 liste.groupBy { Zaman.gunAdi(it.zaman) }.forEach { (gun, l) ->
                     item(key = "g$gun") { Yazi(gun.uppercase(Veri.tr), 12.5.sp, Ik.alt, FontWeight.SemiBold, aralik = 0.6.sp, modifier = Modifier.padding(start = 20.dp, top = 14.dp, bottom = 6.dp)) }
                     items(l, key = { it.dosya }) { g ->
                         val ad = g.ad ?: remember(g.numara) { Veri.adBul(c, g.numara) }
                         val f = java.io.File(Depo.kayitKlasor, g.dosya)
                         val cal = onizle?.anahtar == g.dosya
-                        Column(Modifier.padding(horizontal = 16.dp, vertical = 4.dp).fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Ik.kutu)
-                            .combinedClickable(onClick = { if (duzenle) silinecek = g else Onizleme.cal(f, g.dosya) }, onLongClick = { silinecek = g }).padding(horizontal = 12.dp, vertical = 10.dp)) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                if (duzenle) { Box(Modifier.size(24.dp).clip(CircleShape).background(Ik.kirmizi).clickable { silinecek = g }, contentAlignment = Alignment.Center) { Box(Modifier.size(11.dp, 2.dp).background(Color.White)) }; Spacer(Modifier.width(10.dp)) }
-                                IosAvatar(ad, 38.dp); Spacer(Modifier.width(12.dp))
-                                Column(Modifier.weight(1f)) {
-                                    Yazi(ad ?: Numara.guzel(g.numara), 15.5.sp, Ik.yazi, FontWeight.Medium)
-                                    Yazi(listOfNotNull(if (g.giden) "Giden" else "Gelen", if (g.hat >= 0) "Hat ${g.hat + 1}" else null, zamanYazi(g.zaman)).joinToString(" · "), 12.5.sp, Ik.alt)
+                        val on = g.dosya in secili
+                        var menu by remember { mutableStateOf(false) }
+                        Box {
+                            Column(Modifier.padding(horizontal = 16.dp, vertical = 4.dp).fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Ik.kutu)
+                                .combinedClickable(onClick = { if (duzenle) { if (on) secili.remove(g.dosya) else secili.add(g.dosya) } else Onizleme.cal(f, g.dosya) }, onLongClick = { if (duzenle) { if (on) secili.remove(g.dosya) else secili.add(g.dosya) } else menu = true }).padding(horizontal = 12.dp, vertical = 10.dp)) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    if (duzenle) { SecimDairesi(on); Spacer(Modifier.width(10.dp)) }
+                                    IosAvatar(ad, 38.dp); Spacer(Modifier.width(12.dp))
+                                    Column(Modifier.weight(1f)) {
+                                        Yazi(ad ?: Numara.guzel(g.numara), 15.5.sp, Ik.yazi, FontWeight.Medium)
+                                        Yazi(listOfNotNull(if (g.giden) "Giden" else "Gelen", if (g.hat >= 0) "Hat ${g.hat + 1}" else null, zamanYazi(g.zaman)).joinToString(" · "), 12.5.sp, Ik.alt)
+                                    }
+                                    Yazi("%d:%02d".format(g.sureMs / 60000, (g.sureMs / 1000) % 60), 13.5.sp, Ik.alt, FontWeight.Medium)
+                                    if (!duzenle) {
+                                        Spacer(Modifier.width(10.dp))
+                                        Box(Modifier.size(32.dp).clip(CircleShape).background(if (cal) Ik.mavi else Ik.kutu2).semantics { contentDescription = if (cal) "Durdur" else "Dinle" }.clickable { Onizleme.cal(f, g.dosya) }, contentAlignment = Alignment.Center) {
+                                            CizgiIkon(if (cal) "dur" else "oynat", 15.dp, if (cal) Color.White else Ik.yazi)
+                                        }
+                                    }
                                 }
-                                Yazi("%d:%02d".format(g.sureMs / 60000, (g.sureMs / 1000) % 60), 13.5.sp, Ik.alt, FontWeight.Medium)
-                                Spacer(Modifier.width(10.dp))
-                                Box(Modifier.size(32.dp).clip(CircleShape).background(if (cal) Ik.mavi else Ik.kutu2).clickable { Onizleme.cal(f, g.dosya) }, contentAlignment = Alignment.Center) {
-                                    CizgiIkon(if (cal) "dur" else "oynat", 15.dp, if (cal) Color.White else Ik.yazi)
+                                if (cal && onizle != null && !duzenle) {
+                                    Spacer(Modifier.height(10.dp))
+                                    val oran = (onizle!!.pozMs.toFloat() / maxOf(1L, onizle!!.sureMs)).coerceIn(0f, 1f)
+                                    Dalga(Modifier.fillMaxWidth().height(18.dp), g.dosya.hashCode(), oran, Ik.mavi, Ik.kutu2, 48)
+                                    Row(Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                                        Yazi(SesAraclari.sureYazi(onizle!!.pozMs), 11.sp, Ik.alt, modifier = Modifier.weight(1f))
+                                        Yazi(SesAraclari.sureYazi(onizle!!.sureMs), 11.sp, Ik.alt)
+                                    }
+                                    Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+                                        Yazi("Paylaş", 14.sp, Ik.mavi, FontWeight.Medium, modifier = Modifier.clickable { Rehber.kayitPaylas(c, listOf(g.dosya)) }.padding(4.dp))
+                                        Yazi("Kişi", 14.sp, Ik.mavi, FontWeight.Medium, modifier = Modifier.clickable { Onizleme.durdur(); a.git("bilgi:" + g.numara) }.padding(4.dp))
+                                        Yazi("Sil", 14.sp, Ik.kirmizi, FontWeight.Medium, modifier = Modifier.clickable { secili.clear(); secili.add(g.dosya); silSor = true }.padding(4.dp))
+                                    }
                                 }
                             }
-                            if (cal && onizle != null) {
-                                Spacer(Modifier.height(10.dp))
-                                val oran = (onizle!!.pozMs.toFloat() / maxOf(1L, onizle!!.sureMs)).coerceIn(0f, 1f)
-                                Dalga(Modifier.fillMaxWidth().height(18.dp), g.dosya.hashCode(), oran, Ik.mavi, Ik.kutu2, 48)
-                                Row(Modifier.fillMaxWidth().padding(top = 4.dp)) {
-                                    Yazi(SesAraclari.sureYazi(onizle!!.pozMs), 11.sp, Ik.alt, modifier = Modifier.weight(1f))
-                                    Yazi(SesAraclari.sureYazi(onizle!!.sureMs), 11.sp, Ik.alt)
-                                }
-                            }
+                            IosMenu(menu, { menu = false }, listOf(
+                                MenuOgesi(if (cal) "Durdur" else "Dinle", if (cal) "dur" else "oynat") { Onizleme.cal(f, g.dosya) },
+                                MenuOgesi("Paylaş", "paylas") { Rehber.kayitPaylas(c, listOf(g.dosya)) },
+                                MenuOgesi("Kişi Bilgisi", "bilgi") { Onizleme.durdur(); a.git("bilgi:" + g.numara) },
+                                MenuOgesi("Ara", "tel") { a.ara(g.numara) },
+                                MenuOgesi("Sil", "cop") { secili.clear(); secili.add(g.dosya); silSor = true }
+                            ))
                         }
                     }
                 }
             }
         }
-    }
-    silinecek?.let { g ->
-        androidx.compose.material3.AlertDialog(
-            onDismissRequest = { silinecek = null },
-            title = { Yazi("Kayıt silinsin mi?", 17.sp, R2.yazi, FontWeight.SemiBold) },
-            text = { Yazi((g.ad ?: Numara.guzel(g.numara)) + " ile görüşme kaydı silinecek. Geri alınamaz.", 14.sp, R2.alt, satir = 3) },
-            confirmButton = { androidx.compose.material3.TextButton(onClick = { Onizleme.durdur(); Depo.gorusmeSil(g.dosya); silinecek = null }) { Yazi("Sil", 15.sp, Ik.kirmizi, FontWeight.SemiBold) } },
-            dismissButton = { androidx.compose.material3.TextButton(onClick = { silinecek = null }) { Yazi("Vazgeç", 15.sp, Ik.mavi, FontWeight.SemiBold) } }
+        if (duzenle) SecimCubugu(
+            Triple(if (secili.size == liste.size && liste.isNotEmpty()) "Seçimi Kaldır" else "Tümünü Seç", liste.isNotEmpty()) { if (secili.size == liste.size) secili.clear() else { secili.clear(); secili.addAll(liste.map { it.dosya }) } },
+            Triple("Paylaş", secili.isNotEmpty()) { Rehber.kayitPaylas(c, secili.toList()) },
+            Triple(if (secili.isEmpty()) "Sil" else "Sil (${secili.size})", secili.isNotEmpty()) { silSor = true }
         )
+    }
+    if (silSor) OnayPenceresi(if (secili.size == 1) "Kayıt silinsin mi?" else "${secili.size} kayıt silinsin mi?", "Seçilen görüşme kayıtları silinecek. Geri alınamaz.", "Sil", { silSor = false; if (!duzenle) secili.clear() }) {
+        silSor = false; Onizleme.durdur(); secili.toList().forEach { Depo.gorusmeSil(it) }; secili.clear(); duzenle = false
     }
 }
 
