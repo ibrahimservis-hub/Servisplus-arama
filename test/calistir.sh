@@ -187,7 +187,7 @@ ac --es test_sekme telefon
 # 1.23: ekran açıkken üstte tek görünüm: kapsül var, sistemin açılır bildirimi yok
 adb emu gsm call 05324182790; sleep 5; cek gelen-acik-kapsul
 kayit "Ekran açıkken gelen arama: açılır kanal (0 olmalı)=$(adb shell dumpsys notification --noredact | grep -c 'channel=gelen_arama ') · sessiz kanal (1+)=$(adb shell dumpsys notification --noredact | grep -c 'gelen_arama_ekranda') · öndeki=$(adb shell dumpsys activity activities | grep -m1 topResumedActivity | grep -o 'net.servisplus[^ ]*' | tr -d '\r')"
-adb shell input tap 420 237; sleep 3   # kapsülün kendisi: tam ekranı açar; cek gelen-kapsulden-ekran
+adb shell input tap 420 237; sleep 3; cek gelen-kapsulden-ekran
 dokun "Sessiz" 1; cek gelen-sessize-alindi
 dokun "Mesaj" 2; cek gelen-mesaj-sayfasi
 dokun "Özel mesaj yaz..." 2; adb shell input text "Toplantidayim%sbirazdan%sararim"; sleep 1; cek gelen-ozel-mesaj
@@ -200,17 +200,17 @@ adb emu gsm cancel 05324182790; sleep 3
 # --- 1.23: REDDET gerçekten hattı kapatsın (kapsül ve tam ekran) ---
 adb shell input keyevent HOME; sleep 1
 adb emu gsm call 05443334455; sleep 5; cek reddet-oncesi-kapsul
-adb shell input tap 817 237; sleep 3   # kapsüldeki kırmızı düğme (uiautomator üstte duran kapsülü görmüyor)
+adb shell input tap 817 237; sleep 3
 kayit "Kapsülden reddet sonrası şebeke (boş olmalı): $(adb emu gsm list 2>&1 | tr -d '\r' | grep -v '^OK' | tr '\n' ' ') · telefon: $(adb shell dumpsys telecom | grep -m2 -o 'state=[A-Z_]*' | tr '\n' ' ')"
 cek reddet-sonrasi; adb emu gsm cancel 05443334455 >/dev/null 2>&1; sleep 2
 kayit "Reddedilen arama geçmişte (type=5 reddedildi ya da 3 cevapsız): $(adb shell content query --uri content://call_log/calls --projection number:type --where "number='05443334455'" | tr -d '\r' | tr '\n' ' ')"
-adb emu gsm call 05443334466; sleep 5; adb shell input tap 420 237; sleep 3   # kapsülün kendisi: tam ekranı açar; cek reddet-tam-ekran; dokun "Reddet" 3
+adb emu gsm call 05443334466; sleep 5; adb shell input tap 420 237; sleep 3; cek reddet-tam-ekran; dokun "Reddet" 3
 kayit "Tam ekrandan reddet sonrası şebeke (boş olmalı): $(adb emu gsm list 2>&1 | tr -d '\r' | grep -v '^OK' | tr '\n' ' ')"
 adb emu gsm cancel 05443334466 >/dev/null 2>&1; sleep 2
 
 # --- GÖRÜŞME: her düğme ---
 adb emu gsm call 05324182790; sleep 5
-adb shell input tap 959 237; sleep 4   # kapsüldeki yeşil düğme; cek gorusme
+adb shell input tap 959 237; sleep 4; cek gorusme
 cek gorusme-once; dokun "Hoparlör" 2; cek gorusme-hoparlor-degisti; dokun "Hoparlör" 2; cek gorusme-hoparlor-geri
 dokun "Sessiz" 1; cek gorusme-sessiz; dokun "Sessiz" 1
 dokun "Beklet" 3; cek gorusme-beklet; dokun "Beklet" 3; cek gorusme-devam
