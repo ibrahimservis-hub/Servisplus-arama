@@ -152,7 +152,7 @@ private fun ZenIzinPenceresi(goster: Boolean, kapat: () -> Unit) {
     AlertDialog(
         onDismissRequest = kapat, containerColor = Ik.kutu,
         title = { Yazi("Rahatsız etmeyin erişimi", 17.sp, Ik.yazi, FontWeight.SemiBold) },
-        text = { Yazi("Odakların telefonun Rahatsız etmeyin listesine eklenmesi için açılan sayfada “Telefon”u bulup izni aç, sonra geri dön.", 14.sp, Ik.alt, satir = 6) },
+        text = { Yazi("iPhone'daki gibi odak açıkken mesajlar, WhatsApp ve diğer uygulamaların bildirimleri de sussun diye açılan sayfada “Telefon”u bulup izni aç, sonra geri dön. Bu izni bir kez verirsin.", 14.sp, Ik.alt, satir = 7) },
         confirmButton = { TextButton(onClick = { OdakDepo.zenIstendi = true; kapat(); OdakZen.erisimSayfasi(c) }) { Yazi("Ayarlara git", 16.sp, Ik.mavi, FontWeight.SemiBold) } },
         dismissButton = { TextButton(onClick = kapat) { Yazi("Vazgeç", 16.sp, Ik.mavi) } }
     )
@@ -200,8 +200,9 @@ fun OdakListeIos(a: AnaEkran) {
                     IosAnahtar(zenAcik) { on -> if (!on) { OdakDepo.zenEsle = false; OdakYonet.guncelle(c) } else if (OdakZen.erisimVar(c)) { OdakDepo.zenEsle = true; OdakYonet.guncelle(c) } else izinSor = true }
                 })
             }
-            Dip(if (zenAcik) "Bir odak açılınca telefonun Rahatsız etmeyin modu da açılır ve diğer uygulamaların bildirimleri susar. Odaklar telefonun Ayarlar > Rahatsız etmeyin bölümünde görünür."
-                else "Açarsan bir odak açılınca telefonun Rahatsız etmeyin modu da açılır, diğer uygulamaların bildirimleri susar ve odaklar telefonun Ayarlar'ında görünür.")
+            Dip(if (zenAcik) "Odak açılınca telefonun Rahatsız etmeyin modu da açılır: mesajlar, WhatsApp ve diğer uygulamaların bildirimleri susar. İzin verdiğin uygulamaları odağın Uygulamalar bölümünden seçebilirsin. Odaklar telefonun Ayarlar > Rahatsız etmeyin bölümünde görünür."
+                else if (OdakDepo.zenEsle) "Rahatsız etmeyin erişimi verilmedi, bu yüzden odak açılınca yalnız aramalar süzülüyor; bildirimler susmuyor. Açmak için dokun."
+                else "Açarsan odak açılınca mesajlar, WhatsApp ve diğer uygulamaların bildirimleri de susar; odaklar telefonun Ayarlar'ında görünür.")
             Spacer(Modifier.height(26.dp))
             GGrup {
                 val waDegis = { on: Boolean -> if (!on) OdakDepo.waAcik = false else if (OdakWhatsApp.erisimVar(c)) OdakDepo.waAcik = true else waSor = true }
@@ -552,6 +553,13 @@ fun OdakPanel(kapat: () -> Unit, ayarlar: () -> Unit, karartma: Float = 0.62f) {
     val sureler = remember(simdi) { panelSureleri(simdi) }
     var genis by remember { mutableStateOf<String?>(null) }
     var secilenSure by remember { mutableStateOf<Pair<String, Int>?>(null) }
+    var izinSor by remember { mutableStateOf(false) }
+    // Odak açılınca bildirimler de sussun: izin yoksa ilk seferde sor (iPhone'daki gibi)
+    fun odakAc(id: String, bitis: Long) {
+        OdakYonet.ac(c, id, bitis)
+        if (OdakDepo.zenEsle && !OdakZen.erisimVar(c) && !OdakDepo.zenSoruldu) { OdakDepo.zenSoruldu = true; izinSor = true }
+    }
+    ZenIzinPenceresi(izinSor) { izinSor = false }
     BackHandler { kapat() }
     Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = karartma)).clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { kapat() }) {
         Column(
@@ -572,7 +580,7 @@ fun OdakPanel(kapat: () -> Unit, ayarlar: () -> Unit, karartma: Float = 0.62f) {
                     Row(
                         Modifier.fillMaxWidth().height(62.dp).clickable {
                             his.performHapticFeedback(HapticFeedbackType.LongPress)
-                            if (aktif) OdakYonet.kapat(c) else { OdakYonet.ac(c, o.id, 0L); secilenSure = o.id to 2 }
+                            if (aktif) OdakYonet.kapat(c) else { odakAc(o.id, 0L); secilenSure = o.id to 2 }
                         }.semantics { contentDescription = if (aktif) "${o.ad} kapat" else "${o.ad} aç" }.padding(start = 12.dp, end = 12.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
@@ -597,7 +605,7 @@ fun OdakPanel(kapat: () -> Unit, ayarlar: () -> Unit, karartma: Float = 0.62f) {
                             Row(
                                 Modifier.fillMaxWidth().height(44.dp).clip(RoundedCornerShape(12.dp)).background(if (aktif) Color.White else Color(0xFF48484A)).clickable {
                                     his.performHapticFeedback(HapticFeedbackType.LongPress)
-                                    OdakYonet.ac(c, o.id, s.bitis); secilenSure = o.id to j; genis = null
+                                    odakAc(o.id, s.bitis); secilenSure = o.id to j; genis = null
                                 }.padding(horizontal = 14.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {

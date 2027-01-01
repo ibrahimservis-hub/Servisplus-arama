@@ -260,7 +260,8 @@ ac --es test_sayfa a_odak; cek odak-ayarlar-listesi-okul
 # Son Aramalar'daki düğme: kontrol paneli tarzı odak listesi
 ac --es test_sekme telefon; dokun "Odak" 2; cek odak-liste
 dokun "İş seçenekleri" 1; cek odak-liste-secenekler
-dokun "1 saat için" 2; cek odak-liste-is-1-saat
+dokun "1 saat için" 2; cek odak-liste-is-1-saat-izin-sorusu
+dokun "Vazgeç" 1; cek odak-liste-is-1-saat
 kayit "Listeden açınca açık odak bildirimi (1 olmalı): $(odakacik)"
 kayit "Odak bildirim yazısı: $(adb shell dumpsys notification --noredact | grep -A40 'odak_durum' | grep -o 'android.title=[^)]*' | head -1 | tr -d '\r')"
 adb shell input keyevent BACK; sleep 1
