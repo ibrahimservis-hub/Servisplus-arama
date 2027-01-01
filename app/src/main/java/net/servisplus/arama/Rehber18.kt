@@ -87,16 +87,16 @@ object Rehber {
     /** Yalnız telefonda duran kişiyi Google hesabına taşır: hesapta yeni kaydı açar, telefondakini siler. Yeni id döner. */
     fun hesabaTasi(c: Context, id: Long, h: Hesap): Long? {
         val d = detay(c, id) ?: return null
-        val yeni = kaydet(c, null, d.ad, d.soyad, d.sirket, d.telefonlar, d.epostalar, h) ?: return null
-        if (d.yildiz) yildiz(c, yeni, true)
+        // Eski ham kayıtları yeni kaydı açmadan ÖNCE topla: yeni kayıt girince telefon kişiyi yeniden birleştirip id'yi değiştirebiliyor
+        val eskiHam = mutableListOf<Long>()
         try {
-            val eskiHam = mutableListOf<Long>()
-            c.contentResolver.query(RawContacts.CONTENT_URI, arrayOf(RawContacts._ID, RawContacts.ACCOUNT_TYPE), "${RawContacts.CONTACT_ID}=?", arrayOf(id.toString()), null)?.use {
+            c.contentResolver.query(RawContacts.CONTENT_URI, arrayOf(RawContacts._ID, RawContacts.ACCOUNT_TYPE), "${RawContacts.CONTACT_ID}=? AND ${RawContacts.DELETED}=0", arrayOf(id.toString()), null)?.use {
                 while (it.moveToNext()) if (it.getString(1) != h.tur) eskiHam.add(it.getLong(0))
             }
-            eskiHam.forEach { r -> c.contentResolver.delete(ContentUris.withAppendedId(RawContacts.CONTENT_URI, r), null, null) }
-        } catch (e: Exception) { android.util.Log.w("Rehber", "tasi", e) }
-        // Silinen ham kayıt yüzünden kişi id'si değişebilir
+        } catch (_: Exception) {}
+        val yeni = kaydet(c, null, d.ad, d.soyad, d.sirket, d.telefonlar, d.epostalar, h) ?: return null
+        if (d.yildiz) yildiz(c, yeni, true)
+        eskiHam.forEach { r -> try { c.contentResolver.delete(ContentUris.withAppendedId(RawContacts.CONTENT_URI, r), null, null) } catch (e: Exception) { android.util.Log.w("Rehber", "tasi", e) } }
         return idBul(c, d.telefonlar.firstOrNull()?.numara) ?: yeni
     }
 
