@@ -331,7 +331,9 @@ fun OdakDetay(a: AnaEkran, id: String) {
     var mesajDuzen by remember { mutableStateOf(false) }
     var mesajMetni by remember(o.mesajYazi) { mutableStateOf(o.mesajYazi) }
     fun yaz(y: Odak) { OdakDepo.kaydet(y); OdakYonet.guncelle(c) }
-    Column(Modifier.fillMaxSize().background(Ik.zemin).verticalScroll(rememberScrollState())) {
+    val kaydirma = rememberScrollState()
+    Box(Modifier.fillMaxSize().background(Ik.zemin)) {
+    Column(Modifier.fillMaxSize().verticalScroll(kaydirma)) {
         // Başlık
         Box(Modifier.fillMaxWidth().background(odakFirca(o.renk))) {
             Box(Modifier.matchParentSize().background(parlak))
@@ -368,7 +370,7 @@ fun OdakDetay(a: AnaEkran, id: String) {
                 "${OdakYonet.bugunReddedilen(o.id)}" to "bugün reddedildi",
                 (if (gunSay == 0) "—" else "$gunSay") to (if (gunSay == 0) "plan yok" else "gün otomatik")
             ).forEach { (n, t) ->
-                Column(Modifier.weight(1f).kart(18.dp).padding(14.dp)) { Yazi(n, 22.sp, Ik.yazi, FontWeight.Bold); Yazi(t, 12.sp, Ik.alt, FontWeight.Medium) }
+                Column(Modifier.weight(1f).height(82.dp).kart(18.dp).padding(horizontal = 12.dp, vertical = 12.dp)) { Yazi(n, 22.sp, Ik.yazi, FontWeight.Bold); Yazi(t, 12.sp, Ik.alt, FontWeight.Medium, satir = 2) }
             }
         }
         // Kişiler
@@ -525,6 +527,10 @@ fun OdakDetay(a: AnaEkran, id: String) {
         Box(Modifier.padding(horizontal = 16.dp).fillMaxWidth().kart(14.dp).clickable { silSor = true }.padding(15.dp), contentAlignment = Alignment.Center) { Yazi("Odağı Sil", 16.sp, Ik.kirmizi, FontWeight.Medium) }
         Spacer(Modifier.height(40.dp).navigationBarsPadding())
     }
+    // Kaydırınca içerik saatin altına girmesin
+    val perde = (kaydirma.value / 400f).coerceIn(0f, 1f)
+    if (perde > 0f) Box(Modifier.fillMaxWidth().background(Ik.zemin.copy(alpha = 0.94f * perde)).statusBarsPadding())
+    }
     if (silSor) OnayPenceresi("${o.ad} odağı silinsin mi?", "Bu odağın ayarları ve zamanlamaları silinecek.", "Sil", { silSor = false }) {
         silSor = false; if (buAcik) OdakYonet.kapat(c); OdakDepo.sil(o.id); OdakYonet.guncelle(c); a.geri()
     }
@@ -563,7 +569,7 @@ fun OdakKisiSec(a: AnaEkran, id: String) {
                 Column(Modifier.width(62.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     Box {
                         IosAvatar(k.ad, 50.dp)
-                        Box(Modifier.align(Alignment.TopEnd).size(19.dp).clip(CircleShape).background(Ik.kutu2).clickable { secili.remove(k) }, contentAlignment = Alignment.Center) { CizgiIkon("kapat", 10.dp, Ik.yazi, 2.6f) }
+                        Box(Modifier.align(Alignment.TopEnd).size(19.dp).clip(CircleShape).background(Ik.kutu2).clickable { secili.remove(k) }, contentAlignment = Alignment.Center) { CizgiIkon("carpi", 11.dp, Ik.yazi, 2.6f) }
                     }
                     Spacer(Modifier.height(4.dp)); Yazi(k.ad.split(" ").first(), 12.5.sp, Ik.yazi, FontWeight.Medium)
                 }
@@ -662,7 +668,8 @@ private fun OdakSayfaIcerik(a: AnaEkran, kapat: () -> Unit) {
     val odaklar = remember(OdakDepo.surum.value) { OdakDepo.odaklar() }
     val simdi = remember { System.currentTimeMillis() }
     val acikOdak = remember(OdakDepo.surum.value) { OdakYonet.acik(c) }
-    var secId by remember { mutableStateOf(OdakSayfa.secili.value ?: acikOdak?.odak?.id ?: OdakDepo.sonOdak) }
+    val istenen = OdakSayfa.secili.value
+    var secId by remember(istenen) { mutableStateOf(istenen ?: acikOdak?.odak?.id ?: OdakDepo.sonOdak) }
     val o = odaklar.firstOrNull { it.id == secId } ?: odaklar.firstOrNull() ?: return
     val secenekler = remember(simdi) { sureler(simdi) }
     var sure by remember { mutableStateOf(2) }
@@ -674,7 +681,7 @@ private fun OdakSayfaIcerik(a: AnaEkran, kapat: () -> Unit) {
         Box(Modifier.padding(top = 8.dp).align(Alignment.CenterHorizontally).size(40.dp, 5.dp).clip(RoundedCornerShape(3.dp)).background(Ik.ipucu.copy(alpha = 0.6f)))
         Row(Modifier.padding(start = 20.dp, end = 16.dp, top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
             Yazi("Odak aç", 24.sp, Ik.yazi, FontWeight.Bold, modifier = Modifier.weight(1f))
-            Box(Modifier.size(30.dp).clip(CircleShape).background(Ik.kutu2).semantics { contentDescription = "Kapat" }.clickable { kapat() }, contentAlignment = Alignment.Center) { CizgiIkon("kapat", 14.dp, Ik.alt, 2.4f) }
+            Box(Modifier.size(30.dp).clip(CircleShape).background(Ik.kutu2).semantics { contentDescription = "Kapat" }.clickable { kapat() }, contentAlignment = Alignment.Center) { CizgiIkon("carpi", 14.dp, Ik.alt, 2.4f) }
         }
         if (acikOdak != null) {
             Row(Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp).fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(odakAna(acikOdak.odak.renk).copy(alpha = 0.18f)).padding(12.dp), verticalAlignment = Alignment.CenterVertically) {

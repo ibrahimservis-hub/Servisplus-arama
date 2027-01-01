@@ -7,6 +7,10 @@ import android.telecom.InCallService
 
 /** Varsayılan arama uygulaması olunca sistem aramaları bu servise verir. */
 class AramaServisi : InCallService() {
+    companion object {
+        /** 1.21 Odak: sessize alınan aramalar; ekran, bildirim ve kapsül gösterilmez. */
+        val sessizde: MutableSet<Call> = java.util.Collections.synchronizedSet(mutableSetOf())
+    }
 
     private val geri = object : Call.Callback() {
         override fun onStateChanged(call: Call, state: Int) {
@@ -68,6 +72,7 @@ class AramaServisi : InCallService() {
                 else -> {
                     try { getSystemService(android.telecom.TelecomManager::class.java).silenceRinger() } catch (_: Exception) {}
                     Calici.durdur(this)
+                    sessizde.add(call)
                     true
                 }
             }
@@ -77,6 +82,7 @@ class AramaServisi : InCallService() {
     override fun onCallRemoved(call: Call) {
         super.onCallRemoved(call)
         call.unregisterCallback(geri)
+        sessizde.remove(call)
         Telesekreter.bitti(call)
         Kayit.bitti(this, call)
         Cagri.cikar(call)

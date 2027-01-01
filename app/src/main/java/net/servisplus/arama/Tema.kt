@@ -252,6 +252,7 @@ private val CIZGI = mapOf(
     "kalp" to listOf("M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"),
     "top" to listOf("M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z", "M12 3v18", "M3 12h18"),
     "ileri" to listOf("M9 6l6 6-6 6"),
+    "carpi" to listOf("M6.5 6.5l11 11", "M17.5 6.5l-11 11"),
     "filtre" to listOf("M5 7h14", "M7.5 12h9", "M10 17h4"),
     "yon_cikis" to listOf("M7 17L17 7", "M9 7h8v8"),
     "yon_giris" to listOf("M17 7L7 17", "M15 17H7V9"),

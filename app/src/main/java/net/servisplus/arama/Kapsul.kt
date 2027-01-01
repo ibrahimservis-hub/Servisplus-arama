@@ -65,7 +65,7 @@ object Kapsul {
         val c = app ?: return
         val call = Cagri.ekrandaki()
         val d = call?.let { Cagri.durum(it) }
-        val goster = call != null && d != Call.STATE_DISCONNECTED && !AramaEkrani.acik && Depo.kapsulAcik && izinVar(c)
+        val goster = call != null && call !in AramaServisi.sessizde && d != Call.STATE_DISCONNECTED && !AramaEkrani.acik && Depo.kapsulAcik && izinVar(c)
         val sek = d == Call.STATE_ACTIVE && Telesekreter.durum.value != null
         if (call != null && d == Call.STATE_ACTIVE && sonSekreter != null && sonSekreter != sek) GorusmeServisi.baslat(c) // bildirimi yenile
         sonSekreter = if (call == null) null else sek
