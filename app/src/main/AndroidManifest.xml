@@ -20,6 +20,7 @@
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <uses-permission android:name="android.permission.ACCESS_NOTIFICATION_POLICY" />
     <uses-permission android:name="android.permission.READ_MEDIA_AUDIO" />
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
     <queries>
@@ -91,11 +92,26 @@
                 <action android:name="android.intent.action.CALL_BUTTON" />
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
-            <!-- 1.21: kontrol panelindeki Odak düğmesine basılı tutunca -->
+            <!-- 1.22: telefonun Ayarlar > Uygulamalar > Telefon sayfasında "Uygulama ayarları" -->
+            <intent-filter>
+                <action android:name="android.intent.action.APPLICATION_PREFERENCES" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/kisayollar" />
+        </activity>
+
+        <!-- 1.22: kontrol panelindeki Odak düğmesine dokununca ya da basılı tutunca iPhone'daki gibi odak listesi -->
+        <activity
+            android:name=".OdakPanelEkran"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:launchMode="singleTask"
+            android:noHistory="true"
+            android:taskAffinity="net.servisplus.arama.odak"
+            android:theme="@style/TemaPanel">
             <intent-filter>
                 <action android:name="android.service.quicksettings.action.QS_TILE_PREFERENCES" />
             </intent-filter>
-            <meta-data android:name="android.app.shortcuts" android:resource="@xml/kisayollar" />
         </activity>
 
         <activity
@@ -153,7 +169,6 @@
             <intent-filter>
                 <action android:name="android.service.quicksettings.action.QS_TILE" />
             </intent-filter>
-            <meta-data android:name="android.service.quicksettings.TOGGLEABLE_TILE" android:value="true" />
         </service>
         <receiver android:name=".OdakAlici" android:exported="false">
             <intent-filter>
@@ -161,6 +176,12 @@
                 <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
                 <action android:name="android.intent.action.TIME_SET" />
                 <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+            </intent-filter>
+        </receiver>
+        <!-- 1.22: telefonun ayarından Rahatsız etmeyin kuralı açılıp kapatılınca (yalnız bu uygulamaya gönderilir) -->
+        <receiver android:name=".OdakZenAlici" android:exported="true">
+            <intent-filter>
+                <action android:name="android.app.action.AUTOMATIC_ZEN_RULE_STATUS_CHANGED" />
             </intent-filter>
         </receiver>
 

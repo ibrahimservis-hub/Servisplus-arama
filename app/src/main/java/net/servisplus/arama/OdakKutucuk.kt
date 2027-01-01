@@ -4,7 +4,7 @@ import android.graphics.drawable.Icon
 import android.service.quicksettings.Tile
 import android.service.quicksettings.TileService
 
-/** 1.21: kontrol panelindeki Odak düğmesi. Dokun: aç/kapat. Basılı tut: uygulamada odak seçimi açılır. */
+/** Kontrol panelindeki Odak düğmesi. 1.22: dokununca da basılı tutunca da iPhone'daki gibi odak listesi açılır. */
 class OdakKutucuk : TileService() {
     override fun onTileAdded() { OdakDepo.baslat(this); OdakDepo.kutucukEkli = true; yenile() }
     override fun onTileRemoved() { OdakDepo.baslat(this); OdakDepo.kutucukEkli = false }
@@ -12,9 +12,13 @@ class OdakKutucuk : TileService() {
 
     override fun onClick() {
         OdakDepo.baslat(this)
-        if (OdakYonet.acik(this) != null) OdakYonet.kapat(this)
-        else OdakYonet.ac(this, OdakDepo.odak(OdakDepo.sonOdak)?.id ?: "rahatsiz", 0L)
-        yenile()
+        val i = android.content.Intent(this, OdakPanelEkran::class.java).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+        val ac = {
+            if (android.os.Build.VERSION.SDK_INT >= 34)
+                startActivityAndCollapse(android.app.PendingIntent.getActivity(this, 4320, i, android.app.PendingIntent.FLAG_IMMUTABLE or android.app.PendingIntent.FLAG_UPDATE_CURRENT))
+            else @Suppress("DEPRECATION") startActivityAndCollapse(i)
+        }
+        if (isLocked) unlockAndRun { ac() } else ac()
     }
 
     private fun yenile() {

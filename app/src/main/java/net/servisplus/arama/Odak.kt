@@ -35,7 +35,9 @@ data class Odak(
     /** "reddet" ya da "sessiz" */
     val davranis: String, val mesaj: Boolean, val mesajYazi: String,
     /** boşsa iki hat da */
-    val hatlar: Set<Int>, val zamanlar: List<OdakZaman>
+    val hatlar: Set<Int>, val zamanlar: List<OdakZaman>,
+    /** 1.22: "izin" = listedekiler arayabilir, "sustur" = listedekiler dışında herkes arayabilir (iPhone'daki İzin Ver / Sessize Al) */
+    val kisiMod: String = "izin"
 )
 
 /** Reddedilen ya da tekrar aradığı için geçen arama. */
@@ -56,19 +58,26 @@ object OdakDepo {
         .put("izin", o.izin).put("tekrar", o.tekrar).put("dav", o.davranis).put("mesaj", o.mesaj).put("mY", o.mesajYazi)
         .put("hat", JSONArray(o.hatlar.toList()))
         .put("kisi", JSONArray(o.kisiler.map { JSONObject().put("id", it.id).put("ad", it.ad).put("n", JSONArray(it.numaralar)) }))
-        .put("zaman", JSONArray(o.zamanlar.map { zamanJson(it) }))
+        .put("zaman", JSONArray(o.zamanlar.map { zamanJson(it) })).put("km", o.kisiMod)
 
     private fun odakOku(j: JSONObject): Odak {
         val kl = j.optJSONArray("kisi") ?: JSONArray()
         val zl = j.optJSONArray("zaman") ?: JSONArray()
         val hl = j.optJSONArray("hat") ?: JSONArray()
+        val id = j.getString("id")
+        // 1.22: iPhone renkleri ve adları (eski kayıtlar da)
+        var renk = j.optString("renk", "teal"); var ad = j.optString("ad")
+        if (id == "uyku" && renk == "tur") renk = "nane"
+        if (id == "arac" && renk == "yes") renk = "mavi"
+        if (id == "arac" && ad == "Araç") ad = "Araç Kullanma"
         return Odak(
-            j.getString("id"), j.optString("ad"), j.optString("renk", "teal"), j.optString("simge", "ay"), j.optString("acik"),
+            id, ad, renk, j.optString("simge", "ay"), j.optString("acik"),
             j.optString("izin", "secili"),
             (0 until kl.length()).map { i -> kl.getJSONObject(i).let { k -> OdakKisi(k.optLong("id"), k.optString("ad"), k.optJSONArray("n")?.let { a -> (0 until a.length()).map { a.getString(it) } } ?: emptyList()) } },
             j.optBoolean("tekrar", true), j.optString("dav", "reddet"), j.optBoolean("mesaj", false), j.optString("mY"),
             (0 until hl.length()).map { hl.getInt(it) }.toSet(),
-            (0 until zl.length()).map { i -> zl.getJSONObject(i).let { z -> OdakZaman(z.getInt("b"), z.getInt("e"), z.getInt("g"), z.optBoolean("a", true)) } }
+            (0 until zl.length()).map { i -> zl.getJSONObject(i).let { z -> OdakZaman(z.getInt("b"), z.getInt("e"), z.getInt("g"), z.optBoolean("a", true)) } },
+            j.optString("km", "izin")
         )
     }
 
@@ -76,8 +85,8 @@ object OdakDepo {
         Odak("rahatsiz", "Rahatsız Etme", "ind", "ay", "Favorilerin dışındaki aramalar sessizce gelir", "favori", emptyList(), true, "sessiz", false, "Şu an müsait değilim, sonra dönerim.", emptySet(), emptyList()),
         Odak("is", "İş", "teal", "canta", "Çalışırken yalnız iş arkadaşların arasın", "secili", emptyList(), true, "reddet", true, "Şu an işteyim, müsait olunca hemen dönerim.", emptySet(), listOf(OdakZaman(9 * 60, 18 * 60, 0b0011111, false))),
         Odak("kisisel", "Kişisel", "mor", "kisi", "Ailen ve yakınların ulaşsın", "favori", emptyList(), true, "reddet", false, "Şu an müsait değilim, sonra dönerim.", emptySet(), emptyList()),
-        Odak("uyku", "Uyku", "tur", "yatak", "Gece yalnız acil durumda ulaşılsın", "favori", emptyList(), true, "sessiz", false, "Uyuyorum, sabah dönerim.", emptySet(), listOf(OdakZaman(23 * 60, 7 * 60, 0b1111111, false))),
-        Odak("arac", "Araç", "yes", "araba", "Araç kullanırken aramalar beklesin", "favori", emptyList(), true, "reddet", true, "Araç kullanıyorum, sonra dönerim.", emptySet(), emptyList())
+        Odak("uyku", "Uyku", "nane", "yatak", "Gece yalnız acil durumda ulaşılsın", "favori", emptyList(), true, "sessiz", false, "Uyuyorum, sabah dönerim.", emptySet(), listOf(OdakZaman(23 * 60, 7 * 60, 0b1111111, false))),
+        Odak("arac", "Araç Kullanma", "mavi", "araba", "Araç kullanırken aramalar beklesin", "favori", emptyList(), true, "reddet", true, "Araç kullanıyorum, sonra dönerim.", emptySet(), emptyList())
     )
 
     fun odaklar(): List<Odak> {
@@ -94,6 +103,13 @@ object OdakDepo {
     var ozetGoster: Boolean get() = p.getBoolean("ozet", true); set(v) { p.edit().putBoolean("ozet", v).apply(); degisti() }
     var kutucukEkli: Boolean get() = p.getBoolean("kutucuk", false); set(v) { p.edit().putBoolean("kutucuk", v).apply(); degisti() }
     var kutucukSoruldu: Boolean get() = p.getBoolean("kutucukSor", false); set(v) { p.edit().putBoolean("kutucukSor", v).apply() }
+    /** 1.22: odaklar telefonun Rahatsız etmeyin kurallarıyla eşlensin */
+    var zenEsle: Boolean get() = p.getBoolean("zenEsle", false); set(v) { p.edit().putBoolean("zenEsle", v).apply(); degisti() }
+    var zenIstendi: Boolean get() = p.getBoolean("zenIstendi", false); set(v) { p.edit().putBoolean("zenIstendi", v).apply() }
+    fun zenKural(id: String): String? = p.getString("zk_$id", null)
+    fun zenKuralYaz(id: String, kural: String?, imza: String?) { p.edit().apply { if (kural == null) { remove("zk_$id"); remove("zi_$id") } else { putString("zk_$id", kural); putString("zi_$id", imza) } }.apply() }
+    fun zenImza(id: String): String? = p.getString("zi_$id", null)
+    fun zenOdakBul(kural: String?): String? = if (kural == null) null else p.all.entries.firstOrNull { it.key.startsWith("zk_") && it.value == kural }?.key?.removePrefix("zk_")
     var sonOdak: String get() = p.getString("son", "rahatsiz") ?: "rahatsiz"; set(v) { p.edit().putString("son", v).apply() }
 
     // ---------------------------------------------------------------- açık odak
@@ -205,6 +221,12 @@ object OdakYonet {
     } catch (_: Exception) { null }
 
     fun izinliMi(c: Context, o: Odak, numara: String?): Boolean {
+        if (o.kisiMod == "sustur") {
+            // Sessize Al: yalnız listedekiler susturulur, diğer herkes arar
+            if (numara.isNullOrBlank()) return true
+            val sade = Numara.sade(numara); val kisi = kisiBul(c, numara)
+            return o.kisiler.none { k -> (kisi != null && k.id != 0L && k.id == kisi.first) || k.numaralar.any { Numara.sade(it) == sade } }
+        }
         if (o.izin == "herkes") return true
         if (numara.isNullOrBlank()) return false
         val sade = Numara.sade(numara)
@@ -257,7 +279,7 @@ object OdakYonet {
     }
 
     fun renk(k: String): Int = when (k) {
-        "ind" -> 0xFF5E5CE6.toInt(); "teal" -> 0xFF32ADE6.toInt(); "mor" -> 0xFFBF5AF2.toInt(); "tur" -> 0xFFFF9F0A.toInt()
+        "ind" -> 0xFF5E5CE6.toInt(); "teal" -> 0xFF30B0C7.toInt(); "nane" -> 0xFF00C7BE.toInt(); "mavi" -> 0xFF0A84FF.toInt(); "mor" -> 0xFFBF5AF2.toInt(); "tur" -> 0xFFFF9F0A.toInt()
         "yes" -> 0xFF30D158.toInt(); "pembe" -> 0xFFFF375F.toInt(); "kirmizi" -> 0xFFFF453A.toInt(); else -> 0xFF8E8E93.toInt()
     }
 
@@ -294,9 +316,10 @@ object OdakYonet {
         } catch (_: SecurityException) {}
         kutucukYenile(c)
         alarmKur(c, a, simdi)
+        OdakZen.esitle(c, a)
     }
 
-    fun izinYazi(o: Odak): String = when (o.izin) {
+    fun izinYazi(o: Odak): String = if (o.kisiMod == "sustur") (if (o.kisiler.isEmpty()) "Herkes arayabilir" else "${o.kisiler.size} kişi dışında herkes arayabilir") else when (o.izin) {
         "herkes" -> "Herkes arayabilir"
         "rehber" -> "Rehberindekiler arayabilir"
         "favori" -> if (o.kisiler.isEmpty()) "Favorilerin arayabilir" else "Favorilerin ve ${o.kisiler.size} kişi arayabilir"
@@ -364,6 +387,7 @@ class OdakAlici : BroadcastReceiver() {
         OdakDepo.baslat(c)
         when (i.action) {
             "net.servisplus.arama.ODAK_KAPAT" -> OdakYonet.kapat(c)
+            NotificationManager.ACTION_AUTOMATIC_ZEN_RULE_STATUS_CHANGED -> OdakZen.durumDegisti(c, i)
             else -> OdakYonet.guncelle(c)
         }
     }

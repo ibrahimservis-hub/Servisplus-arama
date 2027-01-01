@@ -5,6 +5,15 @@
         <item name="android:navigationBarColor">#FFFFFF</item>
         <item name="android:windowBackground">@color/zemin</item>
     </style>
+    <!-- 1.22: kontrol panelinden açılan odak listesi (arkası görünür) -->
+    <style name="TemaPanel" parent="android:Theme.Translucent.NoTitleBar">
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:backgroundDimEnabled">false</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowAnimationStyle">@android:style/Animation.Dialog</item>
+    </style>
     <color name="zemin">#ECEAE4</color>
     <color name="lacivert">#0A1F44</color>
 </resources>

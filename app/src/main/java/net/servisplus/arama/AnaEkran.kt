@@ -89,6 +89,10 @@ class AnaEkran : ComponentActivity() {
         i?.getStringExtra("sekme")?.let { sekme.value = it; sifirla() }
         // 1.21 Odak: bildirim, kontrol paneli düğmesine basılı tutma, bitiş özeti
         if (i?.action == "android.service.quicksettings.action.QS_TILE_PREFERENCES" || i?.getBooleanExtra("odak_sec", false) == true) { sifirla(); sekme.value = "telefon"; OdakSayfa.ac(); return }
+        // 1.22: odak listesindeki Ayarlar, telefonun Ayarlar'ındaki "Uygulama ayarları" ve Rahatsız etmeyin kuralına dokunma
+        if (i?.getBooleanExtra("odak_ayar", false) == true) { sifirla(); git("a_odak"); return }
+        if (i?.action == "android.intent.action.APPLICATION_PREFERENCES") { sifirla(); git("ayarlar"); return }
+        i?.getStringExtra(android.app.NotificationManager.EXTRA_AUTOMATIC_RULE_ID)?.let { k -> OdakDepo.baslat(this); sifirla(); git("a_odak"); OdakDepo.zenOdakBul(k)?.let { git("odak:$it") }; return }
         if (i?.getBooleanExtra("odak_ozet", false) == true) { sifirla(); git("odak_ozet"); return }
         if (i?.action == Intent.ACTION_PROCESS_TEXT || i?.action == Intent.ACTION_SEND) {
             val metin = (i.getCharSequenceExtra(Intent.EXTRA_PROCESS_TEXT) ?: i.getCharSequenceExtra(Intent.EXTRA_TEXT))?.toString()

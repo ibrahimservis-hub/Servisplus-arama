@@ -27,6 +27,9 @@ object TestKancasi {
             OdakDepo.baslat(a)
             if (v == "kapat") OdakYonet.kapat(a) else { val p = v.split(":"); OdakYonet.ac(a, p[0], p.getOrNull(1)?.toLongOrNull()?.let { System.currentTimeMillis() + it * 60_000 } ?: 0L) }
         }
+        // 1.22: "ac"/"kapat" Rahatsız etmeyin eşlemesi; test_odak_mod "is,sustur"
+        i.getStringExtra("test_odak_esle")?.let { v -> OdakDepo.baslat(a); OdakDepo.zenEsle = v == "ac"; OdakYonet.guncelle(a) }
+        i.getStringExtra("test_odak_mod")?.let { v -> val p = v.split(","); OdakDepo.baslat(a); OdakDepo.odak(p[0])?.let { o -> OdakDepo.kaydet(o.copy(kisiMod = p.getOrElse(1) { "izin" })); OdakYonet.guncelle(a) } }
         if (i.hasExtra("test_odak_sayfa")) OdakSayfa.ac(i.getStringExtra("test_odak_sayfa")?.ifEmpty { null })
         i.getStringExtra("test_sayfa")?.let { s ->
             a.sayfa.value = if (s == "a_hat:ilk") "a_hat:" + (Veri.hatlar(a).firstOrNull()?.anahtar ?: "tek") else s

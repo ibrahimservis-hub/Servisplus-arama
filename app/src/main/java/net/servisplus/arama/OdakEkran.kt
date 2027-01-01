@@ -57,19 +57,22 @@ object OdakSayfa {
 }
 
 fun odakRenkleri(r: String): List<Color> = when (r) {
-    "ind" -> listOf(Color(0xFF8E8CFF), Color(0xFF4A47D1))
-    "teal" -> listOf(Color(0xFF64D2FF), Color(0xFF1479B8))
-    "mor" -> listOf(Color(0xFFD98BFF), Color(0xFF8A35CC))
-    "tur" -> listOf(Color(0xFFFFC15A), Color(0xFFE06C00))
-    "yes" -> listOf(Color(0xFF5EE07A), Color(0xFF1C9A3A))
-    "pembe" -> listOf(Color(0xFFFF8FB1), Color(0xFFD6336C))
-    "kirmizi" -> listOf(Color(0xFFFF7A6E), Color(0xFFD0302A))
-    else -> listOf(Color(0xFFB0B0B6), Color(0xFF6C6C72))
+    // 1.22: iPhone'daki düz renkler (hafif ışıkla)
+    "ind" -> listOf(Color(0xFF6C6AF0), Color(0xFF5E5CE6))
+    "teal" -> listOf(Color(0xFF3CBAD0), Color(0xFF30B0C7))
+    "nane" -> listOf(Color(0xFF14D0C7), Color(0xFF00C7BE))
+    "mavi" -> listOf(Color(0xFF2090FF), Color(0xFF0A84FF))
+    "mor" -> listOf(Color(0xFFC86AF4), Color(0xFFBF5AF2))
+    "tur" -> listOf(Color(0xFFFFA928), Color(0xFFFF9F0A))
+    "yes" -> listOf(Color(0xFF45D86A), Color(0xFF30D158))
+    "pembe" -> listOf(Color(0xFFFF4D6F), Color(0xFFFF375F))
+    "kirmizi" -> listOf(Color(0xFFFF5A50), Color(0xFFFF453A))
+    else -> listOf(Color(0xFF9A9AA0), Color(0xFF8E8E93))
 }
 fun odakFirca(r: String) = Brush.linearGradient(odakRenkleri(r))
 fun odakAna(r: String) = Color(OdakYonet.renk(r))
 fun odakAcik(r: String): Color = if (Mod.koyu) when (r) {
-    "ind" -> Color(0xFFB3B1FF); "teal" -> Color(0xFF9FDDF7); "mor" -> Color(0xFFE3B3FF); "tur" -> Color(0xFFFFD08A)
+    "ind" -> Color(0xFFB3B1FF); "teal" -> Color(0xFF9FDDF7); "nane" -> Color(0xFF7FE8E2); "mavi" -> Color(0xFF8CC4FF); "mor" -> Color(0xFFE3B3FF); "tur" -> Color(0xFFFFD08A)
     "yes" -> Color(0xFF9AF0AE); "pembe" -> Color(0xFFFFB3C8); "kirmizi" -> Color(0xFFFFB0A8); else -> Color(0xFFC7C7CC)
 } else odakRenkleri(r)[1]
 
@@ -77,8 +80,7 @@ private val parlak = Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.26
 
 @Composable
 fun OdakRozet(renk: String, simge: String, boy: Dp, kose: Float = 0.28f) {
-    Box(Modifier.size(boy).clip(RoundedCornerShape(boy * kose)).background(odakFirca(renk)), contentAlignment = Alignment.Center) {
-        Box(Modifier.matchParentSize().background(parlak))
+    Box(Modifier.size(boy).clip(RoundedCornerShape(boy * kose)).background(odakAna(renk)), contentAlignment = Alignment.Center) {
         CizgiIkon(simge, boy * 0.56f, Color.White, 2.2f)
     }
 }
@@ -647,18 +649,11 @@ private fun sureler(simdi: Long): List<Sure> {
 
 @Composable
 fun OdakAcmaSayfasi(a: AnaEkran) {
-    val c = LocalContext.current
+    // 1.22: Son Aramalar'daki odak düğmesi de kontrol panelindeki gibi iPhone tarzı odak listesini açar
     val acik by OdakSayfa.acik
-    BackHandler(enabled = acik) { OdakSayfa.acik.value = false }
-    AnimatedVisibility(acik, enter = fadeIn(tween(220)), exit = fadeOut(tween(200))) {
-        Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.55f)).clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { OdakSayfa.acik.value = false })
+    AnimatedVisibility(acik, enter = fadeIn(tween(220)), exit = fadeOut(tween(180))) {
+        OdakPanel(kapat = { OdakSayfa.acik.value = false }, ayarlar = { OdakSayfa.acik.value = false; a.git("a_odak") })
     }
-    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
-        AnimatedVisibility(acik, enter = slideInVertically(tween(320)) { it }, exit = slideOutVertically(tween(240)) { it }) {
-            OdakSayfaIcerik(a) { OdakSayfa.acik.value = false }
-        }
-    }
-    LaunchedEffect(acik) { if (acik) OdakDepo.baslat(c) }
 }
 
 @Composable
@@ -875,7 +870,7 @@ fun YeniOdak(a: AnaEkran, hedef: String) {
             }
             Yazi("RENK", 12.5.sp, Ik.alt, FontWeight.Medium, modifier = Modifier.fillMaxWidth().padding(start = 32.dp, top = 22.dp, bottom = 8.dp))
             Row(Modifier.padding(horizontal = 16.dp).fillMaxWidth().kart(16.dp).padding(14.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-                listOf("ind", "teal", "mor", "tur", "yes", "pembe", "kirmizi", "gri").forEach { r ->
+                listOf("ind", "mor", "teal", "nane", "mavi", "tur", "yes", "pembe").forEach { r ->
                     Box(Modifier.size(32.dp).clip(CircleShape).background(odakFirca(r)).then(if (r == renk) Modifier.border(BorderStroke(3.dp, Ik.yazi), CircleShape) else Modifier).clickable { renk = r })
                 }
             }

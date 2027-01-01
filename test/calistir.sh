@@ -233,70 +233,98 @@ dokun "Sil (" 2; cek kayit-sil-onay; dokun "Sil" 2; cek kayitlar-silindi
 kayit "Silmeden sonra kayıt dosyası: $(adb shell run-as $PK ls files/gorusmeler 2>/dev/null | wc -l)"
 
 
-# ================= 1.21: ODAK =================
+# ================= 1.22: ODAK (iPhone düzeni) =================
 odakacik() { adb shell dumpsys notification --noredact | grep -c "android.title=String (.*odağı açık"; }
 odaklog() { adb logcat -d | grep -i "OdakServisi\|CallScreening" | tail -3 | tr -d '\r' | tr '\n' ' '; }
 telecomDurum() { adb shell dumpsys telecom | grep -m3 -o "state=[A-Z_]*" | tr '\n' ' '; }
+zenmod() { adb shell dumpsys notification | grep -m1 -o "mZenMode=[A-Z_]*" | tr -d '\r'; }
+zenkural() { adb shell dumpsys notification | grep -o "condition://net.servisplus.arama/odak/[a-z0-9]*" | sort -u | tr -d '\r' | tr '\n' ' '; }
+onde() { adb shell dumpsys activity activities | grep -m1 topResumedActivity | grep -o "net.servisplus[^ ]*" | tr -d '\r'; }
 ac --es test_sekme telefon; cek odak-dugmesi-kapali
-ac --es test_sayfa a_odak; cek odak-listesi-kapali
-adb shell input swipe 540 1700 540 500 400; sleep 1; cek odak-listesi-asagi
-ac --es test_sayfa odak:is; cek odak-is-detay
-adb shell input swipe 540 1700 540 500 400; sleep 1; cek odak-is-detay-2
-adb shell input swipe 540 1700 540 500 400; sleep 1; cek odak-is-detay-3
-adb shell input swipe 540 1700 540 500 400; sleep 1; cek odak-is-detay-4
-ac --es test_sayfa odak_kisi:is; cek odak-kisi-secimi
-dokun "Ali Demir" 1; cek odak-kisi-secildi; dokun "Bitti" 2; cek odak-kisi-sonrasi
+ac --es test_sayfa a_odak; cek odak-ayarlar-listesi
+adb shell input swipe 540 1700 540 600 400; sleep 1; cek odak-ayarlar-listesi-asagi
+ac --es test_sayfa odak:is; cek odak-is-sayfasi
+adb shell input swipe 540 1700 540 600 400; sleep 1; cek odak-is-sayfasi-2
+adb shell input swipe 540 1700 540 600 400; sleep 1; cek odak-is-sayfasi-3
+ac --es test_sayfa odak_kisiler:is; cek odak-kisiler
+dokun "Ekle" 2; cek odak-kisi-secimi; dokun "Ali Demir" 1; dokun "Bitti" 2; cek odak-kisiler-ali-eklendi
+dokun "Aramalara İzin Ver" 2; cek odak-aramalara-izin-ver; dokun "Favoriler" 1; cek odak-izin-favoriler
+dokun "İzin Verilen Kişiler" 1; adb shell input keyevent BACK; sleep 2
+ac --es test_odak_mod "is,sustur" --es test_sayfa odak_kisiler:is; cek odak-kisiler-sessize-al
+ac --es test_odak_mod "is,izin" --es test_sayfa odak_zaman:is:0; cek odak-zamanlama
+dokun "Cumartesi" 1; cek odak-zamanlama-cumartesi; dokun "Cumartesi" 1
+ac --es test_sayfa odak_sec:is:kime; cek odak-otomatik-yanit-kime
+ac --es test_sayfa odak_mesaj:is; cek odak-otomatik-yanit-mesaj
 ac --es test_sayfa odak_yeni; cek odak-yeni; dokun "Okul" 1; cek odak-yeni-okul; dokun "Oluştur" 2; cek odak-yeni-olusturuldu
-# Açma sayfası (Son Aramalar'daki düğme)
-ac --es test_sekme telefon; dokun "Odak" 2; cek odak-acma-sayfasi
-dokun "Kapatana kadar" 1; cek odak-acma-sure
-ac --es test_sekme telefon --es test_odak_sayfa is; cek odak-acma-is
-dokun "Odağı aç" 3; cek odak-acildi-panel-sorusu
-adb shell input keyevent BACK; sleep 2
-kayit "Odak açık bildirimi (1+ olmalı): $(adb shell dumpsys notification --noredact | grep -c 'odak_durum')"
+ac --es test_sayfa a_odak; cek odak-ayarlar-listesi-okul
+# Son Aramalar'daki düğme: kontrol paneli tarzı odak listesi
+ac --es test_sekme telefon; dokun "Odak" 2; cek odak-liste
+dokun "İş seçenekleri" 1; cek odak-liste-secenekler
+dokun "1 saat için" 2; cek odak-liste-is-1-saat
+kayit "Listeden açınca açık odak bildirimi (1 olmalı): $(odakacik)"
 kayit "Odak bildirim yazısı: $(adb shell dumpsys notification --noredact | grep -A40 'odak_durum' | grep -o 'android.title=[^)]*' | head -1 | tr -d '\r')"
+adb shell input keyevent BACK; sleep 1
 ac --es test_sekme telefon; cek odak-acik-son-aramalar
 ac --es test_sayfa a_odak; cek odak-listesi-acik
 # İzinsiz numara arıyor: çalmadan reddedilmeli (İş odağı, izinli: Ali Demir)
 ac --es test_odak is --es test_odak_ayar "is,reddet,-"; sleep 1
-kayit "Aramalar için açık odak: $(adb shell dumpsys notification --noredact | grep -o 'android.title=String ([^)]*odağı açık[^)]*' | head -1 | tr -d '\r')"
 adb shell input keyevent HOME; sleep 1
 adb emu gsm call 05447776655; sleep 3; kayit "İzinsiz aramada telefon durumu (boş ya da DISCONNECTED olmalı): $(telecomDurum)"; cek odak-izinsiz-aradi; sleep 3
 adb emu gsm cancel 05447776655; sleep 3
 kayit "İzinsiz arama geçmişte: $(adb shell content query --uri content://call_log/calls --projection number:type --where "number='05447776655'" | tr -d '\r' | tr '\n' ' ')"
-# Aynı numara 3 dk içinde tekrar: çalmalı
 adb emu gsm call 05447776655; sleep 5; kayit "Tekrar eden aramada durum (RINGING olmalı): $(telecomDurum)"; cek odak-tekrar-eden-caldi
 adb emu gsm cancel 05447776655; sleep 3
-# İzinli kişi (Ali Demir): çalmalı
 adb emu gsm call 05052116308; sleep 5; kayit "İzinli kişide durum (RINGING olmalı): $(telecomDurum)"; cek odak-izinli-caldi
 adb emu gsm cancel 05052116308; sleep 3
-# Otomatik mesajla reddetme
 ac --es test_odak_ayar "is,reddet,mesaj"; adb shell input keyevent HOME; sleep 1
 adb emu gsm call 05448889900; sleep 6; kayit "Mesajlı reddetmede durum: $(telecomDurum)"
 adb emu gsm cancel 05448889900; sleep 3
 kayit "Odak mesajı gitti mi: $(adb shell content query --uri content://sms/sent --projection address:body 2>&1 | tr -d '\r' | tail -3 | tr '\n' ' ')"
-# Sessize al
 ac --es test_odak_ayar "is,sessiz,-"; adb shell input keyevent HOME; sleep 1
-adb emu gsm call 05446665544; sleep 5; kayit "Sessize alınan aramada durum (RINGING, ekran açılmamalı): $(telecomDurum) · öndeki: $(adb shell dumpsys activity activities | grep -m1 topResumedActivity | tr -d '\r')"; cek odak-sessize-alindi
+adb emu gsm call 05446665544; sleep 5; kayit "Sessize alınan aramada durum (RINGING, ekran açılmamalı): $(telecomDurum) · öndeki: $(onde)"; cek odak-sessize-alindi
 adb emu gsm cancel 05446665544; sleep 3
-ac --es test_odak_ayar "is,reddet,-"
+# Sessize Al modu: listedeki kişi (Ali Demir) susturulur, yabancı numara çalar
+ac --es test_odak_mod "is,sustur" --es test_odak_ayar "is,reddet,-"; adb shell input keyevent HOME; sleep 1
+adb emu gsm call 05052116308; sleep 4; kayit "Sessize Al modunda listedeki kişi (boş ya da DISCONNECTED olmalı): $(telecomDurum)"; adb emu gsm cancel 05052116308; sleep 3
+adb emu gsm call 05441112233; sleep 5; kayit "Sessize Al modunda yabancı numara (RINGING olmalı): $(telecomDurum)"; adb emu gsm cancel 05441112233; sleep 3
+ac --es test_odak_mod "is,izin"
 ac --es test_sekme telefon; cek odak-reddedilenler-listede
 kayit "Süzgeç günlüğü: $(odaklog)"
-# Kontrol paneli düğmesi
+# Telefonun Rahatsız etmeyin ayarıyla eşleme (izni emülatörde kabukla veriyoruz; telefonda kullanıcı verir)
+adb shell cmd notification allow_dnd $PK; sleep 1
+ac --es test_odak_esle ac --es test_sayfa a_odak; sleep 2; cek odak-esle-acik
+kayit "Eşlemede telefona eklenen odak kuralları: $(zenkural)"
+kayit "İş açıkken telefonun Rahatsız etmeyin durumu (IMPORTANT_INTERRUPTIONS olmalı): $(zenmod)"
+adb shell input keyevent HOME; sleep 1
+adb emu gsm call 05052116308; sleep 4; kayit "Rahatsız etmeyin açıkken izinli kişi (RINGING olmalı, İzin modu): $(telecomDurum)"; adb emu gsm cancel 05052116308; sleep 3
+adb shell am start -a android.settings.ZEN_MODE_SETTINGS >/dev/null; sleep 3; cek telefon-rahatsiz-etmeyin
+adb shell input swipe 540 1700 540 600 400; sleep 1; cek telefon-rahatsiz-etmeyin-2
+adb shell input swipe 540 1700 540 600 400; sleep 1; cek telefon-rahatsiz-etmeyin-3
+adb shell am start -a android.settings.APPLICATION_DETAILS_SETTINGS -d package:$PK >/dev/null; sleep 3; cek telefon-uygulama-bilgisi
+kayit "Uygulama ayarları girişi (1 olmalı): $(adb shell cmd package query-activities -a android.intent.action.APPLICATION_PREFERENCES 2>/dev/null | grep -c 'net.servisplus.arama/.AnaEkran')"
+adb shell am start -a android.intent.action.APPLICATION_PREFERENCES -p $PK >/dev/null; sleep 3; cek uygulama-ayarlari-acildi
+ac --es test_odak kapat; sleep 2; kayit "Odak kapanınca Rahatsız etmeyin (OFF olmalı): $(zenmod)"
+# Kontrol paneli düğmesi: dokununca odak listesi açılır
 adb shell cmd statusbar add-tile $PK/net.servisplus.arama.OdakKutucuk 2>&1 | head -1
-sleep 2; adb shell cmd statusbar expand-settings; sleep 3; cek odak-kontrol-paneli-acik
-adb shell cmd statusbar click-tile $PK/net.servisplus.arama.OdakKutucuk 2>&1 | head -1; sleep 3; cek odak-panelden-kapatildi
-kayit "Panelden kapatınca açık odak bildirimi (0 olmalı): $(odakacik)"
+sleep 2; adb shell cmd statusbar expand-settings; sleep 3; cek odak-kontrol-paneli
+adb shell cmd statusbar click-tile $PK/net.servisplus.arama.OdakKutucuk 2>&1 | head -1; sleep 3; cek odak-panelden-liste
+kayit "Düğmeye dokununca öndeki ekran (OdakPanelEkran olmalı): $(onde)"
+dokun "İş aç" 2; cek odak-panelden-is-acildi
+kayit "Panelden açınca açık odak bildirimi (1 olmalı): $(odakacik) · Rahatsız etmeyin: $(zenmod)"
+dokun "İş kapat" 2; cek odak-panelden-is-kapandi
+kayit "Panelden kapatınca açık odak bildirimi (0 olmalı): $(odakacik) · Rahatsız etmeyin: $(zenmod)"
 kayit "Odak bitti özeti bildirimi: $(adb shell dumpsys notification --noredact | grep -o 'android.title=String (.*odağı bitti' | head -1)"
-adb shell cmd statusbar click-tile $PK/net.servisplus.arama.OdakKutucuk 2>&1 | head -1; sleep 3; cek odak-panelden-acildi
-kayit "Panelden açınca açık odak bildirimi (1 olmalı): $(odakacik)"
-adb shell cmd statusbar collapse; sleep 1
-# Bildirim panelinde (kilit ekranında da aynısı görünür) odak bildirimi
-adb shell input keyevent HOME; sleep 1; adb shell cmd statusbar expand-notifications; sleep 2; cek odak-bildirimi
+adb shell input keyevent BACK; sleep 1
+# Düğmeye basılı tutma (sistem bu isteği gönderir)
+adb shell am start -a android.service.quicksettings.action.QS_TILE_PREFERENCES -p $PK >/dev/null; sleep 3; cek odak-basili-tutma-liste
+kayit "Basılı tutunca öndeki ekran (OdakPanelEkran olmalı): $(onde)"
+dokun "Ayarlar" 3; cek odak-listeden-ayarlar
+# Bildirim panelinde odak bildirimi
+ac --es test_odak is; adb shell input keyevent HOME; sleep 1; adb shell cmd statusbar expand-notifications; sleep 2; cek odak-bildirimi
 adb shell cmd statusbar collapse; sleep 1
 ac --es test_odak kapat; sleep 2
 adb shell am start -n $PK/net.servisplus.arama.AnaEkran --ez odak_ozet true >/dev/null; sleep 3; cek odak-bitti-ozeti
-# Zamanlama: İş her gün tüm gün açık olsun
+ac --es test_odak_esle kapat; sleep 2; kayit "Eşleme kapatınca kalan kurallar (boş olmalı): $(zenkural)"
 ac --es test_sayfa a_odak; cek odak-listesi-son
 # Kaydırma yarıda bırakılınca düğme açık kalır
 ac --es test_sekme telefon; sleep 1
