@@ -41,7 +41,12 @@ import kotlin.math.sin
 object Gorunum { val yeni: Boolean = BuildConfig.YENI }
 
 /** 1.16: telefon açık moddaysa açık, koyu moddaysa koyu görünüm (UygulamaTemasi her çizimde günceller). */
-object Mod { var koyu by androidx.compose.runtime.mutableStateOf(true) }
+object Mod {
+    private val durum = androidx.compose.runtime.mutableStateOf(true)
+    var koyu: Boolean
+        get() = durum.value
+        set(v) { durum.value = v }
+}
 
 object R2 {
     private val k get() = Mod.koyu
