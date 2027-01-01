@@ -107,7 +107,7 @@ fun AyarlarSade(a: AnaEkran) {
             Spacer(Modifier.height(14.dp))
             Kart9 {
                 KartBaslik11(Renk9.mavi, "mesaj", "Aramalar")
-                OkSatir11("Mesajla yanıtlar", "Gelen aramayı mesajla reddederken", false) { a.git("a_mesajlar") }
+                OkSatir11("Mesajla yanıtlar", "${Depo.hazirMesajlar.size} yanıt", false) { a.git("a_mesajlar") }
                 OkSatir11("Engellenen numaralar", "${remember(Depo.surum.value) { Rehber.engelliler(a).size }} numara", true) { a.git("a_engellenenler") }
             }
             Spacer(Modifier.height(18.dp))

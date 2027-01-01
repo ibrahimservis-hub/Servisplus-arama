@@ -233,6 +233,7 @@ fun GorusmeEkraniH(call: Call) {
     val calan by Calici.calan.collectAsState()
     val menu by Telesekreter.durum.collectAsState()
     val kayit by Kayit.kaydediyor.collectAsState()
+    Cagri.sesDurumu.collectAsState().value // Hoparlör ve Sessiz düğmeleri anında değişsin
     var sure by remember { mutableStateOf(0L) }
     var tusTakimi by remember { mutableStateOf(false) }
     var sesSayfasi by remember { mutableStateOf(false) }

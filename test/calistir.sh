@@ -159,13 +159,15 @@ dokun "Sessiz" 1; cek gelen-sessize-alindi
 dokun "Mesaj" 2; cek gelen-mesaj-sayfasi
 dokun "Özel mesaj yaz..." 2; adb shell input text "Toplantidayim%sbirazdan%sararim"; sleep 1; cek gelen-ozel-mesaj
 dokun "Gönder" 3; cek mesajla-reddedildi
-kayit "Mesajla reddetme günlüğü: $(adb logcat -d | grep -i 'RespondViaSms\|rejectCall\|sendTextMessage' | tail -4 | tr -d '\r' | cut -c1-220 | tr '\n' ' | ')"
+kayit "Mesajla reddetme (telefonun arama kaydı): $(adb shell dumpsys telecom | grep -i -m4 'sms\|respond\|reject' | tr -d '\r' | cut -c1-200 | tr '\n' ' ')"
+adb root >/dev/null 2>&1; sleep 4
+kayit "Gönderilen kısa mesajlar: $(adb shell content query --uri content://sms/sent --projection address:body 2>&1 | tr -d '\r' | head -3 | tr '\n' ' ')"
 adb emu gsm cancel 05324182790; sleep 3
 
 # --- GÖRÜŞME: her düğme ---
 adb emu gsm call 05324182790; sleep 5
 dokunYa "Cevapla" 810 2088 4; cek gorusme
-dokun "Hoparlör" 1; cek gorusme-hoparlor; dokun "Hoparlör" 1
+cek gorusme-once; dokun "Hoparlör" 2; cek gorusme-hoparlor-degisti; dokun "Hoparlör" 2; cek gorusme-hoparlor-geri
 dokun "Sessiz" 1; cek gorusme-sessiz; dokun "Sessiz" 1
 dokun "Beklet" 3; cek gorusme-beklet; dokun "Beklet" 3; cek gorusme-devam
 dokun "Tuş takımı" 1; cek gorusme-tus-takimi; dokun "Tuş takımı" 1
