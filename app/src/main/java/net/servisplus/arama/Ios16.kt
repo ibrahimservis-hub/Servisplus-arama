@@ -295,7 +295,7 @@ fun IosSonAramalar(a: AnaEkran) {
             LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = if (duzenle) 20.dp else 120.dp)) {
                 items(liste, key = { it.anahtar() }) { g ->
                     val an = g.anahtar()
-                    val iz = remember(odakIzleri, g.k) { val sd = Numara.sade(g.k.numara); odakIzleri.firstOrNull { Numara.sade(it.numara) == sd && kotlin.math.abs(it.zaman - g.k.zaman) < 120_000 } }
+                    val iz = remember(odakIzleri, g.k) { val sd = Numara.sade(g.k.numara); odakIzleri.filter { Numara.sade(it.numara) == sd && kotlin.math.abs(it.zaman - g.k.zaman) < 120_000 }.minByOrNull { kotlin.math.abs(it.zaman - g.k.zaman) } }
                     Box(Modifier.animateItemPlacement(androidx.compose.animation.core.spring(stiffness = androidx.compose.animation.core.Spring.StiffnessMediumLow))) {
                         SonAramaSatiri(a, g, kayitlar, duzenle, an in secili, { if (an in secili) secili.remove(an) else secili.add(an) }, iz) { sil(listOf(g)) }
                     }

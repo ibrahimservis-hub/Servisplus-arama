@@ -306,8 +306,9 @@ object OdakYonet {
 
     private fun oturumBitti(c: Context, id: String, bas: Long, bit: Long) {
         val o = OdakDepo.odak(id) ?: return
-        OdakDepo.sonOzetYaz(id, bas, bit)
         val red = OdakDepo.izler().filter { it.tur == "red" && it.odak == id && it.zaman in bas..bit }
+        // Kısa ve boş bir açılış, kaçan aramaları olan önceki özetin üstüne yazılmasın
+        if (red.isNotEmpty() || bit - bas > 5 * 60_000 || OdakDepo.sonOzet() == null) OdakDepo.sonOzetYaz(id, bas, bit)
         if (red.isEmpty() || !OdakDepo.ozetGoster) return
         try {
             val kisiler = red.map { it.ad ?: Numara.guzel(it.numara) }.distinct()
