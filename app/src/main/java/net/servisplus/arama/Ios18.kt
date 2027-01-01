@@ -569,7 +569,11 @@ fun KaydirSatir(engelYazi: String?, engelle: (() -> Unit)?, sil: (() -> Unit)?, 
                         x = when { yeni > 0 && engelle == null -> 0f; yeni < 0 && sil == null -> 0f; else -> yeni.coerceIn(-gen, gen) }
                     }
                 }
-        ) { icerik() }
+        ) {
+            icerik()
+            // Açıkken satıra dokununca arama yapmasın, yalnız kapansın (iPhone gibi)
+            if (x != 0f) Box(Modifier.matchParentSize().clickable(interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, indication = null) { x = 0f })
+        }
     }
 }
 
