@@ -39,12 +39,15 @@ class AramaServisi : InCallService() {
         val d = Cagri.durum(call)
         if (d == Call.STATE_RINGING && odakSuz(call)) { Kapsul.guncelle(this); return }
         if (d == Call.STATE_RINGING) {
-            if (AramaEkrani.acik) Bildirim.gelenEkranda(this, call) else Bildirim.gelen(this, call)
+            // 1.23: gelen aramada üstte tek görünüm. Ekran açık ve kilitsizken kapsül gösterilir, sistemin
+            // açılır bildirimi çıkmaz (sessiz kanal). Kilitliyken ya da kapsül kapalıyken tam ekran / bildirim.
+            val kapsulle = !AramaEkrani.acik && Kapsul.gelendeGosterilir(this)
+            if (AramaEkrani.acik || kapsulle) Bildirim.gelenEkranda(this, call) else { Bildirim.gelen(this, call); ekraniAc() }
         } else {
             Bildirim.suruyor(this, call)
             GorusmeServisi.baslat(this)
+            ekraniAc()
         }
-        ekraniAc()
         Kapsul.guncelle(this)
     }
 

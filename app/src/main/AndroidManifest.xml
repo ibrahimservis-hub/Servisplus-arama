@@ -118,6 +118,7 @@
         <activity
             android:name=".AramaEkrani"
             android:exported="false"
+            android:windowSoftInputMode="adjustResize"
             android:launchMode="singleTask"
             android:showWhenLocked="true"
             android:turnScreenOn="true"

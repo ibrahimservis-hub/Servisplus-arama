@@ -155,10 +155,13 @@ private fun Cizgi(sol: Int = 76) = Box(Modifier.fillMaxWidth().padding(start = s
 @Composable
 fun IosKok(a: AnaEkran) {
     val sekme by a.sekme
+    // 1.23: sekmeler arasında gidip gelince de listeler kaldığı yerden devam etsin
+    val sekmeTutucu = androidx.compose.runtime.saveable.rememberSaveableStateHolder()
     Column(Modifier.fillMaxSize().background(Ik.zemin)) {
         Box(Modifier.weight(1f).fillMaxWidth()) {
             // 1.21: sekmeler arası yumuşak geçiş
             androidx.compose.animation.Crossfade(targetState = if (sekme == "rehber") "kisiler" else sekme, animationSpec = androidx.compose.animation.core.tween(200), label = "sekme") { sk ->
+                sekmeTutucu.SaveableStateProvider(sk) {
                 Box(Modifier.fillMaxSize().background(Ik.zemin)) {
                     when (sk) {
                         "favoriler" -> IosFavoriler(a)
@@ -167,6 +170,7 @@ fun IosKok(a: AnaEkran) {
                         "kayitlar" -> IosKayitlar(a)
                         else -> IosSonAramalar(a)
                     }
+                }
                 }
             }
             // Çubuğun arkasında liste kaynaşarak kaybolsun (İbrahim: çubuk havada duruyordu, altından satırlar görünüyordu)
@@ -444,7 +448,8 @@ fun IosTuslar(a: AnaEkran) {
         bak(); yasamT.lifecycle.addObserver(g); onDispose { yasamT.lifecycle.removeObserver(g) }
     }
     val eslesen = remember(numara, kisiler) { val s = Numara.sade(numara); if (s.length < 3) null else kisiler.firstOrNull { Numara.sade(it.numara).endsWith(s) || Numara.sade(it.numara) == s } }
-    Column(Modifier.fillMaxSize().statusBarsPadding().padding(bottom = 86.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+    // 1.23: arama düğmesi alt çubuğa yapışmasın (telefonun alt çubuk boşluğu da hesaba katılır); tuşlar ekranda dengeli dursun
+    Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().padding(bottom = 90.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Spacer(Modifier.weight(1f))
         Box(Modifier.fillMaxWidth().height(48.dp).padding(horizontal = 24.dp), contentAlignment = Alignment.Center) {
             Yazi(if (numara.isEmpty()) "" else Numara.guzel(numara).let { if (it == "Gizli numara") numara else it }, if (numara.length > 13) 26.sp else 32.sp, Ik.yazi, FontWeight.Normal)
@@ -502,7 +507,7 @@ fun IosTuslar(a: AnaEkran) {
             ) { if (numara.isNotEmpty()) CizgiIkon("sil", 30.dp, Ik.alt, 1.8f) }
             Spacer(Modifier.weight(1f))
         }
-        Spacer(Modifier.height(14.dp))
+        Spacer(Modifier.weight(0.35f))
     }
 }
 

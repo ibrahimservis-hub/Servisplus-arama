@@ -184,7 +184,10 @@ adb shell cmd statusbar collapse; sleep 1
 
 # --- GELEN ARAMA (ekran açık): Sessiz, mesajla reddet ---
 ac --es test_sekme telefon
-adb emu gsm call 05324182790; sleep 5; cek gelen-acik
+# 1.23: ekran açıkken üstte tek görünüm: kapsül var, sistemin açılır bildirimi yok
+adb emu gsm call 05324182790; sleep 5; cek gelen-acik-kapsul
+kayit "Ekran açıkken gelen arama: kapsül yeri=$(python3 test/ui.py yer 'Arama kapsülü') · açılır kanal (0 olmalı)=$(adb shell dumpsys notification --noredact | grep -c 'channel=gelen_arama ') · sessiz kanal (1+)=$(adb shell dumpsys notification --noredact | grep -c 'gelen_arama_ekranda') · öndeki=$(adb shell dumpsys activity activities | grep -m1 topResumedActivity | grep -o 'net.servisplus[^ ]*' | tr -d '\r')"
+dokun "Arama kapsülü" 3; cek gelen-kapsulden-ekran
 dokun "Sessiz" 1; cek gelen-sessize-alindi
 dokun "Mesaj" 2; cek gelen-mesaj-sayfasi
 dokun "Özel mesaj yaz..." 2; adb shell input text "Toplantidayim%sbirazdan%sararim"; sleep 1; cek gelen-ozel-mesaj
@@ -194,9 +197,20 @@ adb root >/dev/null 2>&1; sleep 4
 kayit "Gönderilen kısa mesajlar: $(adb shell content query --uri content://sms/sent --projection address:body 2>&1 | tr -d '\r' | head -3 | tr '\n' ' ')"
 adb emu gsm cancel 05324182790; sleep 3
 
+# --- 1.23: REDDET gerçekten hattı kapatsın (kapsül ve tam ekran) ---
+adb shell input keyevent HOME; sleep 1
+adb emu gsm call 05443334455; sleep 5; cek reddet-oncesi-kapsul
+dokun "Kapsülde reddet" 3
+kayit "Kapsülden reddet sonrası şebeke (boş olmalı): $(adb emu gsm list 2>&1 | grep -i 'inbound\|outbound' | tr -d '\r' | tr '\n' ' ') · telefon: $(adb shell dumpsys telecom | grep -m2 -o 'state=[A-Z_]*' | tr '\n' ' ')"
+cek reddet-sonrasi; adb emu gsm cancel 05443334455 >/dev/null 2>&1; sleep 2
+kayit "Reddedilen arama geçmişte (type=5 reddedildi ya da 3 cevapsız): $(adb shell content query --uri content://call_log/calls --projection number:type --where "number='05443334455'" | tr -d '\r' | tr '\n' ' ')"
+adb emu gsm call 05443334466; sleep 5; dokun "Arama kapsülü" 3; cek reddet-tam-ekran; dokun "Reddet" 3
+kayit "Tam ekrandan reddet sonrası şebeke (boş olmalı): $(adb emu gsm list 2>&1 | grep -i 'inbound\|outbound' | tr -d '\r' | tr '\n' ' ')"
+adb emu gsm cancel 05443334466 >/dev/null 2>&1; sleep 2
+
 # --- GÖRÜŞME: her düğme ---
 adb emu gsm call 05324182790; sleep 5
-dokunYa "Cevapla" 810 2088 4; cek gorusme
+dokun "Kapsülde cevapla" 4; cek gorusme
 cek gorusme-once; dokun "Hoparlör" 2; cek gorusme-hoparlor-degisti; dokun "Hoparlör" 2; cek gorusme-hoparlor-geri
 dokun "Sessiz" 1; cek gorusme-sessiz; dokun "Sessiz" 1
 dokun "Beklet" 3; cek gorusme-beklet; dokun "Beklet" 3; cek gorusme-devam
@@ -344,6 +358,15 @@ ac --es test_sayfa a_odak; cek odak-listesi-son
 # Kaydırma yarıda bırakılınca düğme açık kalır
 ac --es test_sekme telefon; sleep 1
 Y=$(python3 test/ui.py yer "0544 666 55 44" | awk '{print $2}'); [ -n "$Y" ] && { adb shell input swipe 900 $Y 620 $Y 350; sleep 1; cek kaydir-yarim-acik; adb shell input tap 300 $Y; sleep 1; cek kaydir-kapandi; }
+
+# --- 1.23: listelerde kaydırma yeri korunsun ---
+ac --es test_sekme kisiler; adb shell input swipe 540 1800 540 700 300; sleep 2; cek kisiler-asagi
+y1=$(python3 test/ui.py yer "Merkez Ofis" | awk '{print $2}')
+dokun "Merkez Ofis" 3; cek kisi-karti-asagidan; adb shell input keyevent BACK; sleep 3; cek kisiler-geri-donunce
+y2=$(python3 test/ui.py yer "Merkez Ofis" | awk '{print $2}')
+kayit "Kişilerde geri gelince yer (iki sayı aynı olmalı): $y1 $y2"
+ac --es test_sekme tuslar; cek tus-takimi-yerlesim
+kayit "Tuş takımında Ara düğmesi ile alt çubuk arası: ara=$(python3 test/ui.py yer 'Ara' | awk '{print $2}') kayıtlar sekmesi=$(python3 test/ui.py yer 'Kayıtlar' | awk '{print $2}')"
 
 # --- AÇIK MOD ---
 adb shell cmd uimode night no; sleep 2

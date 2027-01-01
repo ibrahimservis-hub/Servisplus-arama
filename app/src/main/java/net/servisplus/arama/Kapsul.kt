@@ -47,6 +47,13 @@ object Kapsul {
 
     fun izinVar(c: Context) = Settings.canDrawOverlays(c)
 
+    /** 1.23: gelen arama kapsülde gösterilecek mi (ekran açık, kilit yok, kapsül açık ve izinli) */
+    fun gelendeGosterilir(c: Context): Boolean = try {
+        val kilit = c.getSystemService(android.app.KeyguardManager::class.java)?.isKeyguardLocked == true
+        val acikEkran = c.getSystemService(android.os.PowerManager::class.java)?.isInteractive == true
+        Depo.kapsulAcik && izinVar(c) && acikEkran && !kilit
+    } catch (_: Exception) { false }
+
     fun izinAyari(c: Context) {
         try {
             c.startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + c.packageName)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
@@ -81,6 +88,8 @@ object Kapsul {
             yaz(c, call!!)
         } catch (e: Exception) {
             android.util.Log.w("Kapsul", "gösterilemedi", e); kaldir()
+            // 1.23: kapsül çizilemezse gelen arama yine görünsün
+            if (d == Call.STATE_RINGING && call != null) try { Bildirim.gelen(c, call) } catch (_: Exception) {}
         }
     }
 
@@ -140,9 +149,9 @@ object Kapsul {
             adYazi = metin(c, 16f, Color.WHITE, true); altYazi = metin(c, 12.5f, 0xFFA1A1A6.toInt(), false).apply { setPadding(0, dp(c, 4f), 0, 0) }
             kol.addView(adYazi); kol.addView(altYazi)
             root.addView(kol, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
-            root.addView(yuvarlakDugme(c, dp(c, 44f), 0xFFFF453A.toInt(), Color.WHITE, 135f) { Cagri.calan()?.let { Cagri.reddet(it) } })
+            root.addView(yuvarlakDugme(c, dp(c, 44f), 0xFFFF453A.toInt(), Color.WHITE, 135f) { Cagri.calan()?.let { Cagri.reddet(it) } }.apply { contentDescription = "Kapsülde reddet" })
             root.addView(View(c), LinearLayout.LayoutParams(dp(c, 10f), 1))
-            root.addView(yuvarlakDugme(c, dp(c, 44f), 0xFF34C759.toInt(), Color.WHITE, 0f) { Cagri.calan()?.let { Cagri.cevapla(it) }; ac(c) })
+            root.addView(yuvarlakDugme(c, dp(c, 44f), 0xFF34C759.toInt(), Color.WHITE, 0f) { Cagri.calan()?.let { Cagri.cevapla(it) }; ac(c) }.apply { contentDescription = "Kapsülde cevapla" })
         } else {
             root.addView(yuvarlakDugme(c, dp(c, 24f), 0xFF34C759.toInt(), Color.BLACK, 0f) { ac(c) })
             adYazi = metin(c, 13f, Color.WHITE, true).apply { setPadding(dp(c, 9f), 0, dp(c, 8f), 0) }
@@ -159,7 +168,7 @@ object Kapsul {
                 }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(c, 26f)))
             }
             if (m == "gelenKucuk") {
-                root.addView(yuvarlakDugme(c, dp(c, 28f), 0xFFFF453A.toInt(), Color.WHITE, 135f) { Cagri.calan()?.let { Cagri.reddet(it) } })
+                root.addView(yuvarlakDugme(c, dp(c, 28f), 0xFFFF453A.toInt(), Color.WHITE, 135f) { Cagri.calan()?.let { Cagri.reddet(it) } }.apply { contentDescription = "Kapsülde reddet" })
                 root.addView(View(c), LinearLayout.LayoutParams(dp(c, 6f), 1))
                 root.addView(yuvarlakDugme(c, dp(c, 28f), 0xFF34C759.toInt(), Color.WHITE, 0f) { Cagri.calan()?.let { Cagri.cevapla(it) }; ac(c) })
             }

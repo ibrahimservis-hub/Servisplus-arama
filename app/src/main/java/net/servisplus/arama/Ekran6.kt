@@ -56,6 +56,8 @@ fun YeniIcerik(a: AnaEkran) {
             "ayarlar" -> { a.sekme.value = "telefon"; a.git("ayarlar") }
         }
     }
+    // 1.23: sayfadan geri dönünce listeler kaldığı yerden devam etsin (kaydırma yeri korunur)
+    val tutucu = androidx.compose.runtime.saveable.rememberSaveableStateHolder()
     // 1.21: sayfalar sağdan kayarak açılır, geri kayarak kapanır
     androidx.compose.animation.AnimatedContent(
         targetState = sayfa,
@@ -73,6 +75,7 @@ fun YeniIcerik(a: AnaEkran) {
         },
         label = "sayfa"
     ) { s ->
+      tutucu.SaveableStateProvider(s ?: "kok") {
       Box(Modifier.fillMaxSize().background(Ik.zemin)) {
             when {
                 s == "menu" -> MenuEkrani(a)
@@ -113,6 +116,7 @@ fun YeniIcerik(a: AnaEkran) {
                 s != null && (s == "favori_sec" || s.startsWith("kisi_sec:")) -> IosKisiSecici(a, s)
                 else -> IosKok(a)
             }
+      }
       }
     }
 }
