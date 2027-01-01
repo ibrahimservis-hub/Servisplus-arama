@@ -140,6 +140,10 @@ adb shell am start -a android.intent.action.DIAL -c android.intent.category.BROW
 kayit "Tel bağlantısından sonra öndeki ekran: $(adb shell dumpsys activity activities | grep -m1 topResumedActivity | tr -d '\r')"
 adb shell input keyevent HOME; sleep 1
 adb shell am start -a android.intent.action.VIEW -d tel:05324182790 >/dev/null; sleep 3; cek view-tel
+adb shell input keyevent BACK; adb shell input keyevent HOME; sleep 1
+kayit "Seçili metin menüsü (PROCESS_TEXT) listesinde: $(adb shell cmd package query-activities -a android.intent.action.PROCESS_TEXT -t text/plain | grep -c net.servisplus.arama)"
+adb shell am start -a android.intent.action.PROCESS_TEXT -t text/plain --es android.intent.extra.PROCESS_TEXT "'Kombi servisi tel: 0312 555 44 33 hafta ici'" -n $PK/net.servisplus.arama.AnaEkran >/dev/null; sleep 3; cek secili-metinden-numara
+adb shell am start -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT "'Bizi arayin +90 532 111 22 33'" -n $PK/net.servisplus.arama.AnaEkran >/dev/null; sleep 3; cek paylasilan-metinden-numara
 kayit "Kısayollar: $(adb shell dumpsys shortcut | grep -o 'id=tuslar\|id=kisiler\|id=kayitlar' | sort -u | tr '\n' ' ')"
 
 # --- TUŞ KODU *#06# ---

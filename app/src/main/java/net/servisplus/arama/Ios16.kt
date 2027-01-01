@@ -309,7 +309,7 @@ private fun TelBaglantisiUyarisi(a: AnaEkran) {
     val eskiAd = remember(s) { telSahibiAdi(c, s) }
     Column(Modifier.padding(horizontal = 16.dp, vertical = 4.dp).fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Ik.mavi.copy(alpha = 0.13f)).padding(horizontal = 14.dp, vertical = 10.dp)) {
         Yazi(if (s == "secim") "İnternette bir numaraya dokununca telefon hangi uygulamayla açacağını sorar. Listeden Telefon'u seçip \"Her zaman\"a bas."
-            else "İnternetteki numaralar \"$eskiAd\" uygulamasında açılıyor. Telefon bunu kendi uygulamasına ayırmış, başka uygulama değiştiremiyor. Orada aramaya basınca görüşme ekranı ve kayıt yine bu uygulamada olur.", 13.5.sp, Ik.yazi, satir = 5)
+            else "İnternetteki \"Ara\" düğmeleri \"$eskiAd\" uygulamasını açıyor; telefon bunu kendi uygulamasına ayırmış, başka uygulama değiştiremiyor. Yedek yol: numarayı basılı tutup seçince çıkan menüde \"Telefon ile ara\"ya bas ya da kopyala, Tuş Takımı yapıştırmayı önerir.", 13.5.sp, Ik.yazi, satir = 7)
         Yazi("Kapat", 14.sp, Ik.mavi, FontWeight.SemiBold, modifier = Modifier.padding(top = 6.dp).clickable { tercih.edit().putBoolean("telKartKapali", true).apply(); kapali = true }.padding(top = 4.dp, bottom = 4.dp, end = 12.dp))
     }
 }
@@ -390,6 +390,14 @@ fun IosTuslar(a: AnaEkran) {
     var hat by remember { mutableStateOf(Depo.varsayilanHat.toIntOrNull() ?: 0) }
     val ton = remember { try { ToneGenerator(AudioManager.STREAM_DTMF, 60) } catch (_: Exception) { null } }
     DisposableEffect(Unit) { onDispose { ton?.release() } }
+    // 1.19: internetten kopyalanan numara tuş takımında önerilsin (Honor tel: bağlantılarını kendi uygulamasına veriyor)
+    var panodaki by remember { mutableStateOf<String?>(null) }
+    val yasamT = androidx.compose.ui.platform.LocalLifecycleOwner.current
+    DisposableEffect(yasamT) {
+        fun bak() { panodaki = try { a.getSystemService(android.content.ClipboardManager::class.java).primaryClip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(a)?.toString()?.let { a.numaraBul(it) } } catch (_: Exception) { null } }
+        val g = androidx.lifecycle.LifecycleEventObserver { _, e -> if (e == androidx.lifecycle.Lifecycle.Event.ON_RESUME) bak() }
+        bak(); yasamT.lifecycle.addObserver(g); onDispose { yasamT.lifecycle.removeObserver(g) }
+    }
     val eslesen = remember(numara, kisiler) { val s = Numara.sade(numara); if (s.length < 3) null else kisiler.firstOrNull { Numara.sade(it.numara).endsWith(s) || Numara.sade(it.numara) == s } }
     Column(Modifier.fillMaxSize().statusBarsPadding().padding(bottom = 86.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Spacer(Modifier.weight(1f))
@@ -399,6 +407,7 @@ fun IosTuslar(a: AnaEkran) {
         Box(Modifier.height(24.dp), contentAlignment = Alignment.Center) {
             if (eslesen != null) Yazi(eslesen.ad, 14.sp, Ik.mavi, FontWeight.Medium, modifier = Modifier.clickable { numara = eslesen.numara })
             else if (Numara.sade(numara).length >= 7) Yazi("Numara Ekle", 14.sp, Ik.mavi, FontWeight.Medium, modifier = Modifier.clickable { a.rehbereEkle(numara) })
+            else if (numara.isEmpty() && panodaki != null) Yazi("Kopyalanan numarayı yapıştır: " + Numara.guzel(panodaki!!), 14.sp, Ik.mavi, FontWeight.Medium, modifier = Modifier.clickable { numara = panodaki!! })
         }
         if (hatlar.size > 1) {
             Spacer(Modifier.height(8.dp))

@@ -74,6 +74,17 @@
                 <data android:mimeType="vnd.android.cursor.item/person" />
                 <data android:mimeType="vnd.android.cursor.dir/calls" />
             </intent-filter>
+            <!-- 1.19: Honor internetteki numaraları kendi uygulamasına veriyor. Yedek yol: metni seçip ya da paylaşıp "Telefon" -->
+            <intent-filter android:label="Telefon ile ara">
+                <action android:name="android.intent.action.PROCESS_TEXT" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
+            <intent-filter android:label="Telefon ile ara">
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
             <intent-filter>
                 <action android:name="android.intent.action.CALL_BUTTON" />
                 <category android:name="android.intent.category.DEFAULT" />

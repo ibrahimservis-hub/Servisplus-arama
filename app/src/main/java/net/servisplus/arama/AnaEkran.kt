@@ -35,6 +35,12 @@ class AnaEkran : ComponentActivity() {
     /** Ekranda gösterilecek bilgi penceresi (ör. "imei") */
     val uyari = mutableStateOf<String?>(null)
 
+    /** Bir metnin içindeki ilk telefon numarası (paylaşılan ya da seçilen yazıdan). */
+    fun numaraBul(metin: String?): String? {
+        if (metin.isNullOrBlank()) return null
+        return Regex("""\+?\d[\d\s().\-]{6,}\d""").findAll(metin).map { it.value.filter { ch -> ch.isDigit() || ch == '+' } }.firstOrNull { it.count(Char::isDigit) in 7..15 }
+    }
+
     /** İnternetteki tel: bağlantısını hangi uygulama açıyor? null: bu uygulama, "secim": her seferinde soruluyor, diğer: o uygulamanın paketi */
     fun telBaglantisiSahibi(): String? = try {
         val i = Intent(Intent.ACTION_VIEW, Uri.parse("tel:05000000000")).addCategory(Intent.CATEGORY_BROWSABLE)
@@ -79,6 +85,12 @@ class AnaEkran : ComponentActivity() {
     private fun disNumara(i: Intent?) {
         if (BuildConfig.DEBUG && i != null) TestKancasi.uygula(this, i)
         i?.getStringExtra("sekme")?.let { sekme.value = it; sifirla() }
+        if (i?.action == Intent.ACTION_PROCESS_TEXT || i?.action == Intent.ACTION_SEND) {
+            val metin = (i.getCharSequenceExtra(Intent.EXTRA_PROCESS_TEXT) ?: i.getCharSequenceExtra(Intent.EXTRA_TEXT))?.toString()
+            numaraBul(metin)?.let { numaraGirisi.value = it; sekme.value = "tuslar"; sifirla() }
+                ?: Toast.makeText(this, "Metinde telefon numarası bulunamadı", Toast.LENGTH_SHORT).show()
+            return
+        }
         if (i?.action == Intent.ACTION_CALL_BUTTON) { sekme.value = "telefon"; sifirla(); return }
         if (i?.type == android.provider.CallLog.Calls.CONTENT_TYPE) { sekme.value = "telefon"; sifirla(); return }
         val d = i?.data ?: run { if (i?.action == Intent.ACTION_DIAL) { sekme.value = "tuslar"; sifirla() }; return }
