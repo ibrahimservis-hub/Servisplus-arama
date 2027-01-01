@@ -40,52 +40,53 @@ import kotlin.math.sin
 /** İki görünüm: klasik (açık) ve yeni (koyu lacivert). Hangisi olduğu derlemede seçilir. */
 object Gorunum { val yeni: Boolean = BuildConfig.YENI }
 
-object R2 {
-    private val k get() = Gorunum.yeni
-    val lacivert get() = if (k) Color(0xFF000000) else Color(0xFF0A1F44)
-    val lacivert2 get() = if (k) Color(0xFF1C1C1E) else Color(0xFF1B3A76)
-    val mavi get() = if (k) Color(0xFF4CD964) else Color(0xFF1155CC)
-    /** Vurgu rengi: koyu görünümde Honor yeşili. */
-    val turuncu get() = if (k) Color(0xFF3DC75A) else Color(0xFFEE7418)
-    val turuncuKoyu get() = if (k) Color(0xFF6BE07F) else Color(0xFFC25508)
-    val turuncuAcik get() = if (k) Color(0xFF4CD964) else Color(0xFFFF9A45)
-    val turuncuZemin get() = if (k) Color(0xFF15361C) else Color(0xFFFCEBD9)
-    val zemin get() = if (k) Color(0xFF000000) else Color(0xFFECEAE4)
-    val kart get() = if (k) Color(0xFF1C1C1E) else Color.White
-    val kartCizgi get() = if (k) Color(0xFF2C2C2E) else Color.Transparent
-    val yazi get() = if (k) Color(0xFFFFFFFF) else Color(0xFF0F1B33)
-    val alt get() = if (k) Color(0xFF8E8E93) else Color(0xFF69748A)
-    val cizgi get() = if (k) Color(0xFF2C2C2E) else Color(0xFFECE8E0)
-    val yesil get() = if (k) Color(0xFF7FE0B4) else Color(0xFF0B7A53)
-    val yesilZemin get() = if (k) Color(0xFF0F3A2B) else Color(0xFFE9F5EF)
-    val yesilParlak = Color(0xFF3BD99A)
-    val kirmizi get() = if (k) Color(0xFFFF8A84) else Color(0xFFC9302C)
-    val kirmiziZemin get() = if (k) Color(0xFF3A1A1C) else Color(0xFFFBE3E2)
-    val ton get() = if (k) Color(0xFF2C2C2E) else Color(0xFFDCE5F4)
-    /** Yüzey üstündeki koyu/açık yazı ve ikon rengi. */
-    val murekkep get() = if (k) Color(0xFFFFFFFF) else Color(0xFF0A1F44)
-    /** Oynat/durdur gibi yuvarlak düğmelerin zemini. */
-    val dugmeZemin get() = if (k) Color(0xFF3DC75A) else Color(0xFF0A1F44)
-    val sisli get() = if (k) Color(0xFFAEAEB2) else Color(0xFFAFC0DE)
-    val sisli2 get() = if (k) Color(0xFFC7C7CC) else Color(0xFFC7D3EA)
-    val sisli3 get() = if (k) Color(0xFF8E8E93) else Color(0xFF8FA3C8)
-    val gri get() = if (k) Color(0xFF3A3A3C) else Color(0xFFE7EBF2)
-    val kum get() = if (k) Color(0xFF2C2C2E) else Color(0xFFF3F1EC)
-    val kumCizgi get() = if (k) Color(0xFF3A3A3C) else Color(0xFFD9D4C9)
-    val numaraGri get() = if (k) Color(0xFF48484A) else Color(0xFFD8D3C8)
+/** 1.16: telefon açık moddaysa açık, koyu moddaysa koyu görünüm (UygulamaTemasi her çizimde günceller). */
+object Mod { var koyu by androidx.compose.runtime.mutableStateOf(true) }
 
-    val ust get() = if (k) Brush.linearGradient(listOf(Color(0xFF000000), Color(0xFF000000)))
-        else Brush.linearGradient(listOf(Color(0xFF16326A), Color(0xFF0A1F44), Color(0xFF081833)), Offset(0f, 0f), Offset(700f, 1300f))
-    val kartDegrade get() = if (k) Brush.linearGradient(listOf(Color(0xFF2C2C2E), Color(0xFF1C1C1E)))
-        else Brush.linearGradient(listOf(Color(0xFF25427C), Color(0xFF152B5C), Color(0xFF2A2D52)), Offset(0f, 0f), Offset(1000f, 700f))
-    val turuncuDegrade get() = if (k) Brush.horizontalGradient(listOf(Color(0xFF34B84E), Color(0xFF52D96A))) else Brush.horizontalGradient(listOf(Color(0xFFE5620C), Color(0xFFFFA552)))
+object R2 {
+    private val k get() = Mod.koyu
+    val lacivert get() = if (k) Color(0xFF000000) else Color(0xFFF2F2F7)
+    val lacivert2 get() = if (k) Color(0xFF1C1C1E) else Color(0xFFFFFFFF)
+    val mavi get() = if (k) Color(0xFF0A84FF) else Color(0xFF007AFF)
+    /** Vurgu rengi: koyu görünümde Honor yeşili. */
+    val turuncu get() = if (k) Color(0xFF3DC75A) else Color(0xFF34C759)
+    val turuncuKoyu get() = if (k) Color(0xFF6BE07F) else Color(0xFF248A3D)
+    val turuncuAcik get() = if (k) Color(0xFF4CD964) else Color(0xFF248A3D)
+    val turuncuZemin get() = if (k) Color(0xFF15361C) else Color(0xFFE8F8EC)
+    val zemin get() = if (k) Color(0xFF000000) else Color(0xFFF2F2F7)
+    val kart get() = if (k) Color(0xFF1C1C1E) else Color.White
+    val kartCizgi get() = if (k) Color(0xFF2C2C2E) else Color(0xFFE5E5EA)
+    val yazi get() = if (k) Color(0xFFFFFFFF) else Color(0xFF000000)
+    val alt get() = if (k) Color(0xFF8E8E93) else Color(0xFF8A8A8E)
+    val cizgi get() = if (k) Color(0xFF2C2C2E) else Color(0xFFD8D8DC)
+    val yesil get() = if (k) Color(0xFF7FE0B4) else Color(0xFF248A3D)
+    val yesilZemin get() = if (k) Color(0xFF0F3A2B) else Color(0xFFE8F8EC)
+    val yesilParlak = Color(0xFF3BD99A)
+    val kirmizi get() = if (k) Color(0xFFFF8A84) else Color(0xFFFF3B30)
+    val kirmiziZemin get() = if (k) Color(0xFF3A1A1C) else Color(0xFFFDE8E7)
+    val ton get() = if (k) Color(0xFF2C2C2E) else Color(0xFFE5E5EA)
+    /** Yüzey üstündeki koyu/açık yazı ve ikon rengi. */
+    val murekkep get() = if (k) Color(0xFFFFFFFF) else Color(0xFF000000)
+    /** Oynat/durdur gibi yuvarlak düğmelerin zemini. */
+    val dugmeZemin get() = if (k) Color(0xFF3DC75A) else Color(0xFF34C759)
+    val sisli get() = if (k) Color(0xFFAEAEB2) else Color(0xFF8A8A8E)
+    val sisli2 get() = if (k) Color(0xFFC7C7CC) else Color(0xFFAEAEB2)
+    val sisli3 get() = if (k) Color(0xFF8E8E93) else Color(0xFF8A8A8E)
+    val gri get() = if (k) Color(0xFF3A3A3C) else Color(0xFFE5E5EA)
+    val kum get() = if (k) Color(0xFF2C2C2E) else Color(0xFFEFEFF4)
+    val kumCizgi get() = if (k) Color(0xFF3A3A3C) else Color(0xFFD1D1D6)
+    val numaraGri get() = if (k) Color(0xFF48484A) else Color(0xFFD1D1D6)
+
+    val ust get() = if (k) Brush.linearGradient(listOf(Color(0xFF000000), Color(0xFF000000))) else Brush.linearGradient(listOf(Color(0xFFF2F2F7), Color(0xFFF2F2F7)))
+    val kartDegrade get() = if (k) Brush.linearGradient(listOf(Color(0xFF2C2C2E), Color(0xFF1C1C1E))) else Brush.linearGradient(listOf(Color(0xFFFFFFFF), Color(0xFFF7F7F9)))
+    val turuncuDegrade get() = Brush.horizontalGradient(listOf(Color(0xFF34B84E), Color(0xFF52D96A)))
     /** Seçili düğme zemini: koyu görünümde lacivert üstünde lacivert kaybolmasın diye turuncu. */
     val seciliDegrade get() = if (k) turuncuDegrade else kartDegrade
-    val turuncuCapraz get() = if (k) Brush.linearGradient(listOf(Color(0xFF52D96A), Color(0xFF34B84E))) else Brush.linearGradient(listOf(Color(0xFFFFA552), Color(0xFFE5620C)))
-    val yesilDegrade get() = if (k) Brush.verticalGradient(listOf(Color(0xFF52D96A), Color(0xFF34B84E))) else Brush.verticalGradient(listOf(Color(0xFF1BA374), Color(0xFF0B7A53)))
+    val turuncuCapraz get() = Brush.linearGradient(listOf(Color(0xFF52D96A), Color(0xFF34B84E)))
+    val yesilDegrade get() = Brush.verticalGradient(listOf(Color(0xFF52D96A), Color(0xFF34B84E)))
     val kirmiziDegrade = Brush.verticalGradient(listOf(Color(0xFFE5524D), Color(0xFFB3241F)))
     private val honorAvatar = Brush.verticalGradient(listOf(Color(0xFFB9C2D3), Color(0xFF8590A6)))
-    val avatarlar get() = if (k) listOf(honorAvatar, honorAvatar, honorAvatar) else listOf(
+    val avatarlar get() = if (k || Gorunum.yeni) listOf(honorAvatar, honorAvatar, honorAvatar) else listOf(
         Brush.linearGradient(listOf(Color(0xFFF59A4A), Color(0xFFC25508))),
         Brush.linearGradient(listOf(Color(0xFF2C4F92), Color(0xFF0A1F44))),
         Brush.linearGradient(listOf(Color(0xFF4C8BF0), Color(0xFF1155CC))),
@@ -95,12 +96,17 @@ object R2 {
 }
 
 /** Koyu (Honor) görünümde telefonun kendi yazı tipi kullanılır; Honor'da HONOR Sans görünür. */
-val Plex = if (Gorunum.yeni) FontFamily.Default else FontFamily(
+/** 1.16: iPhone görünümü için serbest lisanslı (SIL OFL) Inter yazı tipi. */
+val Inter = FontFamily(
+    Font(R.font.inter_regular, FontWeight.Normal), Font(R.font.inter_medium, FontWeight.Medium),
+    Font(R.font.inter_semibold, FontWeight.SemiBold), Font(R.font.inter_bold, FontWeight.Bold)
+)
+val Plex = if (Gorunum.yeni) Inter else FontFamily(
     Font(R.font.plex_regular, FontWeight.Normal), Font(R.font.plex_medium, FontWeight.Medium),
     Font(R.font.plex_semibold, FontWeight.SemiBold), Font(R.font.plex_bold, FontWeight.Bold)
 )
-val Dar = if (Gorunum.yeni) FontFamily.Default else FontFamily(Font(R.font.dar_medium, FontWeight.Medium), Font(R.font.dar_semibold, FontWeight.SemiBold))
-val Mono = if (Gorunum.yeni) FontFamily.Default else FontFamily(Font(R.font.mono_regular, FontWeight.Normal), Font(R.font.mono_medium, FontWeight.Medium))
+val Dar = if (Gorunum.yeni) Inter else FontFamily(Font(R.font.dar_medium, FontWeight.Medium), Font(R.font.dar_semibold, FontWeight.SemiBold))
+val Mono = if (Gorunum.yeni) Inter else FontFamily(Font(R.font.mono_regular, FontWeight.Normal), Font(R.font.mono_medium, FontWeight.Medium))
 
 @Composable
 fun Yazi(
@@ -232,6 +238,9 @@ fun KatIkon(ad: String, boy: Dp = 30.dp, koyu: Boolean = false) {
 
 /** İnce çizgi ikonlar (24'lük). */
 private val CIZGI = mapOf(
+    "filtre" to listOf("M5 7h14", "M7.5 12h9", "M10 17h4"),
+    "yon_cikis" to listOf("M7 17L17 7", "M9 7h8v8"),
+    "yon_giris" to listOf("M17 7L7 17", "M15 17H7V9"),
     "sessiz" to listOf("M9 5a3 3 0 0 1 6 0v6a3 3 0 0 1-6 0z", "M6 11a6 6 0 0 0 12 0", "M12 17v3", "M4 3l16 18"),
     "tus" to listOf("M6 5h.01", "M12 5h.01", "M18 5h.01", "M6 11h.01", "M12 11h.01", "M18 11h.01", "M6 17h.01", "M12 17h.01", "M18 17h.01", "M12 22h.01"),
     "hop" to listOf("M4 9h4l6-5v16l-6-5H4z", "M17 8.5a5 5 0 0 1 0 7", "M19.8 5.8a9 9 0 0 1 0 12.4"),
@@ -275,7 +284,9 @@ private val CIZGI = mapOf(
     "tik" to listOf("M5 12.5l4.5 4.5L19 7.5")
 )
 private val DOLU = mapOf(
-    "oynat" to "M8 5.5v13l10.5-6.5z",
+    "tel_dolu" to "M6.5 4h3.2l1.5 4.2-2.2 1.5a10.5 10.5 0 0 0 5.3 5.3l1.5-2.2 4.2 1.5v3.2A2.5 2.5 0 0 1 17.5 20 14 14 0 0 1 4 6.5 2.5 2.5 0 0 1 6.5 4z",
+    "yildiz_dolu" to "M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.8 6.8 19.6l1-5.8-4.3-4.1 5.9-.8z",
+    "oynat" to "M8.5 5.5v13l10-6.5z",
     "dur" to "M7 7h10v10H7z",
     "duraklat" to "M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"
 )

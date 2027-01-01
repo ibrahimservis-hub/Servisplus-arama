@@ -43,7 +43,7 @@ android {
         create("yeni") {
             dimension = "tasarim"
             buildConfigField("boolean", "YENI", "true")
-            resValue("string", "app_name", "ServisPlus Arama")
+            resValue("string", "app_name", "Telefon")
         }
         // Eski açık tasarım yalnız arşiv için; dağıtılmaz.
         create("klasik") {

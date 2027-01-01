@@ -49,8 +49,7 @@ fun YeniIcerik(a: AnaEkran) {
     // Dışarıdan gelen eski sekme adlarını yeni düzene çevir (tel: bağlantısı, kısayollar)
     LaunchedEffect(sekme) {
         when (sekme) {
-            "tuslar" -> { TelDurum.tusAcik.value = true; a.sekme.value = "telefon" }
-            "gecmis" -> { TelDurum.tusAcik.value = false; a.sekme.value = "telefon" }
+            "gecmis" -> a.sekme.value = "telefon"
             "rehber" -> a.sekme.value = "kisiler"
             "seslerim", "telesekreter" -> a.sekme.value = "telefon"  // 1.16: telesekreter kaldırıldı
             "ayarlar" -> { a.sekme.value = "telefon"; a.git("ayarlar") }
@@ -81,17 +80,7 @@ fun YeniIcerik(a: AnaEkran) {
         s == "a_plan" -> PlanSayfa(a)
         s == "a_kapsul" -> KapsulSayfa(a)
         s != null && s.startsWith("bilgi:") -> NumaraBilgisi(a, s.removePrefix("bilgi:"))
-        else -> Column(Modifier.fillMaxSize()) {
-            Box(Modifier.weight(1f)) {
-                when (sekme) {
-                    "kisiler", "rehber" -> KisilerEkrani6(a)
-                    "favoriler" -> FavorilerEkrani(a)
-                    "kayitlar" -> KayitlarSekmesi(a)
-                    else -> TelefonEkrani(a)
-                }
-            }
-            TelefonAltBar(sekme) { a.sekme.value = it; if (it != "telefon") TelDurum.tusAcik.value = false }
-        }
+        else -> IosKok(a)
     }
 }
 

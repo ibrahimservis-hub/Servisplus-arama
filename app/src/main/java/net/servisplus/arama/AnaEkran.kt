@@ -30,7 +30,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 class AnaEkran : ComponentActivity() {
-    val sekme = mutableStateOf("tuslar")
+    val sekme = mutableStateOf("telefon")
     val sayfa = mutableStateOf<String?>(null)
     /** Menü içinde menü: açılan sayfaların sırası, geri tuşu bir önceki sayfaya döner. */
     private val yigin = mutableListOf<String>()
@@ -56,9 +56,8 @@ class AnaEkran : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge(
-            statusBarStyle = androidx.activity.SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
-            navigationBarStyle = if (Gorunum.yeni) androidx.activity.SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
-                else androidx.activity.SystemBarStyle.light(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT)
+            statusBarStyle = androidx.activity.SystemBarStyle.auto(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT),
+            navigationBarStyle = androidx.activity.SystemBarStyle.auto(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT)
         )
         super.onCreate(savedInstanceState)
         disNumara(intent)

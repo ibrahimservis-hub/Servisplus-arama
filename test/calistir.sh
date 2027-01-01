@@ -39,8 +39,11 @@ adb logcat -c
 # Örnek rehber ve arama geçmişi
 python3 test/veri.py
 
-# --- 1.16: yalnız telefon ve görüşme kaydı ---
-ac --es test_sekme tuslar; cek tuslar
+# --- 1.16: iPhone düzeni, önce koyu mod ---
+adb shell cmd uimode night yes; sleep 2
+ac --es test_sekme telefon; cek son-aramalar
+dokun "Düzenle" 1; cek son-aramalar-duzenle; dokun "Bitti" 1
+ac --es test_sekme tuslar; adb shell input tap 540 1300; adb shell input tap 300 1300; cek tuslar
 ac --es test_sekme gecmis; cek gecmis
 ac --es test_sekme rehber; cek kisiler
 ac --es test_sekme favoriler; cek favoriler
@@ -50,6 +53,18 @@ ac --es test_sayfa ayarlar; cek ayarlar
 dokun "Gelişmiş ayarlar" 2; cek gelismis; adb shell input keyevent BACK; sleep 1; cek gelismis-geri
 for p in a_kapsul a_kayit a_yontem a_hatlar kurulum kayitlar; do ac --es test_sayfa $p; cek $p; done
 ac --es test_sayfa "bilgi:05324182790"; cek numara-bilgisi
+# --- Açık mod ---
+adb shell cmd uimode night no; sleep 2
+ac --es test_sekme telefon; cek acik-son-aramalar
+ac --es test_sekme tuslar; cek acik-tuslar
+ac --es test_sekme rehber; cek acik-kisiler
+ac --es test_sekme favoriler; cek acik-favoriler
+ac --es test_sekme kayitlar; cek acik-kayitlar
+ac --es test_sayfa ayarlar; cek acik-ayarlar
+ac --es test_sayfa a_kayit; cek acik-a_kayit
+ac --es test_sayfa "bilgi:05324182790"; cek acik-numara-bilgisi
+ac --es test_sayfa kurulum; cek acik-kurulum
+adb shell cmd uimode night yes; sleep 2
 
 # --- Gelen arama ---
 ac --es test_sekme tuslar
