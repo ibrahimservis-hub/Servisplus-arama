@@ -25,6 +25,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
@@ -552,7 +553,7 @@ fun KaydirSatir(engelYazi: String?, engelle: (() -> Unit)?, sil: (() -> Unit)?, 
             Modifier.offset { androidx.compose.ui.unit.IntOffset(x.toInt(), 0) }.fillMaxWidth().background(Ik.zemin)
                 .pointerInput(etkin, engelle != null, sil != null) {
                     if (!etkin) return@pointerInput
-                    androidx.compose.foundation.gestures.detectHorizontalDragGestures(
+                    detectHorizontalDragGestures(
                         onDragEnd = {
                             when {
                                 x > gen * 0.6f && engelle != null -> { x = 0f; engelle() }
