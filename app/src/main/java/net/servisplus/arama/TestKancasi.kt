@@ -13,14 +13,14 @@ object TestKancasi {
         }
         i.getStringExtra("test_spam")?.let { Depo.spamEkle(it) }
         i.getStringExtra("test_sekme")?.let { a.sekme.value = it; a.sifirla() }
-        // 1.21 Odak: "is" ya da "is:60" (dakika) aç, "kapat" kapat; test_odak_kisi "is|05321112233|Ahmet"
+        // 1.21 Odak: "is" ya da "is:60" (dakika) aç, "kapat" kapat; test_odak_kisi "is,05321112233,Ahmet"
         i.getStringExtra("test_odak_kisi")?.let { v ->
-            val p = v.split("|"); OdakDepo.baslat(a)
+            val p = v.split(","); OdakDepo.baslat(a)
             OdakDepo.odak(p[0])?.let { o -> OdakDepo.kaydet(o.copy(kisiler = o.kisiler + OdakKisi(0L, p.getOrElse(2) { p[1] }, listOf(p[1])))) }
         }
         i.getStringExtra("test_odak_ayar")?.let { v ->
-            // "is|reddet|mesaj" ya da "is|sessiz|-"
-            val p = v.split("|"); OdakDepo.baslat(a)
+            // "is,reddet,mesaj" ya da "is,sessiz,-" (adb kabuğunda | boru sayılıyor)
+            val p = v.split(","); OdakDepo.baslat(a)
             OdakDepo.odak(p[0])?.let { o -> OdakDepo.kaydet(o.copy(davranis = p.getOrElse(1) { o.davranis }, mesaj = p.getOrElse(2) { "-" } == "mesaj")) }
         }
         i.getStringExtra("test_odak")?.let { v ->

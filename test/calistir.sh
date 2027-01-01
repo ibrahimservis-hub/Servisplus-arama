@@ -234,6 +234,7 @@ kayit "Silmeden sonra kayıt dosyası: $(adb shell run-as $PK ls files/gorusmele
 
 
 # ================= 1.21: ODAK =================
+odakacik() { adb shell dumpsys notification --noredact | grep -c "android.title=String (.*odağı açık"; }
 odaklog() { adb logcat -d | grep -i "OdakServisi\|CallScreening" | tail -3 | tr -d '\r' | tr '\n' ' '; }
 telecomDurum() { adb shell dumpsys telecom | grep -m3 -o "state=[A-Z_]*" | tr '\n' ' '; }
 ac --es test_sekme telefon; cek odak-dugmesi-kapali
@@ -257,7 +258,7 @@ kayit "Odak bildirim yazısı: $(adb shell dumpsys notification --noredact | gre
 ac --es test_sekme telefon; cek odak-acik-son-aramalar
 ac --es test_sayfa a_odak; cek odak-listesi-acik
 # İzinsiz numara arıyor: çalmadan reddedilmeli (İş odağı, izinli: Ali Demir)
-ac --es test_odak is --es test_odak_ayar "is|reddet|-"; sleep 1
+ac --es test_odak is --es test_odak_ayar "is,reddet,-"; sleep 1
 kayit "Aramalar için açık odak: $(adb shell dumpsys notification --noredact | grep -o 'android.title=String ([^)]*odağı açık[^)]*' | head -1 | tr -d '\r')"
 adb shell input keyevent HOME; sleep 1
 adb emu gsm call 05447776655; sleep 3; kayit "İzinsiz aramada telefon durumu (boş ya da DISCONNECTED olmalı): $(telecomDurum)"; cek odak-izinsiz-aradi; sleep 3
@@ -270,25 +271,25 @@ adb emu gsm cancel 05447776655; sleep 3
 adb emu gsm call 05052116308; sleep 5; kayit "İzinli kişide durum (RINGING olmalı): $(telecomDurum)"; cek odak-izinli-caldi
 adb emu gsm cancel 05052116308; sleep 3
 # Otomatik mesajla reddetme
-ac --es test_odak_ayar "is|reddet|mesaj"; adb shell input keyevent HOME; sleep 1
+ac --es test_odak_ayar "is,reddet,mesaj"; adb shell input keyevent HOME; sleep 1
 adb emu gsm call 05448889900; sleep 6; kayit "Mesajlı reddetmede durum: $(telecomDurum)"
 adb emu gsm cancel 05448889900; sleep 3
-kayit "Odak mesajı gitti mi: $(adb shell content query --uri content://sms/sent --projection address:body 2>&1 | tr -d '\r' | grep -i '05448889900\|işteyim\|isteyim' | head -2 | tr '\n' ' ')"
+kayit "Odak mesajı gitti mi: $(adb shell content query --uri content://sms/sent --projection address:body 2>&1 | tr -d '\r' | tail -3 | tr '\n' ' ')"
 # Sessize al
-ac --es test_odak_ayar "is|sessiz|-"; adb shell input keyevent HOME; sleep 1
+ac --es test_odak_ayar "is,sessiz,-"; adb shell input keyevent HOME; sleep 1
 adb emu gsm call 05446665544; sleep 5; kayit "Sessize alınan aramada durum (RINGING, ekran açılmamalı): $(telecomDurum) · öndeki: $(adb shell dumpsys activity activities | grep -m1 topResumedActivity | tr -d '\r')"; cek odak-sessize-alindi
 adb emu gsm cancel 05446665544; sleep 3
-ac --es test_odak_ayar "is|reddet|-"
+ac --es test_odak_ayar "is,reddet,-"
 ac --es test_sekme telefon; cek odak-reddedilenler-listede
 kayit "Süzgeç günlüğü: $(odaklog)"
 # Kontrol paneli düğmesi
 adb shell cmd statusbar add-tile $PK/net.servisplus.arama.OdakKutucuk 2>&1 | head -1
 sleep 2; adb shell cmd statusbar expand-settings; sleep 3; cek odak-kontrol-paneli-acik
 adb shell cmd statusbar click-tile $PK/net.servisplus.arama.OdakKutucuk 2>&1 | head -1; sleep 3; cek odak-panelden-kapatildi
-kayit "Panelden kapatınca odak bildirimi (0 olmalı): $(adb shell dumpsys notification --noredact | grep -c 'odak_durum')"
-kayit "Odak bitti özeti bildirimi (1+ olmalı): $(adb shell dumpsys notification --noredact | grep -c 'odak_ozet')"
+kayit "Panelden kapatınca açık odak bildirimi (0 olmalı): $(odakacik)"
+kayit "Odak bitti özeti bildirimi: $(adb shell dumpsys notification --noredact | grep -o 'android.title=String (.*odağı bitti' | head -1)"
 adb shell cmd statusbar click-tile $PK/net.servisplus.arama.OdakKutucuk 2>&1 | head -1; sleep 3; cek odak-panelden-acildi
-kayit "Panelden açınca odak bildirimi (1 olmalı): $(adb shell dumpsys notification --noredact | grep -c 'odak_durum')"
+kayit "Panelden açınca açık odak bildirimi (1 olmalı): $(odakacik)"
 adb shell cmd statusbar collapse; sleep 1
 # Bildirim panelinde (kilit ekranında da aynısı görünür) odak bildirimi
 adb shell input keyevent HOME; sleep 1; adb shell cmd statusbar expand-notifications; sleep 2; cek odak-bildirimi
