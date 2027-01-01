@@ -108,6 +108,17 @@ fun AyarlarSade(a: AnaEkran) {
             Kart9 {
                 KartBaslik11(Renk9.mavi, "mesaj", "Aramalar")
                 OkSatir11("Mesajla yanıtlar", "${Depo.hazirMesajlar.size} yanıt", false) { a.git("a_mesajlar") }
+                // 1.20: yeni kişilerin kaydedileceği yer (varsayılan Google hesabı)
+                val hesaplar = remember { Rehber.hesaplar(a) }
+                var hesapSec by remember { mutableStateOf(false) }
+                var secili by remember { mutableStateOf(Rehber.varsayilanHesap(a, hesaplar)) }
+                OkSatir11("Yeni kişiler", secili.etiket, false) { if (hesaplar.size > 1) hesapSec = true }
+                if (hesapSec) androidx.compose.material3.AlertDialog(
+                    onDismissRequest = { hesapSec = false }, containerColor = Ik.kutu,
+                    title = { Yazi("Yeni kişiler nereye kaydedilsin?", 17.sp, Ik.yazi, FontWeight.SemiBold) },
+                    text = { Column { hesaplar.forEach { h -> Yazi((if (h == secili) "✓  " else "     ") + h.etiket, 16.sp, Ik.yazi, modifier = Modifier.fillMaxWidth().clickable { Rehber.hesapHatirla(a, h); secili = h; hesapSec = false }.padding(vertical = 12.dp)) } } },
+                    confirmButton = { androidx.compose.material3.TextButton(onClick = { hesapSec = false }) { Yazi("Kapat", 15.sp, Ik.mavi, FontWeight.SemiBold) } }
+                )
                 val telSahip = remember(Depo.surum.value) { a.telBaglantisiSahibi() }
                 OkSatir11("İnternetteki numaralar", when (telSahip) { null -> "Bu uygulama açıyor"; "secim" -> "Her seferinde soruluyor"; else -> telSahibiAdi(a, telSahip) + " açıyor" }, false) {
                     android.widget.Toast.makeText(a, when (telSahip) {

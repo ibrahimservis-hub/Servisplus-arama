@@ -359,12 +359,10 @@ fun IosKisiFormu(a: AnaEkran, hedef: String) {
     val epostalar = remember { mutableStateListOf<String>().apply { eski?.epostalar?.let { addAll(it) } } }
     var silSor by remember { mutableStateOf(false) }
     val hesapListe = remember { Rehber.hesaplar(c) }
-    var hesap by remember { mutableStateOf(Rehber.varsayilanHesap(c, hesapListe)) }
-    var hesapMenu by remember { mutableStateOf(false) }
+    val hesap = remember { Rehber.varsayilanHesap(c, hesapListe) }
     val kayitliYer = remember(id) { id?.let { Rehber.kisiHesaplari(c, it) } ?: emptyList() }
     val dolu = ad.isNotBlank() || soyad.isNotBlank() || sirket.isNotBlank() || telefonlar.any { it.numara.isNotBlank() }
     val kaydet = {
-        if (eski == null) Rehber.hesapHatirla(c, hesap)
         val sonuc = Rehber.kaydet(c, eski, ad, soyad, sirket, telefonlar.toList(), epostalar.toList(), hesap)
         if (sonuc == null) Toast.makeText(c, "Kaydedilemedi. Rehber izni açık mı?", Toast.LENGTH_LONG).show()
         else { a.yenile(); a.geri(); if (yeni || ekNumara != null) a.git("kisi:$sonuc") }
@@ -380,26 +378,12 @@ fun IosKisiFormu(a: AnaEkran, hedef: String) {
                 FormAlani(sirket, "Şirket", KeyboardType.Text) { sirket = it }
             }
             Spacer(Modifier.height(22.dp))
-            // 1.20: İbrahim "Gmail'e kaydetsin": yeni kişi varsayılan olarak Google hesabına, yer seçilebilir
-            Grup {
-                Box {
-                    Row(Modifier.fillMaxWidth().clickable(enabled = eski == null && hesapListe.size > 1) { hesapMenu = true }.padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Column(Modifier.weight(1f)) {
-                            Yazi(if (eski == null) "Kaydedilecek yer" else "Kayıtlı olduğu yer", 13.sp, Ik.alt)
-                            Yazi(if (eski == null) hesap.etiket else kayitliYer.joinToString(", ") { it.etiket }.ifBlank { "Telefon" }, 16.sp, Ik.yazi)
-                        }
-                        if (eski == null && hesapListe.size > 1) CizgiIkon("asagi", 18.dp, Ik.ipucu, 2f)
-                    }
-                    DropdownMenu(expanded = hesapMenu, onDismissRequest = { hesapMenu = false }, modifier = Modifier.background(Ik.kutu)) {
-                        hesapListe.forEach { h ->
-                            DropdownMenuItem(text = { Yazi((if (h == hesap) "✓  " else "     ") + h.etiket, 15.sp, Ik.yazi) }, onClick = { hesap = h; hesapMenu = false })
-                        }
-                    }
-                }
-                if (eski == null && hesap.tur == null) {
-                    GrupCizgi()
-                    Yazi("Telefona kaydedilen kişi yalnız bu telefonda durur; telefon değişirse ya da sıfırlanırsa kaybolur.", 12.5.sp, Ik.alt, modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp), satir = 3)
-                }
+            // 1.20: İbrahim "normal uygulamada otomatik gidiyor": yeni kişi sormadan varsayılan Google hesabına kaydedilir.
+            // Yer yalnız Ayarlar > Aramalar'dan değişir; burada yalnız bilgi olarak yazar.
+            Yazi(if (eski == null) (if (hesap.tur == "com.google") "Gmail hesabına kaydedilecek: ${hesap.ad}" else "Telefona kaydedilecek. Telefonda Google hesabı bulunamadı.")
+                else "Kayıtlı olduğu yer: " + kayitliYer.joinToString(", ") { it.etiket }.ifBlank { "Telefon" },
+                12.5.sp, Ik.alt, modifier = Modifier.padding(start = 32.dp, end = 32.dp, top = 8.dp), satir = 2)
+
             }
             Spacer(Modifier.height(22.dp))
             Grup {

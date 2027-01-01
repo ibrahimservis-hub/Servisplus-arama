@@ -57,7 +57,6 @@ dokun "telefon ekle" 1; dokun "Telefon" 1; adb shell input text "02125550000"; k
 dokun "cep" 1
 cek kisi-formu-dolu
 adb shell input swipe 540 1500 540 700 300; sleep 1; cek kisi-formu-kaydedilecek-yer
-dokun "Kaydedilecek yer" 1; cek kisi-formu-hesap-secimi; adb shell input keyevent BACK; sleep 1
 dokun "Bitti" 3; cek kisi-karti-yeni
 kayit "Yeni kişi rehberde: [$(kisi 'Deniz Aksoy')]"
 kayit "Yeni kişinin kaydedildiği hesap (com.google olmalı): $(adb shell "content query --uri content://com.android.contacts/raw_contacts --projection account_type:account_name:display_name" | grep -i deniz | tr -d '\r')"
@@ -66,6 +65,7 @@ dokun "Düzenle"; cek kisi-duzenle
 dokun "Aksoy" 1; adb shell input keyevent KEYCODE_MOVE_END; for i in 1 2 3; do adb shell input keyevent 67; done; adb shell input text "su"; klavyeKapat
 dokun "Bitti" 3; cek kisi-karti-duzenlendi
 kayit "Düzenleme sonrası: [$(kisi 'Deniz Aks')]"
+kayit "Düzenleme Gmail'e gidecek mi (dirty=1): $(adb shell "content query --uri content://com.android.contacts/raw_contacts --projection account_type:display_name:dirty:deleted" | grep -i deniz | tr -d '\r')"
 dokun "Favorile" 2; cek kisi-karti-favori
 kayit "Favori olarak işaretlendi (starred=1 olmalı): [$(kisi 'Deniz Aksu')]"
 dokun "Paylaş" 3; cek kisi-paylas; adb shell input keyevent BACK; sleep 2
@@ -100,6 +100,7 @@ dokun "Deniz Aksu" 2; cek kisi-karti-acildi
 adb shell input swipe 540 1900 540 400 300; sleep 1; adb shell input swipe 540 1900 540 400 300; sleep 1
 dokun "Kişiyi Sil" 2; cek kisi-sil-onay; dokun "Kişiyi Sil" 3; cek kisi-silindi
 kayit "Karttan silme, Deniz kaldı mı: [$(kisi Deniz)]"
+kayit "Silme Gmail'e gidecek mi (Google kaydı deleted=1): $(adb shell "content query --uri content://com.android.contacts/raw_contacts --projection account_type:account_name:dirty:deleted:sourceid" | grep -i google | tr -d '\r' | tr '\n' ' ')"
 # --- Gmail hesabına taşı (telefondaki kişi) ---
 ac --es test_sekme kisiler; dokun "Ali Demir" 2
 adb shell input swipe 540 1900 540 400 300; sleep 1; adb shell input swipe 540 1900 540 400 300; sleep 1
@@ -135,6 +136,7 @@ dokun "Bu Arayanı Engelle" 2; cek numara-engellendi
 kayit "Engel listesinde: $(adb shell content query --uri content://com.android.blockednumber/blocked 2>&1 | tr -d '\r' | head -3 | tr '\n' ' ')"
 dokun "Engeli Kaldır" 2
 ac --es test_sayfa ayarlar; cek ayarlar
+dokun "Yeni kişiler" 1; cek ayarlar-yeni-kisiler-yeri; adb shell input keyevent BACK; sleep 1
 # --- ENGELLENEN NUMARALAR: ekle, engelli numara arayınca çalmasın, toplu kaldır ---
 adb shell content insert --uri content://com.android.blockednumber/blocked --bind original_number:s:05339990011 2>/dev/null
 ac --es test_sayfa a_engellenenler; cek engellenenler

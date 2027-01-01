@@ -60,11 +60,18 @@ object Rehber {
     }
 
     private fun tercih(c: Context) = c.getSharedPreferences("ayar18", Context.MODE_PRIVATE)
-    /** Yeni kişinin varsayılan yeri: son seçilen, yoksa ilk Google hesabı, yoksa telefon. */
+    /** Yeni kişinin yeri: Ayarlar'da seçilen; seçilmediyse en çok kişinin durduğu Google hesabı; Google yoksa telefon. */
     fun varsayilanHesap(c: Context, liste: List<Hesap> = hesaplar(c)): Hesap {
         val p = tercih(c); val t = p.getString("hesapTur", "-"); val a = p.getString("hesapAd", null)
         if (t != "-") liste.firstOrNull { it.tur == (if (t == "") null else t) && it.ad == a }?.let { return it }
-        return liste.firstOrNull { it.tur == "com.google" } ?: TELEFON
+        val google = liste.filter { it.tur == "com.google" }
+        if (google.size > 1) try {
+            val sayi = HashMap<String, Int>()
+            c.contentResolver.query(RawContacts.CONTENT_URI, arrayOf(RawContacts.ACCOUNT_NAME), "${RawContacts.ACCOUNT_TYPE}=? AND ${RawContacts.DELETED}=0", arrayOf("com.google"), null)?.use {
+                while (it.moveToNext()) it.getString(0)?.let { ad -> sayi[ad] = (sayi[ad] ?: 0) + 1 } }
+            google.maxByOrNull { sayi[it.ad] ?: 0 }?.let { return it }
+        } catch (_: Exception) {}
+        return google.firstOrNull() ?: TELEFON
     }
     fun hesapHatirla(c: Context, h: Hesap) { tercih(c).edit().putString("hesapTur", h.tur ?: "").putString("hesapAd", h.ad).apply() }
 
@@ -126,6 +133,10 @@ object Rehber {
         KisiDetay(id, ad, soyad, sirket, tel, ep, yildiz, gorunen)
     } catch (_: Exception) { null } }
 
+    private fun hamKisiGoogle(c: Context, id: Long): Long? = try {
+        c.contentResolver.query(RawContacts.CONTENT_URI, arrayOf(RawContacts._ID), "${RawContacts.CONTACT_ID}=? AND ${RawContacts.DELETED}=0 AND ${RawContacts.ACCOUNT_TYPE}=?", arrayOf(id.toString(), "com.google"), null)?.use { if (it.moveToFirst()) it.getLong(0) else null }
+    } catch (_: Exception) { null }
+
     private fun hamKisiler(c: Context, id: Long): List<Long> {
         val l = mutableListOf<Long>()
         c.contentResolver.query(RawContacts.CONTENT_URI, arrayOf(RawContacts._ID), "${RawContacts.CONTACT_ID}=? AND ${RawContacts.DELETED}=0", arrayOf(id.toString()), null)?.use {
@@ -155,7 +166,8 @@ object Rehber {
             c.contentResolver.query(ContentUris.withAppendedId(RawContacts.CONTENT_URI, ham), arrayOf(RawContacts.CONTACT_ID), null, null, null)?.use { if (it.moveToFirst()) it.getLong(0) else null }
         } else {
             val hamlar = hamKisiler(c, eski.id)
-            val ilk = hamlar.firstOrNull() ?: return null
+            // Birleşik kişide Google kopyası varsa yeni bilgiler ona yazılır (Gmail'e gitsin, Google kopyası boş kalmasın)
+            val ilk = hamKisiGoogle(c, eski.id) ?: hamlar.firstOrNull() ?: return null
             val hamSec = "${Data.RAW_CONTACT_ID} IN (${hamlar.joinToString(",")}) AND ${Data.MIMETYPE}=?"
             listOf(StructuredName.CONTENT_ITEM_TYPE, Phone.CONTENT_ITEM_TYPE, Email.CONTENT_ITEM_TYPE, Organization.CONTENT_ITEM_TYPE).forEach { m ->
                 ops.add(ContentProviderOperation.newDelete(Data.CONTENT_URI).withSelection(hamSec, arrayOf(m)).build())
