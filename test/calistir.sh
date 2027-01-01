@@ -295,10 +295,10 @@ kayit "Süzgeç günlüğü: $(odaklog)"
 adb shell cmd notification allow_listener $PK/net.servisplus.arama.OdakBildirimDinleyici; sleep 2
 ac --es test_odak is --es test_wa ac --es test_sayfa a_odak; sleep 2; cek odak-whatsapp-acik
 adb logcat -c
-ac --es test_wa_arama "Yabancı Kişi"; sleep 4
+ac --es test_wa_arama Yabanci_Kisi; sleep 4
 kayit "WhatsApp izinsiz arayan (reddedilmeli): $(adb logcat -d -s OdakWhatsApp | tr -d '\r' | grep -o 'reddedildi.*\|TEST_WA_REDDEDILDI.*' | tr '\n' ' ')"
 adb logcat -c
-ac --es test_wa_arama "Ali Demir"; sleep 4
+ac --es test_wa_arama Ali_Demir; sleep 4
 kayit "WhatsApp izinli kişi (boş olmalı, bildirim duruyor): $(adb logcat -d -s OdakWhatsApp | tr -d '\r' | grep -o 'reddedildi.*\|TEST_WA_REDDEDILDI.*' | tr '\n' ' ') · bildirim: $(adb shell dumpsys notification --noredact | grep -c 'android.title=String (Ali Demir')"
 adb shell cmd statusbar expand-notifications; sleep 2; cek whatsapp-izinli-bildirim-duruyor; adb shell cmd statusbar collapse
 ac --es test_odak kapat; sleep 1; ac --es test_odak is

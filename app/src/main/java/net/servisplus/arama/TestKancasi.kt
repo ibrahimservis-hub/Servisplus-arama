@@ -32,7 +32,7 @@ object TestKancasi {
         i.getStringExtra("test_odak_mod")?.let { v -> val p = v.split(","); OdakDepo.baslat(a); OdakDepo.odak(p[0])?.let { o -> OdakDepo.kaydet(o.copy(kisiMod = p.getOrElse(1) { "izin" })); OdakYonet.guncelle(a) } }
         // 1.22 WhatsApp: test_wa "ac"/"kapat"; test_wa_arama "Arayan Adı" (WhatsApp'ın gelen arama bildirimi gibi)
         i.getStringExtra("test_wa")?.let { v -> OdakDepo.baslat(a); OdakDepo.waAcik = v == "ac" }
-        i.getStringExtra("test_wa_arama")?.let { ad ->
+        i.getStringExtra("test_wa_arama")?.replace('_', ' ')?.let { ad ->
             OdakYonet.kanallar(a)
             val pi = { eylem: String, kod: Int -> android.app.PendingIntent.getBroadcast(a, kod, Intent(a, OdakAlici::class.java).setAction(eylem).putExtra("ad", ad), android.app.PendingIntent.FLAG_IMMUTABLE or android.app.PendingIntent.FLAG_UPDATE_CURRENT) }
             val n = android.app.Notification.Builder(a, OdakYonet.KANAL_OZET).setSmallIcon(R.drawable.odak_ay).setContentTitle(ad).setContentText("Gelen sesli arama")
