@@ -20,7 +20,7 @@ class CevapsizAlici : BroadcastReceiver() {
         if (i.action != TelecomManager.ACTION_SHOW_MISSED_CALLS_NOTIFICATION) return
         val adet = i.getIntExtra(TelecomManager.EXTRA_NOTIFICATION_COUNT, 0)
         val numara = i.getStringExtra(TelecomManager.EXTRA_NOTIFICATION_PHONE_NUMBER)
-        goster(c, adet, numara, getPI(i, TelecomManager.EXTRA_CALL_BACK_INTENT), getPI(i, TelecomManager.EXTRA_CLEAR_MISSED_CALLS_INTENT))
+        goster(c, adet, numara, getPI(i, "android.telecom.extra.CALL_BACK_INTENT"), getPI(i, "android.telecom.extra.CLEAR_MISSED_CALLS_INTENT"))
     }
 
     @Suppress("DEPRECATION")

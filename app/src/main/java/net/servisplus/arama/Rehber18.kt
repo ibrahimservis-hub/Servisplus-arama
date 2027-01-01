@@ -39,7 +39,7 @@ object Rehber {
         } catch (_: Exception) { null }
     }
 
-    fun detay(c: Context, id: Long): KisiDetay? = try {
+    fun detay(c: Context, id: Long): KisiDetay? { return try {
         var ad = ""; var soyad = ""; var sirket = ""; var gorunen = ""; var yildiz = false
         val tel = mutableListOf<Telefon18>(); val ep = mutableListOf<String>()
         c.contentResolver.query(ContentUris.withAppendedId(ContactsContract.Contacts.CONTENT_URI, id),
@@ -59,7 +59,7 @@ object Rehber {
         }
         if (ad.isEmpty() && soyad.isEmpty()) ad = gorunen
         KisiDetay(id, ad, soyad, sirket, tel, ep, yildiz, gorunen)
-    } catch (_: Exception) { null }
+    } catch (_: Exception) { null } }
 
     private fun hamKisiler(c: Context, id: Long): List<Long> {
         val l = mutableListOf<Long>()
@@ -70,7 +70,7 @@ object Rehber {
     }
 
     /** Yeni kişi ya da düzenleme. Dönen değer kişinin id'si (hata olursa null). */
-    fun kaydet(c: Context, eski: KisiDetay?, ad: String, soyad: String, sirket: String, telefonlar: List<Telefon18>, epostalar: List<String>): Long? = try {
+    fun kaydet(c: Context, eski: KisiDetay?, ad: String, soyad: String, sirket: String, telefonlar: List<Telefon18>, epostalar: List<String>): Long? { return try {
         val ops = ArrayList<ContentProviderOperation>()
         val tel = telefonlar.filter { it.numara.isNotBlank() }
         val ep = epostalar.map { it.trim() }.filter { it.isNotEmpty() }
@@ -107,7 +107,7 @@ object Rehber {
             c.contentResolver.applyBatch(ContactsContract.AUTHORITY, ops)
             eski.id
         }
-    } catch (e: Exception) { android.util.Log.w("Rehber", "kaydet", e); null }
+    } catch (e: Exception) { android.util.Log.w("Rehber", "kaydet", e); null } }
 
     fun sil(c: Context, idler: Collection<Long>): Int {
         var n = 0
@@ -125,9 +125,12 @@ object Rehber {
     /** Favorilerin sırası: telefonun rehberindeki "sabitleme" sırasına yazılır. */
     fun sirala(c: Context, idler: List<Long>) {
         try {
-            val v = ContentValues()
-            idler.forEachIndexed { i, id -> v.put(id.toString(), i + 1) }
-            c.contentResolver.update(ContactsContract.PinnedPositions.UPDATE_URI, v, null, null)
+            if (android.os.Build.VERSION.SDK_INT >= 31) idler.forEachIndexed { i, id -> ContactsContract.PinnedPositions.pin(c.contentResolver, id, i + 1) }
+            else {
+                val v = ContentValues()
+                idler.forEachIndexed { i, id -> v.put(id.toString(), i + 1) }
+                c.contentResolver.update(Uri.parse("content://com.android.contacts/pinned_position_update"), v, null, null)
+            }
         } catch (e: Exception) { android.util.Log.w("Rehber", "sirala", e) }
     }
 
