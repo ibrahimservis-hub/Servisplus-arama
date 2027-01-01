@@ -774,7 +774,7 @@ fun OdakOzet(a: AnaEkran) {
         if (ozet == null || o == null) { Yazi("Henüz biten bir odak yok", 17.sp, Ik.alt, modifier = Modifier.padding(32.dp)); return }
         val izler = remember { OdakDepo.izler().filter { it.odak == o.id && it.zaman in ozet.second..ozet.third } }
         val red = izler.filter { it.tur == "red" }
-        val gruplar = red.groupBy { Numara.sade(it.numara) }.values.map { l -> l.first() to l }
+        val gruplar = red.groupBy { Numara.sade(it.numara).ifEmpty { it.ad ?: "" } }.values.map { l -> l.first() to l }
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 40.dp)) {
             item {
                 Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -804,7 +804,7 @@ fun OdakOzet(a: AnaEkran) {
                         Yazi(ilk.ad ?: Numara.guzel(ilk.numara), 15.5.sp, Ik.yazi, FontWeight.SemiBold)
                         Yazi(Zaman.saat(ilk.zaman) + " · ${l.size} kez" + if (l.any { it.mesaj }) " · mesaj gitti" else "", 12.5.sp, Ik.alt)
                     }
-                    Row(Modifier.clip(RoundedCornerShape(16.dp)).background(Ik.yesil.copy(alpha = 0.2f)).clickable { a.ara(ilk.numara) }.padding(horizontal = 14.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    if (ilk.numara.isNotBlank()) Row(Modifier.clip(RoundedCornerShape(16.dp)).background(Ik.yesil.copy(alpha = 0.2f)).clickable { a.ara(ilk.numara) }.padding(horizontal = 14.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                         CizgiIkon("tel_dolu", 15.dp, Ik.yesil); Spacer(Modifier.width(6.dp)); Yazi("Ara", 13.5.sp, Ik.yesil, FontWeight.Bold)
                     }
                 }

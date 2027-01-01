@@ -30,6 +30,19 @@ object TestKancasi {
         // 1.22: "ac"/"kapat" Rahatsız etmeyin eşlemesi; test_odak_mod "is,sustur"
         i.getStringExtra("test_odak_esle")?.let { v -> OdakDepo.baslat(a); OdakDepo.zenEsle = v == "ac"; OdakYonet.guncelle(a) }
         i.getStringExtra("test_odak_mod")?.let { v -> val p = v.split(","); OdakDepo.baslat(a); OdakDepo.odak(p[0])?.let { o -> OdakDepo.kaydet(o.copy(kisiMod = p.getOrElse(1) { "izin" })); OdakYonet.guncelle(a) } }
+        // 1.22 WhatsApp: test_wa "ac"/"kapat"; test_wa_arama "Arayan Adı" (WhatsApp'ın gelen arama bildirimi gibi)
+        i.getStringExtra("test_wa")?.let { v -> OdakDepo.baslat(a); OdakDepo.waAcik = v == "ac" }
+        i.getStringExtra("test_wa_arama")?.let { ad ->
+            OdakYonet.kanallar(a)
+            val pi = { eylem: String, kod: Int -> android.app.PendingIntent.getBroadcast(a, kod, Intent(a, OdakAlici::class.java).setAction(eylem).putExtra("ad", ad), android.app.PendingIntent.FLAG_IMMUTABLE or android.app.PendingIntent.FLAG_UPDATE_CURRENT) }
+            val n = android.app.Notification.Builder(a, OdakYonet.KANAL_OZET).setSmallIcon(R.drawable.odak_ay).setContentTitle(ad).setContentText("Gelen sesli arama")
+                .setCategory(android.app.Notification.CATEGORY_CALL).setOngoing(true)
+                .addExtras(android.os.Bundle().apply { putBoolean("test_wa", true) })
+                .addAction(android.app.Notification.Action.Builder(null, "Reddet", pi("net.servisplus.arama.TEST_WA_RED", 4398)).build())
+                .addAction(android.app.Notification.Action.Builder(null, "Cevapla", pi("net.servisplus.arama.TEST_WA_CEVAP", 4397)).build())
+                .build()
+            a.getSystemService(android.app.NotificationManager::class.java).notify(4399, n)
+        }
         if (i.hasExtra("test_odak_sayfa")) OdakSayfa.ac(i.getStringExtra("test_odak_sayfa")?.ifEmpty { null })
         i.getStringExtra("test_sayfa")?.let { s ->
             a.sayfa.value = if (s == "a_hat:ilk") "a_hat:" + (Veri.hatlar(a).firstOrNull()?.anahtar ?: "tek") else s

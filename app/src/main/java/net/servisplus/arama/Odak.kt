@@ -105,6 +105,9 @@ object OdakDepo {
     var kutucukSoruldu: Boolean get() = p.getBoolean("kutucukSor", false); set(v) { p.edit().putBoolean("kutucukSor", v).apply() }
     /** 1.22: odaklar telefonun Rahatsız etmeyin kurallarıyla eşlensin */
     var zenEsle: Boolean get() = p.getBoolean("zenEsle", false); set(v) { p.edit().putBoolean("zenEsle", v).apply(); degisti() }
+    /** 1.22: WhatsApp aramaları da odağa uysun */
+    var waAcik: Boolean get() = p.getBoolean("waAcik", false); set(v) { p.edit().putBoolean("waAcik", v).apply(); degisti() }
+    var waIstendi: Boolean get() = p.getBoolean("waIstendi", false); set(v) { p.edit().putBoolean("waIstendi", v).apply() }
     var zenIstendi: Boolean get() = p.getBoolean("zenIstendi", false); set(v) { p.edit().putBoolean("zenIstendi", v).apply() }
     fun zenKural(id: String): String? = p.getString("zk_$id", null)
     fun zenKuralYaz(id: String, kural: String?, imza: String?) { p.edit().apply { if (kural == null) { remove("zk_$id"); remove("zi_$id") } else { putString("zk_$id", kural); putString("zi_$id", imza) } }.apply() }
@@ -387,6 +390,7 @@ class OdakAlici : BroadcastReceiver() {
         OdakDepo.baslat(c)
         when (i.action) {
             "net.servisplus.arama.ODAK_KAPAT" -> OdakYonet.kapat(c)
+            "net.servisplus.arama.TEST_WA_RED" -> { android.util.Log.i("OdakWhatsApp", "TEST_WA_REDDEDILDI " + i.getStringExtra("ad")); c.getSystemService(NotificationManager::class.java).cancel(4399) }
             NotificationManager.ACTION_AUTOMATIC_ZEN_RULE_STATUS_CHANGED -> OdakZen.durumDegisti(c, i)
             else -> OdakYonet.guncelle(c)
         }

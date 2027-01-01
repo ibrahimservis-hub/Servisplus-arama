@@ -179,6 +179,16 @@
                 <action android:name="android.intent.action.TIMEZONE_CHANGED" />
             </intent-filter>
         </receiver>
+        <!-- 1.22: WhatsApp aramaları: gelen arama bildirimindeki Reddet (kullanıcı Bildirim erişimi verir) -->
+        <service
+            android:name=".OdakBildirimDinleyici"
+            android:exported="true"
+            android:label="Telefon · Odak"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+        </service>
         <!-- 1.22: telefonun ayarından Rahatsız etmeyin kuralı açılıp kapatılınca (yalnız bu uygulamaya gönderilir) -->
         <receiver android:name=".OdakZenAlici" android:exported="true">
             <intent-filter>

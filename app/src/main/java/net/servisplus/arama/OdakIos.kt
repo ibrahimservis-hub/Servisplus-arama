@@ -166,12 +166,15 @@ fun OdakListeIos(a: AnaEkran) {
     var yenile by remember { mutableStateOf(0) }
     devamEdince {
         if (OdakDepo.zenIstendi && OdakZen.erisimVar(c)) { OdakDepo.zenIstendi = false; OdakDepo.zenEsle = true; OdakYonet.guncelle(c) }
+        if (OdakDepo.waIstendi && OdakWhatsApp.erisimVar(c)) { OdakDepo.waIstendi = false; OdakDepo.waAcik = true }
         yenile++
     }
     val acik = remember(surum, yenile) { OdakYonet.acik(c) }
     val odaklar = remember(surum) { OdakDepo.odaklar() }
     val zenAcik = remember(surum, yenile) { OdakZen.acik(c) }
+    val waAcik = remember(surum, yenile) { OdakWhatsApp.acik(c) }
     var izinSor by remember { mutableStateOf(false) }
+    var waSor by remember { mutableStateOf(false) }
     val kaydir = rememberScrollState()
     Sayfa {
         Ust("Ayarlar", "Odak", { a.geri() }, baslikGorunur = kaydir.value > 90) {
@@ -201,6 +204,13 @@ fun OdakListeIos(a: AnaEkran) {
                 else "Açarsan bir odak açılınca telefonun Rahatsız etmeyin modu da açılır, diğer uygulamaların bildirimleri susar ve odaklar telefonun Ayarlar'ında görünür.")
             Spacer(Modifier.height(26.dp))
             GGrup {
+                val waDegis = { on: Boolean -> if (!on) OdakDepo.waAcik = false else if (OdakWhatsApp.erisimVar(c)) OdakDepo.waAcik = true else waSor = true }
+                Satir("WhatsApp Aramaları", ok = false, sol = { Karo(Color(0xFF25D366), "tel") }, tik = { waDegis(!waAcik) }, sag = { IosAnahtar(waAcik) { waDegis(it) } })
+            }
+            Dip(if (waAcik) "Odak açıkken izin verilmeyen biri WhatsApp'tan ararsa arama reddedilir. Kişiler, WhatsApp'ta görünen adla ya da numarayla eşleşir."
+                else "Açarsan odak açıkken izin verilmeyen biri WhatsApp'tan arayınca arama reddedilir. Bunun için telefonun ayarında bir kez Bildirim erişimi vermen gerekir.")
+            Spacer(Modifier.height(26.dp))
+            GGrup {
                 Satir("Denetim Merkezi Düğmesi", if (OdakDepo.kutucukEkli) "Eklendi" else "Ekle", detayRenk = if (OdakDepo.kutucukEkli) Gr.gri else Ik.mavi) {
                     OdakYonet.kutucukEkleSor(a) { ok -> if (!ok && !OdakDepo.kutucukEkli) android.widget.Toast.makeText(a, "Kontrol panelini aşağı çek, kalem simgesine dokun ve Odak düğmesini sürükleyip ekle.", android.widget.Toast.LENGTH_LONG).show() }
                 }
@@ -215,6 +225,13 @@ fun OdakListeIos(a: AnaEkran) {
         }
     }
     ZenIzinPenceresi(izinSor) { izinSor = false }
+    if (waSor) AlertDialog(
+        onDismissRequest = { waSor = false }, containerColor = Ik.kutu,
+        title = { Yazi("Bildirim erişimi", 17.sp, Ik.yazi, FontWeight.SemiBold) },
+        text = { Yazi("WhatsApp aramasını görüp reddedebilmek için açılan sayfada “Telefon · Odak”u bulup izni aç, sonra geri dön. Uygulama yalnız WhatsApp'ın gelen arama bildirimine bakar.", 14.sp, Ik.alt, satir = 7) },
+        confirmButton = { TextButton(onClick = { OdakDepo.waIstendi = true; waSor = false; OdakWhatsApp.erisimSayfasi(c) }) { Yazi("Ayarlara git", 16.sp, Ik.mavi, FontWeight.SemiBold) } },
+        dismissButton = { TextButton(onClick = { waSor = false }) { Yazi("Vazgeç", 16.sp, Ik.mavi) } }
+    )
 }
 
 // ================================================================ ODAK SAYFASI
