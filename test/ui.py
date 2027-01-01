@@ -31,6 +31,8 @@ eylem, metin = sys.argv[1], sys.argv[2]
 p = bul(metin)
 if p is None:
     print("BULUNAMADI:", metin); sys.exit(1)
+if eylem == "yer":
+    print(p[0], p[1]); sys.exit(0)
 if eylem == "tap":
     subprocess.run(["adb", "shell", "input", "tap", str(p[0]), str(p[1])])
 elif eylem == "long":

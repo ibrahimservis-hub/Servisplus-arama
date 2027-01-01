@@ -39,57 +39,163 @@ adb logcat -c
 # Örnek rehber ve arama geçmişi
 python3 test/veri.py
 
-# --- 1.16: iPhone düzeni, önce koyu mod ---
+# ================= 1.18: gerçek telefon uygulaması gibi her işlem =================
+kayit() { echo "$*" >> $S/${ON}-sonuc.txt; echo "SONUC: $*"; }
+kisisay() { adb shell content query --uri content://com.android.contacts/contacts --projection _id 2>/dev/null | grep -c "Row"; }
+kisi() { adb shell "content query --uri content://com.android.contacts/contacts --projection display_name:starred:pinned" 2>/dev/null | grep -i "$1" | tr -d '\r'; }
+aramasay() { adb shell content query --uri content://call_log/calls --projection _id 2>/dev/null | grep -c "Row"; }
+klavyeKapat() { adb shell input keyevent 111; sleep 1; }
 adb shell cmd uimode night yes; sleep 2
-ac --es test_sekme telefon; cek son-aramalar
-dokun "Düzenle" 1; cek son-aramalar-duzenle; dokun "Bitti" 1
-ac --es test_sekme tuslar; adb shell input tap 540 1300; adb shell input tap 300 1300; cek tuslar
-ac --es test_sekme gecmis; cek gecmis
-ac --es test_sekme rehber; cek kisiler
+
+# --- KİŞİLER: yeni kişi ---
+ac --es test_sekme kisiler; cek kisiler
+kayit "Başta rehberde $(kisisay) kişi"
+dokun "Yeni kişi"; cek kisi-formu-bos
+dokun "Ad" 1; adb shell input text "Deniz"; dokun "Soyad" 1; adb shell input text "Aksoy"; dokun "Şirket" 1; adb shell input text "Kombi%sServis"
+dokun "Telefon" 1; adb shell input text "05551112233"; klavyeKapat
+dokun "telefon ekle" 1; dokun "Telefon" 1; adb shell input text "02125550000"; klavyeKapat
+dokun "cep" 1
+cek kisi-formu-dolu
+dokun "Bitti" 3; cek kisi-karti-yeni
+kayit "Yeni kişi rehberde: [$(kisi 'Deniz Aksoy')]"
+# --- düzenle ---
+dokun "Düzenle"; cek kisi-duzenle
+dokun "Aksoy" 1; adb shell input keyevent KEYCODE_MOVE_END; for i in 1 2 3; do adb shell input keyevent 67; done; adb shell input text "su"; klavyeKapat
+dokun "Bitti" 3; cek kisi-karti-duzenlendi
+kayit "Düzenleme sonrası: [$(kisi 'Deniz Aks')]"
+dokun "Favorile" 2; cek kisi-karti-favori
+kayit "Favori olarak işaretlendi (starred=1 olmalı): [$(kisi 'Deniz Aksu')]"
+dokun "Paylaş" 3; cek kisi-paylas; adb shell input keyevent BACK; sleep 2
+dokun "Geri" 2
+
+# --- FAVORİLER ---
 ac --es test_sekme favoriler; cek favoriler
-ac --es test_sekme kayitlar; cek kayitlar-sekmesi
-ac --es test_sekme gecmis; dokun "Diğer seçenekler" 2; cek uc-nokta-menusu; adb shell input keyevent BACK; sleep 1
-ac --es test_sayfa ayarlar; cek ayarlar
-dokun "Gelişmiş ayarlar" 2; cek gelismis; adb shell input keyevent BACK; sleep 1; cek gelismis-geri
-for p in a_kapsul a_kayit a_yontem a_hatlar kurulum kayitlar; do ac --es test_sayfa $p; cek $p; done
-ac --es test_sayfa "bilgi:05324182790"; cek numara-bilgisi
-# --- Açık mod ---
+dokun "Favori ekle"; cek favori-sec
+dokun "Ali Demir" 2; cek favoriler-ali-eklendi
+kayit "Ali favori: [$(kisi 'Ali Demir')]"
+dokun "Düzenle"; cek favoriler-duzenle
+dokun "Yukarı taşı" 2; cek favoriler-sira-degisti
+kayit "Sıra (pinned): $(adb shell "content query --uri content://com.android.contacts/contacts --projection display_name:pinned --where starred=1" | tr -d '\r' | tr '\n' ' ')"
+dokun "Favoriden çıkar" 2; cek favoriler-cikarildi
+dokun "Bitti" 2
+uzun "Ahmet Yılmaz"; cek favori-basili-menu; adb shell input keyevent BACK; sleep 1
+
+# --- KİŞİLER: basılı tutma menüsü, toplu silme ---
+ac --es test_sekme kisiler
+uzun "Cem Arslan"; cek kisi-basili-menu; adb shell input keyevent BACK; sleep 1
+once=$(kisisay)
+dokun "Seç" 1; dokun "Burcu Şahin" 1; dokun "Cem Arslan" 1; cek kisiler-secim
+dokun "Sil (2)" 2; cek kisiler-sil-onay
+dokun "Sil" 3; cek kisiler-toplu-silindi
+kayit "Toplu silme: önce $once kişi, sonra $(kisisay) kişi. Burcu kaldı mı: [$(kisi Burcu)]"
+# --- kişi kartından silme ---
+dokun "Deniz Aksu" 2; cek kisi-karti-acildi
+adb shell input swipe 540 1900 540 400 300; sleep 1; adb shell input swipe 540 1900 540 400 300; sleep 1
+dokun "Kişiyi Sil" 2; cek kisi-sil-onay; dokun "Kişiyi Sil" 3; cek kisi-silindi
+kayit "Karttan silme, Deniz kaldı mı: [$(kisi Deniz)]"
+
+# --- SON ARAMALAR ---
+ac --es test_sekme telefon; cek son-aramalar
+uzun "Ayşe Kaya"; cek son-basili-menu; adb shell input keyevent BACK; sleep 1
+once=$(aramasay)
+dokun "Düzenle" 1; dokun "Ayşe Kaya" 1; cek son-secim
+dokun "Sil (1)" 2; cek son-sil-onay; dokun "Sil" 2; cek son-silindi
+kayit "Son aramalardan silme: önce $once, sonra $(aramasay) kayıt"
+dokun "Bitti" 1
+ac --es test_sayfa "bilgi:05551230000"; cek numara-karti-rehberde-yok
+dokun "Kaydet" 2; cek kisi-formu-numarali; dokun "Vazgeç" 1
+ac --es test_sayfa "bilgi:05324182790"; cek kisi-karti-ahmet
+
+# --- İNTERNETTEKİ NUMARA (tel: bağlantısı) VE DİĞER UYGULAMALARDAN GELEN ARAMA İSTEKLERİ ---
+adb shell input keyevent HOME; sleep 2
+kayit "Varsayılan: $(adb shell cmd role get-role-holders android.app.role.DIALER | tr -d '\r')"
+kayit "Tarayıcı tel: (DIAL+BROWSABLE) açan: $(adb shell cmd package resolve-activity --brief -a android.intent.action.DIAL -c android.intent.category.BROWSABLE -d tel:05551234567 | tail -1 | tr -d '\r')"
+kayit "tel: (VIEW+BROWSABLE) açan: $(adb shell cmd package resolve-activity --brief -a android.intent.action.VIEW -c android.intent.category.BROWSABLE -d tel:05551234567 | tail -1 | tr -d '\r')"
+kayit "Tuş takımı (DIAL) açan: $(adb shell cmd package resolve-activity --brief -a android.intent.action.DIAL | tail -1 | tr -d '\r')"
+kayit "Arama geçmişi (VIEW calls) açan: $(adb shell cmd package resolve-activity --brief -a android.intent.action.VIEW -t vnd.android.cursor.dir/calls | tail -1 | tr -d '\r')"
+adb shell am start -a android.intent.action.DIAL -c android.intent.category.BROWSABLE -d tel:05551234567 >/dev/null; sleep 3; cek tarayicidan-tel-baglantisi
+kayit "Tel bağlantısından sonra öndeki ekran: $(adb shell dumpsys activity activities | grep -m1 topResumedActivity | tr -d '\r')"
+adb shell input keyevent HOME; sleep 1
+adb shell am start -a android.intent.action.VIEW -d tel:05324182790 >/dev/null; sleep 3; cek view-tel
+kayit "Kısayollar: $(adb shell dumpsys shortcut | grep -o 'id=tuslar\|id=kisiler\|id=kayitlar' | sort -u | tr '\n' ' ')"
+
+# --- TUŞ KODU *#06# ---
+ac --es test_sekme tuslar
+for k in "*" "#" "0" "6" "#"; do python3 test/ui.py tap "$k" >/dev/null; sleep 0.5; done; sleep 2; cek tus-kodu-imei
+dokun "Kapat" 1
+
+# --- CEVAPSIZ ARAMA BİLDİRİMİ ---
+adb shell input keyevent HOME; sleep 1
+adb emu gsm call 05441112233; sleep 6; adb emu gsm cancel 05441112233; sleep 5
+adb shell cmd statusbar expand-notifications; sleep 2; cek cevapsiz-bildirim
+kayit "Cevapsız bildirimi bizde mi (1+ olmalı): $(adb shell dumpsys notification --noredact | grep -c 'cevapsiz_arama')"
+adb shell cmd statusbar collapse; sleep 1
+
+# --- GELEN ARAMA (ekran açık): Sessiz, mesajla reddet ---
+ac --es test_sekme telefon
+adb emu gsm call 05324182790; sleep 5; cek gelen-acik
+dokun "Sessiz" 1; cek gelen-sessize-alindi
+dokun "Mesaj" 2; cek gelen-mesaj-sayfasi
+dokun "Özel mesaj yaz..." 1; adb shell input text "Toplantidayim%sbirazdan%sararim"; sleep 1; cek gelen-ozel-mesaj
+dokun "Gönder" 3; cek mesajla-reddedildi
+kayit "Mesajla reddetme günlüğü: $(adb logcat -d | grep -i 'RespondViaSms\|rejectCall\|sendTextMessage' | tail -4 | tr -d '\r' | cut -c1-220 | tr '\n' ' | ')"
+adb emu gsm cancel 05324182790; sleep 3
+
+# --- GÖRÜŞME: her düğme ---
+adb emu gsm call 05324182790; sleep 5
+dokunYa "Cevapla" 810 2088 4; cek gorusme
+dokun "Hoparlör" 1; cek gorusme-hoparlor; dokun "Hoparlör" 1
+dokun "Sessiz" 1; cek gorusme-sessiz; dokun "Sessiz" 1
+dokun "Beklet" 3; cek gorusme-beklet; dokun "Beklet" 3; cek gorusme-devam
+dokun "Tuş takımı" 1; cek gorusme-tus-takimi; dokun "Tuş takımı" 1
+dokun "Kayıt" 2; cek gorusme-kayit-durdu; dokun "Kayıt" 2; cek gorusme-kayit-basladi
+sleep 4
+dokun "Kişiler" 3; cek gorusmede-kisiler
+adb shell input tap 470 187; sleep 3; cek kapsulle-geri
+dokunYa "Görüşmeyi bitir" 540 2180 0.8; n=$((n+1)); adb exec-out screencap -p > $S/$(printf "%s%02d-%s.png" $ON $n arama-sonu-ozet); echo "FOTO arama-sonu-ozet"
+sleep 3; adb emu gsm cancel 05324182790; sleep 2
+
+# --- GELEN ARAMA (ekran kilitli): kaydırarak cevapla ---
+adb shell input keyevent 26; sleep 3
+adb emu gsm call 05449021735; sleep 7; cek gelen-kilitli
+kayit "Kilit ekranı açık mı: $(adb shell dumpsys window | grep -m1 -o 'mDreamingLockscreen=[a-z]*\|isKeyguardShowing=[a-z]*\|mShowingLockscreen=[a-z]*' | tr -d '\r')"
+yer=$(python3 test/ui.py yer "Kaydırarak cevapla")
+if [ -n "$yer" ] && [ "${yer#BULUNAMADI}" = "$yer" ]; then set -- $yer; adb shell input swipe $1 $2 1040 $2 700; kayit "Kaydırıcı bulundu ($yer), kaydırıldı"; else kayit "Kaydırıcı görünmedi (ekran kilitli sayılmadı)"; python3 test/ui.py tap "Cevapla"; fi
+sleep 5; cek kilitliyken-cevaplandi
+kayit "Kaydırınca görüşme: $(adb shell dumpsys telecom | grep -m3 -o 'state=[A-Z]*' | tr '\n' ' ')"
+sleep 3; dokunYa "Görüşmeyi bitir" 540 2180 2
+adb emu gsm cancel 05449021735; sleep 2
+adb shell wm dismiss-keyguard; adb shell input keyevent 82; sleep 2
+
+# --- KAYITLAR: dinle, paylaş, toplu sil ---
+ac --es test_sekme kayitlar; cek kayitlar
+kayit "Kayıt sayısı: $(adb shell run-as $PK ls files/gorusmeler 2>/dev/null | wc -l)"
+dokun "Dinle" 2; cek kayit-caliyor
+dokun "Durdur" 1
+uzun "Ahmet Yılmaz"; cek kayit-basili-menu; adb shell input keyevent BACK; sleep 1
+dokun "Seç" 1; dokun "Tümünü Seç" 1; cek kayitlar-tumu-secili
+dokun "Paylaş" 3; cek kayit-paylas; adb shell input keyevent BACK; sleep 2
+dokun "Sil (" 2; cek kayit-sil-onay; dokun "Sil" 2; cek kayitlar-silindi
+kayit "Silmeden sonra kayıt dosyası: $(adb shell run-as $PK ls files/gorusmeler 2>/dev/null | wc -l)"
+
+# --- AÇIK MOD ---
 adb shell cmd uimode night no; sleep 2
 ac --es test_sekme telefon; cek acik-son-aramalar
+dokun "Düzenle" 1; dokun "Bülent Usta" 1; cek acik-son-duzenle; dokun "Bitti" 1
+ac --es test_sekme kisiler; cek acik-kisiler
+dokun "Seç" 1; dokun "Ali Demir" 1; cek acik-kisiler-secim; dokun "Vazgeç" 1
+dokun "Yeni kişi"; cek acik-kisi-formu; dokun "Vazgeç" 1
+ac --es test_sayfa "bilgi:05324182790"; cek acik-kisi-karti
+ac --es test_sekme favoriler; cek acik-favoriler; dokun "Düzenle" 1; cek acik-favoriler-duzenle; dokun "Bitti" 1
 ac --es test_sekme tuslar; cek acik-tuslar
-ac --es test_sekme rehber; cek acik-kisiler
-ac --es test_sekme favoriler; cek acik-favoriler
 ac --es test_sekme kayitlar; cek acik-kayitlar
 ac --es test_sayfa ayarlar; cek acik-ayarlar
-ac --es test_sayfa a_kayit; cek acik-a_kayit
-ac --es test_sayfa "bilgi:05324182790"; cek acik-numara-bilgisi
-ac --es test_sayfa kurulum; cek acik-kurulum
 adb shell cmd uimode night yes; sleep 2
 
-# --- Gelen arama ---
-ac --es test_sekme tuslar
-adb emu gsm call 05324182790; sleep 4; cek gelen-arama
-adb shell input tap 810 2088; sleep 4; cek gorusme
-sleep 3; cek gorusme-kayit-suruyor
-dokunYa "Tuş takımı" 860 1950 2; cek gorusme-tus-takimi; dokunYa "Tuş takımı" 860 1950 1
-adb shell input keyevent HOME; sleep 3; cek kapsul-konusma
-adb shell input tap 470 187; sleep 3; cek kapsul-dokun-geri
-python3 test/ui.py tap "Görüşmeyi bitir" || adb shell input tap 540 2180; sleep 0.8; n=$((n+1)); adb exec-out screencap -p > $S/$(printf "%s%02d-%s.png" $ON $n gorusme-bitti); echo "FOTO gorusme-bitti"
-sleep 3; cek ozet-kapandi
-adb emu gsm cancel 05324182790; sleep 2
-
-# --- Başka işteyken gelen arama ---
-adb shell input keyevent HOME; sleep 2
-adb emu gsm call 05337776655; sleep 5; adb shell input keyevent HOME; sleep 3; cek kapsul-gelen
-adb shell input swipe 540 250 540 20 200; sleep 2; cek kapsul-gelen-serit-kalkinca
-adb emu gsm cancel 05337776655; sleep 3; cek kapsul-kalkti
-
-# --- Giden arama ---
-adb shell am start -a android.intent.action.DIAL -d tel:05321234567 >/dev/null; sleep 3; cek giden-numara
-python3 test/ui.py tap "Hat 1" || python3 test/ui.py tap "Ara"; sleep 5; cek giden-arama
-python3 test/ui.py tap "Görüşmeyi bitir"; sleep 2
-ac --es test_sekme gecmis; cek gecmis-son
-ac --es test_sekme kayitlar; cek kayitlar-son
+# --- Son Aramalar: Tümünü temizle ---
+ac --es test_sekme telefon
+dokun "Düzenle" 1; dokun "Temizle" 2; cek temizle-onay; dokun "Tümünü Temizle" 2; cek temizlendi
+kayit "Temizledikten sonra arama geçmişi: $(aramasay) kayıt"
 
 adb logcat -d > $S/${ON}-logcat.txt
 grep -B2 -A25 "FATAL EXCEPTION" $S/${ON}-logcat.txt | head -150 > $S/${ON}-hatalar.txt
