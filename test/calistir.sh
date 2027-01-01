@@ -106,7 +106,7 @@ uzun "Ayşe Kaya"; cek son-basili-menu; adb shell input keyevent BACK; sleep 1
 once=$(aramasay)
 # kaydırma: sola Sil, sağa Engelle
 yer=$(python3 test/ui.py yer "Bülent Usta"); set -- $yer; adb shell input swipe 800 $2 480 $2 250; sleep 2; cek son-sola-kaydir
-yer=$(python3 test/ui.py yer "07:56"); set -- $yer; adb shell input tap 300 $2; sleep 2; cek son-acikken-dokun-kapandi
+yer=$(python3 test/ui.py yer "Bülent Usta"); set -- $yer; adb shell input tap 300 $2; sleep 2; cek son-acikken-dokun-kapandi
 kayit "Açık satıra dokununca arama başladı mı (0 olmalı): $(adb shell dumpsys telecom | grep -c 'state=ACTIVE\|state=DIALING')"
 yer=$(python3 test/ui.py yer "Bülent Usta"); set -- $yer; adb shell input swipe 200 $2 520 $2 250; sleep 2; cek son-saga-kaydir
 python3 test/ui.py tap "Engelle" >/dev/null; sleep 2; cek son-kaydirip-engellendi
