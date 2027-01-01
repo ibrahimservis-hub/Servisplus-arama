@@ -24,6 +24,8 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
@@ -522,3 +524,51 @@ fun IosEngellenenler(a: AnaEkran) {
         silSor = false; Rehber.engelKaldir(c, secili.toList()); secili.clear(); secim = false; yenile++
     }
 }
+
+// ---------------------------------------------------------------- KAYDIRMA (1.19)
+/**
+ * İbrahim: "rehberde ve son aramalarda sağa sola çektiğimde silme ve engelleme olsun".
+ * Sola çek: sağda kırmızı Sil. Sağa çek: solda turuncu Engelle. Sonuna kadar çekince doğrudan yapar.
+ */
+@Composable
+fun KaydirSatir(engelYazi: String?, engelle: (() -> Unit)?, sil: (() -> Unit)?, etkin: Boolean = true, icerik: @Composable () -> Unit) {
+    val yog = androidx.compose.ui.platform.LocalDensity.current
+    val dugme = with(yog) { 92.dp.toPx() }
+    var x by remember { mutableStateOf(0f) }
+    var gen by remember { mutableStateOf(1f) }
+    LaunchedEffect(etkin) { if (!etkin) x = 0f }
+    Box(Modifier.fillMaxWidth().onSizeChanged { gen = it.width.toFloat() }) {
+        if (x > 0f && engelle != null) Box(Modifier.matchParentSize().background(Color(0xFFFF9500)).clickable { x = 0f; engelle() }, contentAlignment = Alignment.CenterStart) {
+            Column(Modifier.width(92.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                CizgiIkon("yasak", 20.dp, Color.White, 2f); Spacer(Modifier.height(3.dp)); Yazi(engelYazi ?: "Engelle", 13.sp, Color.White, FontWeight.SemiBold)
+            }
+        }
+        if (x < 0f && sil != null) Box(Modifier.matchParentSize().background(Ik.kirmizi).clickable { x = 0f; sil() }, contentAlignment = Alignment.CenterEnd) {
+            Column(Modifier.width(92.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                CizgiIkon("cop", 20.dp, Color.White, 2f); Spacer(Modifier.height(3.dp)); Yazi("Sil", 13.sp, Color.White, FontWeight.SemiBold)
+            }
+        }
+        Box(
+            Modifier.offset { androidx.compose.ui.unit.IntOffset(x.toInt(), 0) }.fillMaxWidth().background(Ik.zemin)
+                .pointerInput(etkin, engelle != null, sil != null) {
+                    if (!etkin) return@pointerInput
+                    androidx.compose.foundation.gestures.detectHorizontalDragGestures(
+                        onDragEnd = {
+                            when {
+                                x > gen * 0.6f && engelle != null -> { x = 0f; engelle() }
+                                x < -gen * 0.6f && sil != null -> { x = 0f; sil() }
+                                x > dugme * 0.6f -> x = dugme
+                                x < -dugme * 0.6f -> x = -dugme
+                                else -> x = 0f
+                            }
+                        },
+                        onDragCancel = { x = 0f }
+                    ) { _, d ->
+                        val yeni = x + d
+                        x = when { yeni > 0 && engelle == null -> 0f; yeni < 0 && sil == null -> 0f; else -> yeni.coerceIn(-gen, gen) }
+                    }
+                }
+        ) { icerik() }
+    }
+}
+

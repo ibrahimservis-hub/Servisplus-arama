@@ -83,6 +83,10 @@ uzun "Ahmet Yılmaz"; cek favori-basili-menu; adb shell input keyevent BACK; sle
 # --- KİŞİLER: basılı tutma menüsü, toplu silme ---
 ac --es test_sekme kisiler
 uzun "Cem Arslan"; cek kisi-basili-menu; adb shell input keyevent BACK; sleep 1
+yer=$(python3 test/ui.py yer "Ali Demir"); set -- $yer; adb shell input swipe 800 $2 480 $2 250; sleep 2; cek kisi-sola-kaydir
+yer=$(python3 test/ui.py yer "Ali Demir"); set -- $yer; adb shell input tap 300 $2; sleep 2; adb shell input keyevent BACK; sleep 1
+ac --es test_sekme kisiler
+yer=$(python3 test/ui.py yer "Ali Demir"); set -- $yer; adb shell input swipe 200 $2 520 $2 250; sleep 2; cek kisi-saga-kaydir
 once=$(kisisay)
 dokun "Seç" 1; dokun "Burcu Şahin" 1; dokun "Cem Arslan" 1; cek kisiler-secim
 dokun "Sil (2)" 2; cek kisiler-sil-onay
@@ -100,6 +104,14 @@ dokun "Kapat" 1; ac --es test_sekme telefon; cek son-aramalar
 kayit "Tel kartı Kapat sonrası görünüyor mu (0 olmalı): $(python3 test/ui.py has 'İnternette bir numaraya' | grep -c TAMAM)"
 uzun "Ayşe Kaya"; cek son-basili-menu; adb shell input keyevent BACK; sleep 1
 once=$(aramasay)
+# kaydırma: sola Sil, sağa Engelle
+yer=$(python3 test/ui.py yer "Bülent Usta"); set -- $yer; adb shell input swipe 800 $2 480 $2 250; sleep 2; cek son-sola-kaydir
+yer=$(python3 test/ui.py yer "Bülent Usta"); set -- $yer; adb shell input tap 540 $2; sleep 1
+yer=$(python3 test/ui.py yer "Bülent Usta"); set -- $yer; adb shell input swipe 200 $2 520 $2 250; sleep 2; cek son-saga-kaydir
+python3 test/ui.py tap "Engelle" >/dev/null; sleep 2; cek son-kaydirip-engellendi
+yer=$(python3 test/ui.py yer "Bülent Usta"); set -- $yer; adb shell input swipe 200 $2 520 $2 250; sleep 2; python3 test/ui.py tap "Engeli kaldır" >/dev/null; sleep 2
+once=$(aramasay); yer=$(python3 test/ui.py yer "0312 555 21 40"); set -- $yer; adb shell input swipe 800 $2 480 $2 250; sleep 2; python3 test/ui.py tap "Sil" >/dev/null; sleep 2; cek son-kaydirip-silindi
+kayit "Kaydırıp silme: önce $once, sonra $(aramasay) arama kaydı"
 dokun "Düzenle" 1; dokun "Ayşe Kaya" 1; cek son-secim
 dokun "Sil (1)" 2; cek son-sil-onay; dokun "Sil" 2; cek son-silindi
 kayit "Son aramalardan silme: önce $once, sonra $(aramasay) kayıt"

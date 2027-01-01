@@ -326,8 +326,12 @@ private fun SonAramaSatiri(a: AnaEkran, g: Grup16, kayitlar: List<Gorusme>, duze
     val sira = remember(k.hesap) { Veri.hatSirasi(a, k.hesap) }
     val kayitVar = remember(kayitlar, k) { val s = Numara.sade(k.numara); kayitlar.any { Numara.sade(it.numara) == s && kotlin.math.abs(it.zaman - k.zaman) < 3 * 60_000 } }
     var menu by remember { mutableStateOf(false) }
+    var engelli by remember(k.numara) { mutableStateOf(k.numara.isNotBlank() && Rehber.engelliMi(c, k.numara)) }
     Box {
-        Column {
+        KaydirSatir(if (engelli) "Engeli kaldır" else "Engelle", if (k.numara.isBlank()) null else ({
+            if (Rehber.engelle(c, k.numara, !engelli)) { engelli = !engelli; android.widget.Toast.makeText(c, if (engelli) "Engellendi. Bu numara artık aramaz ve mesaj atamaz." else "Engel kaldırıldı", android.widget.Toast.LENGTH_SHORT).show() }
+        }), sil, etkin = !duzenle) {
+        Column(Modifier.background(Ik.zemin)) {
             Row(
                 Modifier.fillMaxWidth().combinedClickable(onClick = { if (duzenle) sec() else a.ara(k.numara) }, onLongClick = { if (duzenle) sec() else menu = true })
                     .padding(start = 16.dp, end = 12.dp, top = 9.dp, bottom = 9.dp),
@@ -358,6 +362,7 @@ private fun SonAramaSatiri(a: AnaEkran, g: Grup16, kayitlar: List<Gorusme>, duze
                 }
             }
             Cizgi(if (duzenle) 108 else 72)
+        }
         }
         IosMenu(menu, { menu = false }, listOfNotNull(
             MenuOgesi("Ara", "tel") { a.ara(k.numara) },
@@ -518,7 +523,11 @@ fun IosKisiler(a: AnaEkran) {
                         var menu by remember { mutableStateOf(false) }
                         val on = k.id in secili
                         Box {
-                            Column(Modifier.fillMaxWidth().combinedClickable(
+                            KaydirSatir(if (remember(k.numara, a.kisiler.value) { Rehber.engelliMi(c, k.numara) }) "Engeli kaldır" else "Engelle", if (k.numara.isBlank()) null else ({
+                                val e = Rehber.engelliMi(c, k.numara)
+                                if (Rehber.engelle(c, k.numara, !e)) { android.widget.Toast.makeText(c, if (!e) "${k.ad} engellendi" else "${k.ad} için engel kaldırıldı", android.widget.Toast.LENGTH_SHORT).show(); a.yenile() }
+                            }), { secili.clear(); secili.add(k.id); silSor = true }, etkin = !secim) {
+                            Column(Modifier.fillMaxWidth().background(Ik.zemin).combinedClickable(
                                 onClick = { if (secim) { if (on) secili.remove(k.id) else secili.add(k.id) } else a.git("kisi:" + k.id) },
                                 onLongClick = { if (secim) { if (on) secili.remove(k.id) else secili.add(k.id) } else menu = true }
                             )) {
@@ -529,6 +538,7 @@ fun IosKisiler(a: AnaEkran) {
                                     if (k.yildiz) { CizgiIkon("yildiz_dolu", 15.dp, Ik.alt); Spacer(Modifier.width(12.dp)) }
                                 }
                                 Cizgi(if (secim) 108 else 72)
+                            }
                             }
                             IosMenu(menu, { menu = false }, listOf(
                                 MenuOgesi("Ara", "tel") { a.ara(k.numara) },
