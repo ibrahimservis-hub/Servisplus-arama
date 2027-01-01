@@ -164,6 +164,9 @@ fun IosKisiDetay(a: AnaEkran, hedef: String) {
     val hatlar by a.hatlar
     var silSor by remember { mutableStateOf(false) }
     var gecmisSor by remember { mutableStateOf(false) }
+    var tasiSor by remember { mutableStateOf(false) }
+    val yerler = remember(id, yenile, kisiler) { id?.let { Rehber.kisiHesaplari(c, it) } ?: emptyList() }
+    val googleHesap = remember { Rehber.hesaplar(c).firstOrNull { it.tur == "com.google" } }
     val ad = d?.gorunen ?: ilkNumara?.let { Veri.adBul(c, it) }
     val ana = numaralar.firstOrNull() ?: ""
 
@@ -275,6 +278,19 @@ fun IosKisiDetay(a: AnaEkran, hedef: String) {
                 }
                 if (ana.isNotBlank()) { GrupCizgi(); EylemSatiri("Numarayı Kopyala") { kopyala(c, ana) } }
             }
+            if (d != null && yerler.isNotEmpty()) {
+                Spacer(Modifier.height(20.dp))
+                Grup {
+                    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp)) {
+                        Yazi("Kayıtlı olduğu yer", 13.sp, Ik.alt)
+                        Yazi(yerler.joinToString(", ") { it.etiket }, 16.sp, Ik.yazi)
+                    }
+                    if (googleHesap != null && yerler.none { it.tur == "com.google" }) {
+                        GrupCizgi()
+                        EylemSatiri("Gmail Hesabına Taşı") { tasiSor = true }
+                    }
+                }
+            }
             if (ana.isNotBlank()) {
                 var engelli by remember(ana, yenile) { mutableStateOf(Rehber.engelliMi(c, ana)) }
                 Spacer(Modifier.height(20.dp))
@@ -297,6 +313,18 @@ fun IosKisiDetay(a: AnaEkran, hedef: String) {
         if (Rehber.sil(c, listOf(d.id)) > 0) { Toast.makeText(c, "Kişi silindi", Toast.LENGTH_SHORT).show(); a.yenile(); a.geri() }
         else Toast.makeText(c, "Silinemedi. Bu kişi başka bir hesaptan geliyor olabilir.", Toast.LENGTH_LONG).show()
     }
+    if (tasiSor && d != null && googleHesap != null) AlertDialog(
+        onDismissRequest = { tasiSor = false }, containerColor = Ik.kutu,
+        title = { Yazi("Gmail hesabına taşınsın mı?", 17.sp, Ik.yazi, FontWeight.SemiBold) },
+        text = { Yazi("${d.gorunen} ${googleHesap.ad} hesabına kaydedilecek, telefondaki kopyası silinecek. Böylece telefon değişse de kaybolmaz.", 14.sp, Ik.alt, satir = 5) },
+        confirmButton = { TextButton(onClick = {
+            tasiSor = false
+            val yeni = Rehber.hesabaTasi(c, d.id, googleHesap)
+            if (yeni != null) { Toast.makeText(c, "Gmail hesabına taşındı", Toast.LENGTH_SHORT).show(); a.yenile(); a.geri(); a.git("kisi:$yeni") }
+            else Toast.makeText(c, "Taşınamadı", Toast.LENGTH_SHORT).show()
+        }) { Yazi("Taşı", 16.sp, Ik.mavi, FontWeight.SemiBold) } },
+        dismissButton = { TextButton(onClick = { tasiSor = false }) { Yazi("Vazgeç", 16.sp, Ik.mavi, FontWeight.SemiBold) } }
+    )
     if (gecmisSor) OnayPenceresi("Arama geçmişi silinsin mi?", "Bu kişiyle ${gecmis.size} arama kaydı geçmişten silinecek.", "Sil", { gecmisSor = false }) {
         gecmisSor = false; Rehber.gecmisSil(c, gecmis); a.yenile()
     }
@@ -330,9 +358,14 @@ fun IosKisiFormu(a: AnaEkran, hedef: String) {
     val telefonlar = remember { mutableStateListOf<Telefon18>().apply { eski?.telefonlar?.let { addAll(it) }; ekNumara?.let { n -> if (none { Numara.sade(it.numara) == Numara.sade(n) }) add(Telefon18(n, android.provider.ContactsContract.CommonDataKinds.Phone.TYPE_MOBILE)) }; if (isEmpty()) add(Telefon18("", android.provider.ContactsContract.CommonDataKinds.Phone.TYPE_MOBILE)) } }
     val epostalar = remember { mutableStateListOf<String>().apply { eski?.epostalar?.let { addAll(it) } } }
     var silSor by remember { mutableStateOf(false) }
+    val hesapListe = remember { Rehber.hesaplar(c) }
+    var hesap by remember { mutableStateOf(Rehber.varsayilanHesap(c, hesapListe)) }
+    var hesapMenu by remember { mutableStateOf(false) }
+    val kayitliYer = remember(id) { id?.let { Rehber.kisiHesaplari(c, it) } ?: emptyList() }
     val dolu = ad.isNotBlank() || soyad.isNotBlank() || sirket.isNotBlank() || telefonlar.any { it.numara.isNotBlank() }
     val kaydet = {
-        val sonuc = Rehber.kaydet(c, eski, ad, soyad, sirket, telefonlar.toList(), epostalar.toList())
+        if (eski == null) Rehber.hesapHatirla(c, hesap)
+        val sonuc = Rehber.kaydet(c, eski, ad, soyad, sirket, telefonlar.toList(), epostalar.toList(), hesap)
         if (sonuc == null) Toast.makeText(c, "Kaydedilemedi. Rehber izni açık mı?", Toast.LENGTH_LONG).show()
         else { a.yenile(); a.geri(); if (yeni || ekNumara != null) a.git("kisi:$sonuc") }
     }
@@ -345,6 +378,28 @@ fun IosKisiFormu(a: AnaEkran, hedef: String) {
                 FormAlani(ad, "Ad", KeyboardType.Text) { ad = it }; GrupCizgi()
                 FormAlani(soyad, "Soyad", KeyboardType.Text) { soyad = it }; GrupCizgi()
                 FormAlani(sirket, "Şirket", KeyboardType.Text) { sirket = it }
+            }
+            Spacer(Modifier.height(22.dp))
+            // 1.20: İbrahim "Gmail'e kaydetsin": yeni kişi varsayılan olarak Google hesabına, yer seçilebilir
+            Grup {
+                Box {
+                    Row(Modifier.fillMaxWidth().clickable(enabled = eski == null && hesapListe.size > 1) { hesapMenu = true }.padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Yazi(if (eski == null) "Kaydedilecek yer" else "Kayıtlı olduğu yer", 13.sp, Ik.alt)
+                            Yazi(if (eski == null) hesap.etiket else kayitliYer.joinToString(", ") { it.etiket }.ifBlank { "Telefon" }, 16.sp, Ik.yazi)
+                        }
+                        if (eski == null && hesapListe.size > 1) CizgiIkon("asagi", 18.dp, Ik.ipucu, 2f)
+                    }
+                    DropdownMenu(expanded = hesapMenu, onDismissRequest = { hesapMenu = false }, modifier = Modifier.background(Ik.kutu)) {
+                        hesapListe.forEach { h ->
+                            DropdownMenuItem(text = { Yazi((if (h == hesap) "✓  " else "     ") + h.etiket, 15.sp, Ik.yazi) }, onClick = { hesap = h; hesapMenu = false })
+                        }
+                    }
+                }
+                if (eski == null && hesap.tur == null) {
+                    GrupCizgi()
+                    Yazi("Telefona kaydedilen kişi yalnız bu telefonda durur; telefon değişirse ya da sıfırlanırsa kaybolur.", 12.5.sp, Ik.alt, modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp), satir = 3)
+                }
             }
             Spacer(Modifier.height(22.dp))
             Grup {

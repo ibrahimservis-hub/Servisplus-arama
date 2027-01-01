@@ -27,7 +27,72 @@ data class KisiDetay(
     val telefonlar: List<Telefon18>, val epostalar: List<String>, val yildiz: Boolean, val gorunen: String
 )
 
+/** Kişinin kaydedileceği yer. tur/ad null: yalnız telefonun hafızası. */
+data class Hesap(val tur: String?, val ad: String?) {
+    val etiket: String get() = when {
+        tur == null -> "Telefon"
+        tur == "com.google" -> "Google · $ad"
+        else -> (ad ?: tur)
+    }
+    val kisa: String get() = when { tur == null -> "Telefon"; tur == "com.google" -> "Gmail"; else -> ad ?: tur }
+}
+
 object Rehber {
+    val TELEFON = Hesap(null, null)
+
+    /** Kişi yazılabilen hesaplar: Google hesapları (ve rehber yükleyebilen diğerleri) + telefonun hafızası. */
+    fun hesaplar(c: Context): List<Hesap> {
+        val l = LinkedHashSet<Hesap>()
+        try {
+            val yazilabilir = android.content.ContentResolver.getSyncAdapterTypes()
+                .filter { it.authority == ContactsContract.AUTHORITY && it.supportsUploading() }.map { it.accountType }.toSet() + "com.google"
+            val am = android.accounts.AccountManager.get(c)
+            yazilabilir.forEach { t -> am.getAccountsByType(t).forEach { a -> l.add(Hesap(a.type, a.name)) } }
+        } catch (e: Exception) { android.util.Log.w("Rehber", "hesaplar", e) }
+        // Hesap listesi görünmezse rehberdeki Google kişilerinden bul
+        try {
+            c.contentResolver.query(RawContacts.CONTENT_URI, arrayOf(RawContacts.ACCOUNT_TYPE, RawContacts.ACCOUNT_NAME), "${RawContacts.ACCOUNT_TYPE}=? AND ${RawContacts.DELETED}=0", arrayOf("com.google"), null)?.use {
+                while (it.moveToNext()) it.getString(1)?.let { ad -> l.add(Hesap("com.google", ad)) }
+            }
+        } catch (_: Exception) {}
+        val google = l.filter { it.tur == "com.google" }.sortedBy { it.ad }
+        return google + l.filter { it.tur != "com.google" } + TELEFON
+    }
+
+    private fun tercih(c: Context) = c.getSharedPreferences("ayar18", Context.MODE_PRIVATE)
+    /** Yeni kişinin varsayılan yeri: son seçilen, yoksa ilk Google hesabı, yoksa telefon. */
+    fun varsayilanHesap(c: Context, liste: List<Hesap> = hesaplar(c)): Hesap {
+        val p = tercih(c); val t = p.getString("hesapTur", "-"); val a = p.getString("hesapAd", null)
+        if (t != "-") liste.firstOrNull { it.tur == (if (t == "") null else t) && it.ad == a }?.let { return it }
+        return liste.firstOrNull { it.tur == "com.google" } ?: TELEFON
+    }
+    fun hesapHatirla(c: Context, h: Hesap) { tercih(c).edit().putString("hesapTur", h.tur ?: "").putString("hesapAd", h.ad).apply() }
+
+    /** Kişinin kayıtlı olduğu yerler (bir kişi birden fazla hesapta olabilir). */
+    fun kisiHesaplari(c: Context, id: Long): List<Hesap> = try {
+        val l = LinkedHashSet<Hesap>()
+        c.contentResolver.query(RawContacts.CONTENT_URI, arrayOf(RawContacts.ACCOUNT_TYPE, RawContacts.ACCOUNT_NAME), "${RawContacts.CONTACT_ID}=? AND ${RawContacts.DELETED}=0", arrayOf(id.toString()), null)?.use {
+            while (it.moveToNext()) { val t = it.getString(0); l.add(if (t == null || t.contains("phone", true) || t.contains("local", true)) TELEFON else Hesap(t, it.getString(1))) }
+        }
+        l.toList()
+    } catch (_: Exception) { emptyList() }
+
+    /** Yalnız telefonda duran kişiyi Google hesabına taşır: hesapta yeni kaydı açar, telefondakini siler. Yeni id döner. */
+    fun hesabaTasi(c: Context, id: Long, h: Hesap): Long? {
+        val d = detay(c, id) ?: return null
+        val yeni = kaydet(c, null, d.ad, d.soyad, d.sirket, d.telefonlar, d.epostalar, h) ?: return null
+        if (d.yildiz) yildiz(c, yeni, true)
+        try {
+            val eskiHam = mutableListOf<Long>()
+            c.contentResolver.query(RawContacts.CONTENT_URI, arrayOf(RawContacts._ID, RawContacts.ACCOUNT_TYPE), "${RawContacts.CONTACT_ID}=?", arrayOf(id.toString()), null)?.use {
+                while (it.moveToNext()) if (it.getString(1) != h.tur) eskiHam.add(it.getLong(0))
+            }
+            eskiHam.forEach { r -> c.contentResolver.delete(ContentUris.withAppendedId(RawContacts.CONTENT_URI, r), null, null) }
+        } catch (e: Exception) { android.util.Log.w("Rehber", "tasi", e) }
+        // Silinen ham kayıt yüzünden kişi id'si değişebilir
+        return idBul(c, d.telefonlar.firstOrNull()?.numara) ?: yeni
+    }
+
     val TURLER = listOf(Phone.TYPE_MOBILE to "cep", Phone.TYPE_WORK to "iş", Phone.TYPE_HOME to "ev", Phone.TYPE_MAIN to "ana", Phone.TYPE_OTHER to "diğer")
     fun turAdi(t: Int) = TURLER.firstOrNull { it.first == t }?.second ?: "cep"
 
@@ -70,12 +135,12 @@ object Rehber {
     }
 
     /** Yeni kişi ya da düzenleme. Dönen değer kişinin id'si (hata olursa null). */
-    fun kaydet(c: Context, eski: KisiDetay?, ad: String, soyad: String, sirket: String, telefonlar: List<Telefon18>, epostalar: List<String>): Long? { return try {
+    fun kaydet(c: Context, eski: KisiDetay?, ad: String, soyad: String, sirket: String, telefonlar: List<Telefon18>, epostalar: List<String>, hesap: Hesap = TELEFON): Long? { return try {
         val ops = ArrayList<ContentProviderOperation>()
         val tel = telefonlar.filter { it.numara.isNotBlank() }
         val ep = epostalar.map { it.trim() }.filter { it.isNotEmpty() }
         if (eski == null) {
-            ops.add(ContentProviderOperation.newInsert(RawContacts.CONTENT_URI).withValue(RawContacts.ACCOUNT_TYPE, null).withValue(RawContacts.ACCOUNT_NAME, null).build())
+            ops.add(ContentProviderOperation.newInsert(RawContacts.CONTENT_URI).withValue(RawContacts.ACCOUNT_TYPE, hesap.tur).withValue(RawContacts.ACCOUNT_NAME, hesap.ad).build())
             fun ekle(mime: String, vararg d: Pair<String, Any?>) {
                 val b = ContentProviderOperation.newInsert(Data.CONTENT_URI).withValueBackReference(Data.RAW_CONTACT_ID, 0).withValue(Data.MIMETYPE, mime)
                 d.forEach { (k, v) -> b.withValue(k, v) }

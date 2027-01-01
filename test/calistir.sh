@@ -56,8 +56,11 @@ dokun "Telefon" 1; adb shell input text "05551112233"; klavyeKapat
 dokun "telefon ekle" 1; dokun "Telefon" 1; adb shell input text "02125550000"; klavyeKapat
 dokun "cep" 1
 cek kisi-formu-dolu
+adb shell input swipe 540 1500 540 700 300; sleep 1; cek kisi-formu-kaydedilecek-yer
+dokun "Kaydedilecek yer" 1; cek kisi-formu-hesap-secimi; adb shell input keyevent BACK; sleep 1
 dokun "Bitti" 3; cek kisi-karti-yeni
 kayit "Yeni kişi rehberde: [$(kisi 'Deniz Aksoy')]"
+kayit "Yeni kişinin kaydedildiği hesap (com.google olmalı): $(adb shell "content query --uri content://com.android.contacts/raw_contacts --projection account_type:account_name:display_name" | grep -i deniz | tr -d '\r')"
 # --- düzenle ---
 dokun "Düzenle"; cek kisi-duzenle
 dokun "Aksoy" 1; adb shell input keyevent KEYCODE_MOVE_END; for i in 1 2 3; do adb shell input keyevent 67; done; adb shell input text "su"; klavyeKapat
@@ -97,6 +100,12 @@ dokun "Deniz Aksu" 2; cek kisi-karti-acildi
 adb shell input swipe 540 1900 540 400 300; sleep 1; adb shell input swipe 540 1900 540 400 300; sleep 1
 dokun "Kişiyi Sil" 2; cek kisi-sil-onay; dokun "Kişiyi Sil" 3; cek kisi-silindi
 kayit "Karttan silme, Deniz kaldı mı: [$(kisi Deniz)]"
+# --- Gmail hesabına taşı (telefondaki kişi) ---
+ac --es test_sekme kisiler; dokun "Ali Demir" 2
+adb shell input swipe 540 1900 540 400 300; sleep 1; adb shell input swipe 540 1900 540 400 300; sleep 1
+cek kisi-karti-kayitli-yer
+dokun "Gmail Hesabına Taşı" 2; cek gmail-tasi-onay; dokun "Taşı" 3; cek gmail-tasindi
+kayit "Ali taşındıktan sonra hesabı: $(adb shell "content query --uri content://com.android.contacts/raw_contacts --projection account_type:account_name:display_name:deleted" | grep -i 'Ali Demir' | tr -d '\r' | tr '\n' ' ')"
 
 # --- SON ARAMALAR ---
 ac --es test_sekme telefon; cek son-aramalar-tel-karti
