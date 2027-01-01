@@ -105,6 +105,27 @@ dokun "Bitti" 1
 ac --es test_sayfa "bilgi:05551230000"; cek numara-karti-rehberde-yok
 dokun "Kaydet" 2; cek kisi-formu-numarali; dokun "Vazgeç" 1
 ac --es test_sayfa "bilgi:05324182790"; cek kisi-karti-ahmet
+ac --es test_sayfa "bilgi:05441119988"
+adb shell input swipe 540 1900 540 400 300; sleep 1
+dokun "Bu Arayanı Engelle" 2; cek numara-engellendi
+kayit "Engel listesinde: $(adb shell content query --uri content://com.android.blockednumber/blocked 2>&1 | tr -d '\r' | head -3 | tr '\n' ' ')"
+dokun "Engeli Kaldır" 2
+ac --es test_sayfa ayarlar; cek ayarlar
+# --- ENGELLENEN NUMARALAR: ekle, engelli numara arayınca çalmasın, toplu kaldır ---
+adb shell content insert --uri content://com.android.blockednumber/blocked --bind original_number:s:05339990011 2>/dev/null
+ac --es test_sayfa a_engellenenler; cek engellenenler
+dokun "Engellenecek numara" 1; adb shell input text "05441119988"; klavyeKapat; dokun "Engelle" 2; cek engellenenler-eklendi
+kayit "Engel listesi: $(adb shell content query --uri content://com.android.blockednumber/blocked --projection original_number 2>&1 | tr -d '\r' | tr '\n' ' ')"
+adb shell input keyevent HOME; sleep 1
+adb emu gsm call 05441119988; sleep 7; cek engelli-numara-aradi
+adb emu gsm cancel 05441119988; sleep 3
+kayit "Engelli numaranın araması geçmişte (type=6 engellendi demek): $(adb shell content query --uri content://call_log/calls --projection number:type --where "number='05441119988'" | tr -d '\r' | tr '\n' ' ')"
+ac --es test_sekme telefon; cek son-aramalar-engellendi
+ac --es test_sayfa a_engellenenler
+dokun "Seç" 1; dokun "Tümünü Seç" 1; cek engellenenler-secim; dokun "Engeli Kaldır (" 2; dokun "Kaldır" 2; cek engellenenler-kaldirildi
+kayit "Kaldırınca engel listesi: [$(adb shell content query --uri content://com.android.blockednumber/blocked --projection original_number 2>&1 | tr -d '\r')]"
+ac --es test_sayfa a_mesajlar; cek mesajla-yanitlar
+dokun "yanıt ekle" 1; dokun "Yanıt" 1; adb shell input text "Aksam%sararim"; klavyeKapat; cek mesajla-yanit-eklendi; dokun "Geri" 1
 
 # --- İNTERNETTEKİ NUMARA (tel: bağlantısı) VE DİĞER UYGULAMALARDAN GELEN ARAMA İSTEKLERİ ---
 adb shell input keyevent HOME; sleep 2
@@ -136,7 +157,7 @@ ac --es test_sekme telefon
 adb emu gsm call 05324182790; sleep 5; cek gelen-acik
 dokun "Sessiz" 1; cek gelen-sessize-alindi
 dokun "Mesaj" 2; cek gelen-mesaj-sayfasi
-dokun "Özel mesaj yaz..." 1; adb shell input text "Toplantidayim%sbirazdan%sararim"; sleep 1; cek gelen-ozel-mesaj
+dokun "Özel mesaj yaz..." 2; adb shell input text "Toplantidayim%sbirazdan%sararim"; sleep 1; cek gelen-ozel-mesaj
 dokun "Gönder" 3; cek mesajla-reddedildi
 kayit "Mesajla reddetme günlüğü: $(adb logcat -d | grep -i 'RespondViaSms\|rejectCall\|sendTextMessage' | tail -4 | tr -d '\r' | cut -c1-220 | tr '\n' ' | ')"
 adb emu gsm cancel 05324182790; sleep 3
@@ -156,16 +177,17 @@ dokunYa "Görüşmeyi bitir" 540 2180 0.8; n=$((n+1)); adb exec-out screencap -p
 sleep 3; adb emu gsm cancel 05324182790; sleep 2
 
 # --- GELEN ARAMA (ekran kilitli): kaydırarak cevapla ---
+adb shell locksettings set-pin 1111; sleep 1
 adb shell input keyevent 26; sleep 3
 adb emu gsm call 05449021735; sleep 7; cek gelen-kilitli
-kayit "Kilit ekranı açık mı: $(adb shell dumpsys window | grep -m1 -o 'mDreamingLockscreen=[a-z]*\|isKeyguardShowing=[a-z]*\|mShowingLockscreen=[a-z]*' | tr -d '\r')"
+kayit "Kilit ekranı: $(adb shell dumpsys window | grep -m2 -o 'mShowingLockscreen=[a-z]*\|KeyguardShowing=[a-z]*\|keyguardShowing=[a-z]*' | tr -d '\r' | tr '\n' ' ')"
 yer=$(python3 test/ui.py yer "Kaydırarak cevapla")
 if [ -n "$yer" ] && [ "${yer#BULUNAMADI}" = "$yer" ]; then set -- $yer; adb shell input swipe $1 $2 1040 $2 700; kayit "Kaydırıcı bulundu ($yer), kaydırıldı"; else kayit "Kaydırıcı görünmedi (ekran kilitli sayılmadı)"; python3 test/ui.py tap "Cevapla"; fi
 sleep 5; cek kilitliyken-cevaplandi
 kayit "Kaydırınca görüşme: $(adb shell dumpsys telecom | grep -m3 -o 'state=[A-Z]*' | tr '\n' ' ')"
 sleep 3; dokunYa "Görüşmeyi bitir" 540 2180 2
 adb emu gsm cancel 05449021735; sleep 2
-adb shell wm dismiss-keyguard; adb shell input keyevent 82; sleep 2
+adb shell locksettings clear --old 1111; sleep 1; adb shell input keyevent 26; sleep 1; adb shell input keyevent 82; adb shell wm dismiss-keyguard; sleep 2
 
 # --- KAYITLAR: dinle, paylaş, toplu sil ---
 ac --es test_sekme kayitlar; cek kayitlar

@@ -1,7 +1,6 @@
 package net.servisplus.arama
 
 import android.annotation.SuppressLint
-import android.app.AlertDialog
 import android.content.Intent
 import android.net.Uri
 import android.telecom.TelecomManager
@@ -13,13 +12,7 @@ object GizliKod {
     @SuppressLint("MissingPermission")
     fun kontrol(a: AnaEkran, n: String, temizle: () -> Unit) {
         when {
-            n == "*#06#" -> {
-                temizle()
-                AlertDialog.Builder(a).setTitle("IMEI")
-                    .setMessage("Android 10'dan sonra IMEI numarasını yalnız telefonun kendi sistemi gösterebiliyor. Ayarlar > Telefon hakkında bölümünde görünür.")
-                    .setPositiveButton("Telefon hakkında") { _, _ -> try { a.startActivity(Intent(android.provider.Settings.ACTION_DEVICE_INFO_SETTINGS)) } catch (_: Exception) {} }
-                    .setNegativeButton("Kapat", null).show()
-            }
+            n == "*#06#" -> { temizle(); a.uyari.value = "imei" }
             n.length > 8 && n.startsWith("*#*#") && n.endsWith("#*#*") -> {
                 temizle()
                 try { a.getSystemService(TelephonyManager::class.java).sendDialerSpecialCode(n.removePrefix("*#*#").removeSuffix("#*#*")) }

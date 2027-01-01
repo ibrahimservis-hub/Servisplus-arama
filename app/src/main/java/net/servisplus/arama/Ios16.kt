@@ -231,7 +231,7 @@ fun IosSonAramalar(a: AnaEkran) {
     val liste = remember(gecmis, filtre, hatFiltre, ara) {
         val s = ara.trim().lowercase(Veri.tr)
         grupla16(gecmis.filter { k ->
-            (filtre == 0 || k.cevapsiz) && (hatFiltre < 0 || Veri.hatSirasi(c, k.hesap) == hatFiltre) &&
+            (filtre == 0 || (k.cevapsiz && !k.engellendi)) && (hatFiltre < 0 || Veri.hatSirasi(c, k.hesap) == hatFiltre) &&
                 (s.isEmpty() || (k.ad ?: "").lowercase(Veri.tr).contains(s) || Numara.sade(k.numara).contains(Numara.sade(s).ifEmpty { "\u0000" }))
         })
     }
@@ -262,6 +262,7 @@ fun IosSonAramalar(a: AnaEkran) {
                 Yazi("Ayarla", 14.sp, Ik.mavi, FontWeight.SemiBold)
             }
         }
+        if (a.kurulumTam.value && !duzenle) TelBaglantisiUyarisi(a)
         if (!duzenle) AramaKutusu(ara) { ara = it }
         Spacer(Modifier.height(6.dp))
         Box(Modifier.weight(1f).fillMaxWidth()) {
@@ -286,6 +287,34 @@ fun IosSonAramalar(a: AnaEkran) {
     }
 }
 
+/** 1.18: İbrahim: internette numaraya dokununca eski telefon uygulaması açılıyordu. Kim açıyor bak, yol göster. */
+@Composable
+private fun TelBaglantisiUyarisi(a: AnaEkran) {
+    val c = LocalContext.current
+    val tercih = remember { c.getSharedPreferences("ayar18", android.content.Context.MODE_PRIVATE) }
+    var sahip by remember { mutableStateOf<String?>(null) }
+    var kapali by remember { mutableStateOf(tercih.getBoolean("telUyariKapali", false)) }
+    LaunchedEffect(Unit) { sahip = a.telBaglantisiSahibi() }
+    val s = sahip ?: return
+    if (s == "secim" && kapali) return
+    val eskiAd = remember(s) { if (s == "secim") null else try { c.packageManager.getApplicationLabel(c.packageManager.getApplicationInfo(s, 0)).toString() } catch (_: Exception) { "eski telefon uygulaması" } }
+    Column(Modifier.padding(horizontal = 16.dp, vertical = 4.dp).fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Ik.mavi.copy(alpha = 0.13f)).padding(horizontal = 14.dp, vertical = 10.dp)) {
+        Yazi(if (s == "secim") "İnternette bir numaraya dokununca telefon hangi uygulamayla açacağını soracak. Listeden Telefon'u seçip \"Her zaman\"a bas." else "İnternetteki numaralar şu an \"$eskiAd\" ile açılıyor. Düzeltmek için açılan sayfada \"Varsayılan olarak aç\" bölümünden varsayılanları temizle.", 13.5.sp, Ik.yazi, satir = 4)
+        Row(Modifier.padding(top = 6.dp)) {
+            if (s != "secim") Yazi("Düzelt", 14.sp, Ik.mavi, FontWeight.SemiBold, modifier = Modifier.clickable {
+                try { c.startActivity(Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, android.net.Uri.fromParts("package", s, null))) } catch (_: Exception) {}
+            }.padding(end = 18.dp, top = 4.dp, bottom = 4.dp))
+            else Yazi("Tamam", 14.sp, Ik.mavi, FontWeight.SemiBold, modifier = Modifier.clickable { tercih.edit().putBoolean("telUyariKapali", true).apply(); kapali = true }.padding(top = 4.dp, bottom = 4.dp))
+        }
+    }
+    // Ayarlardan dönünce yeniden bak
+    val yasam = androidx.compose.ui.platform.LocalLifecycleOwner.current
+    DisposableEffect(yasam) {
+        val g = androidx.lifecycle.LifecycleEventObserver { _, e -> if (e == androidx.lifecycle.Lifecycle.Event.ON_RESUME) sahip = a.telBaglantisiSahibi() }
+        yasam.lifecycle.addObserver(g); onDispose { yasam.lifecycle.removeObserver(g) }
+    }
+}
+
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun SonAramaSatiri(a: AnaEkran, g: Grup16, kayitlar: List<Gorusme>, duzenle: Boolean, secili: Boolean, sec: () -> Unit, sil: () -> Unit) {
@@ -306,12 +335,12 @@ private fun SonAramaSatiri(a: AnaEkran, g: Grup16, kayitlar: List<Gorusme>, duze
                 IosAvatar(ad, 44.dp)
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
-                    Yazi((ad ?: Numara.guzel(k.numara).let { if (it == "Gizli numara") "Gizli numara" else it }) + if (g.adet > 1) " (${g.adet})" else "", 16.5.sp, if (k.cevapsiz) Ik.kirmizi else Ik.yazi, FontWeight.Medium)
+                    Yazi((ad ?: Numara.guzel(k.numara).let { if (it == "Gizli numara") "Gizli numara" else it }) + if (g.adet > 1) " (${g.adet})" else "", 16.5.sp, if (k.engellendi) Ik.alt else if (k.cevapsiz) Ik.kirmizi else Ik.yazi, FontWeight.Medium)
                     Spacer(Modifier.height(2.dp))
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        CizgiIkon(if (k.giden) "yon_cikis" else "yon_giris", 13.dp, Ik.alt, 1.8f)
+                        CizgiIkon(if (k.engellendi) "yasak" else if (k.giden) "yon_cikis" else "yon_giris", 13.dp, Ik.alt, 1.8f)
                         Spacer(Modifier.width(4.dp))
-                        Yazi(if (sira >= 0) "Hat ${sira + 1}" else if (ad != null) "cep" else "Rehberde yok", 13.5.sp, Ik.alt)
+                        Yazi((if (k.engellendi) "Engellendi · " else "") + (if (sira >= 0) "Hat ${sira + 1}" else if (ad != null) "cep" else "Rehberde yok"), 13.5.sp, Ik.alt)
                         if (kayitVar) {
                             Spacer(Modifier.width(8.dp)); Box(Modifier.size(6.dp).clip(CircleShape).background(Ik.kirmizi)); Spacer(Modifier.width(4.dp))
                             Yazi("Kayıt", 12.5.sp, Ik.kirmizi, FontWeight.Medium)
@@ -334,6 +363,8 @@ private fun SonAramaSatiri(a: AnaEkran, g: Grup16, kayitlar: List<Gorusme>, duze
             MenuOgesi("Kişi Bilgisi", "bilgi") { a.git("bilgi:" + k.numara) },
             if (ad == null && k.numara.isNotBlank()) MenuOgesi("Rehbere Kaydet", "kisiekle") { a.git("kisi_yeni:" + k.numara) } else null,
             MenuOgesi("Numarayı Kopyala", "dosya") { kopyala(c, k.numara) },
+            if (k.numara.isNotBlank()) (if (Rehber.engelliMi(c, k.numara)) MenuOgesi("Engeli Kaldır", "yasak") { Rehber.engelle(c, k.numara, false); android.widget.Toast.makeText(c, "Engel kaldırıldı", android.widget.Toast.LENGTH_SHORT).show() }
+                else MenuOgesi("Bu Arayanı Engelle", "yasak") { if (Rehber.engelle(c, k.numara, true)) android.widget.Toast.makeText(c, "Engellendi. Bu numara artık aramaz ve mesaj atamaz.", android.widget.Toast.LENGTH_LONG).show() }) else null,
             MenuOgesi("Sil", "cop") { sil() }
         ))
     }

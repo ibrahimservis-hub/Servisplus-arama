@@ -104,6 +104,12 @@ fun AyarlarSade(a: AnaEkran) {
                 val izin = remember(Depo.surum.value) { Kapsul.izinVar(a) }
                 AnahtarSatir11("Üstte arama kapsülü", if (!izin) "İzin gerekiyor · dokun" else if (Depo.kapsulAcik) "Başka işteyken arama üstte durur" else "Kapalı", Depo.kapsulAcik && izin, true, { if (!izin) a.git("a_kapsul") else Depo.kapsulAcik = it }) { a.git("a_kapsul") }
             }
+            Spacer(Modifier.height(14.dp))
+            Kart9 {
+                KartBaslik11(Renk9.mavi, "mesaj", "Aramalar")
+                OkSatir11("Mesajla yanıtlar", "Gelen aramayı mesajla reddederken", false) { a.git("a_mesajlar") }
+                OkSatir11("Engellenen numaralar", "${remember(Depo.surum.value) { Rehber.engelliler(a).size }} numara", true) { a.git("a_engellenenler") }
+            }
             Spacer(Modifier.height(18.dp))
             Row(Modifier.fillMaxWidth().clickable { a.git("a_gelismis") }.padding(vertical = 14.dp), horizontalArrangement = Arrangement.Center) {
                 Yazi("Gelişmiş ayarlar  ›", 14.5.sp, R2.alt, FontWeight.Medium)

@@ -84,7 +84,7 @@ data class MenuOgesi(val t: String, val ikon: String, val tik: () -> Unit)
 fun IosMenu(acik: Boolean, kapat: () -> Unit, ogeler: List<MenuOgesi>) {
     DropdownMenu(expanded = acik, onDismissRequest = kapat, modifier = Modifier.background(Ik.kutu)) {
         ogeler.forEach { o ->
-            val kirmizi = o.t.startsWith("Sil") || o.t.startsWith("Kişiyi Sil")
+            val kirmizi = o.t.startsWith("Sil") || o.t.startsWith("Kişiyi Sil") || o.t.contains("Engelle")
             DropdownMenuItem(
                 text = { Yazi(o.t, 16.sp, if (kirmizi) Ik.kirmizi else Ik.yazi) },
                 trailingIcon = { CizgiIkon(o.ikon, 20.dp, if (kirmizi) Ik.kirmizi else Ik.yazi, 1.8f) },
@@ -272,9 +272,16 @@ fun IosKisiDetay(a: AnaEkran, hedef: String) {
                 }
                 if (ana.isNotBlank()) { GrupCizgi(); EylemSatiri("Numarayı Kopyala") { kopyala(c, ana) } }
             }
-            if (gecmis.isNotEmpty()) {
+            if (ana.isNotBlank()) {
+                var engelli by remember(ana, yenile) { mutableStateOf(Rehber.engelliMi(c, ana)) }
                 Spacer(Modifier.height(20.dp))
-                Grup { EylemSatiri("Arama Geçmişini Sil", Ik.kirmizi) { gecmisSor = true } }
+                Grup {
+                    EylemSatiri(if (engelli) "Engeli Kaldır" else "Bu Arayanı Engelle", Ik.kirmizi) {
+                        if (Rehber.engelle(c, ana, !engelli)) { engelli = !engelli; Toast.makeText(c, if (engelli) "Numara engellendi. Bu numaradan gelen aramalar ve mesajlar size ulaşmaz." else "Engel kaldırıldı", Toast.LENGTH_LONG).show() }
+                        else Toast.makeText(c, "Engel listesi değiştirilemedi", Toast.LENGTH_SHORT).show()
+                    }
+                    if (gecmis.isNotEmpty()) { GrupCizgi(); EylemSatiri("Arama Geçmişini Sil", Ik.kirmizi) { gecmisSor = true } }
+                }
             }
             if (d != null) {
                 Spacer(Modifier.height(20.dp))
@@ -432,5 +439,86 @@ fun IosKisiSecici(a: AnaEkran, hedef: String) {
                 }
             }
         }
+    }
+}
+
+// ---------------------------------------------------------------- MESAJLA YANITLAR
+@Composable
+fun IosMesajlar(a: AnaEkran) {
+    val mesajlar = remember { mutableStateListOf<String>().apply { addAll(Depo.hazirMesajlar) } }
+    DisposableEffect(Unit) { onDispose { Depo.hazirMesajlar = mesajlar.map { it.trim() }.filter { it.isNotEmpty() } } }
+    Column(Modifier.fillMaxSize().background(Ik.zemin).imePadding()) {
+        UstCubuk("<", { Depo.hazirMesajlar = mesajlar.map { it.trim() }.filter { it.isNotEmpty() }; a.geri() }, "Mesajla yanıtlar")
+        Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
+            Yazi("Gelen aramada Mesaj'a basınca bu yanıtlar çıkar. Seçtiğin yanıt arayana kısa mesaj olarak gider.", 13.sp, Ik.alt, modifier = Modifier.padding(start = 32.dp, end = 32.dp, top = 8.dp, bottom = 10.dp), satir = 3)
+            Grup {
+                mesajlar.forEachIndexed { i, m ->
+                    Row(Modifier.fillMaxWidth().padding(start = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Box(Modifier.size(22.dp).clip(CircleShape).background(Ik.kirmizi).clickable { mesajlar.removeAt(i) }, contentAlignment = Alignment.Center) { Box(Modifier.size(10.dp, 2.dp).background(Color.White)) }
+                        FormAlani(m, "Yanıt", KeyboardType.Text, Modifier.weight(1f)) { mesajlar[i] = it }
+                    }
+                    GrupCizgi(48.dp)
+                }
+                Row(Modifier.fillMaxWidth().clickable { mesajlar.add("") }.padding(horizontal = 14.dp, vertical = 13.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.size(22.dp).clip(CircleShape).background(Ik.yesil), contentAlignment = Alignment.Center) { CizgiIkon("arti", 14.dp, Color.White, 2.6f) }
+                    Spacer(Modifier.width(12.dp)); Yazi("yanıt ekle", 16.sp, Ik.yazi)
+                }
+            }
+        }
+    }
+}
+
+// ---------------------------------------------------------------- ENGELLENEN NUMARALAR
+/** 1.18: telefonun ortak engel listesi. Eski telefon uygulamasında engellenenler de burada görünür; buraya eklenen numarayı telefon çaldırmadan reddeder. */
+@Composable
+fun IosEngellenenler(a: AnaEkran) {
+    val c = LocalContext.current
+    var yenile by remember { mutableStateOf(0) }
+    val liste = remember(yenile) { Rehber.engelliler(c) }
+    var yeni by remember { mutableStateOf("") }
+    var secim by remember { mutableStateOf(false) }
+    var silSor by remember { mutableStateOf(false) }
+    val secili = remember { mutableStateListOf<Long>() }
+    BackHandler(enabled = secim) { secim = false; secili.clear() }
+    Column(Modifier.fillMaxSize().background(Ik.zemin).imePadding()) {
+        UstCubuk("<", { a.geri() }, "Engellenenler", if (liste.isEmpty()) null else if (secim) "Bitti" else "Seç") { secim = !secim; secili.clear() }
+        Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
+            Yazi("Bu listedeki numaralar sizi arayamaz ve mesaj atamaz; telefon aramayı çaldırmadan reddeder. Liste telefonun kendi engel listesidir, eski telefon uygulamasında engellediğiniz numaralar da burada.", 13.sp, Ik.alt, modifier = Modifier.padding(start = 32.dp, end = 32.dp, top = 8.dp, bottom = 12.dp), satir = 5)
+            if (!secim) {
+                Grup {
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        FormAlani(yeni, "Engellenecek numara", KeyboardType.Phone, Modifier.weight(1f)) { yeni = it }
+                        Yazi("Engelle", 16.sp, if (yeni.isNotBlank()) Ik.kirmizi else Ik.ipucu, FontWeight.SemiBold, modifier = Modifier.clickable(enabled = yeni.isNotBlank()) {
+                            if (Rehber.engelle(c, yeni.trim(), true)) { yeni = ""; yenile++ } else Toast.makeText(c, "Engellenemedi. Bu uygulama varsayılan telefon uygulaması olmalı.", Toast.LENGTH_LONG).show()
+                        }.padding(horizontal = 16.dp, vertical = 12.dp))
+                    }
+                }
+                Spacer(Modifier.height(20.dp))
+            }
+            if (liste.isEmpty()) Yazi("Engellenen numara yok", 16.sp, Ik.alt, modifier = Modifier.fillMaxWidth().padding(30.dp).wrapContentWidth())
+            else Grup {
+                liste.forEachIndexed { i, e ->
+                    val ad = remember(e.numara) { Veri.adBul(c, e.numara) }
+                    val on = e.id in secili
+                    Row(Modifier.fillMaxWidth().clickable { if (secim) { if (on) secili.remove(e.id) else secili.add(e.id) } else a.git("bilgi:" + e.numara) }.padding(horizontal = 16.dp, vertical = 11.dp), verticalAlignment = Alignment.CenterVertically) {
+                        if (secim) { SecimDairesi(on); Spacer(Modifier.width(12.dp)) }
+                        Column(Modifier.weight(1f)) {
+                            Yazi(ad ?: Numara.guzel(e.numara).let { if (it == "Gizli numara") e.numara else it }, 17.sp, Ik.yazi)
+                            if (ad != null) Yazi(Numara.guzel(e.numara), 13.sp, Ik.alt)
+                        }
+                        if (!secim) Yazi("Kaldır", 15.sp, Ik.mavi, modifier = Modifier.clickable { Rehber.engelKaldir(c, listOf(e.id)); yenile++ }.padding(6.dp))
+                    }
+                    if (i < liste.size - 1) GrupCizgi()
+                }
+            }
+            Spacer(Modifier.height(30.dp))
+        }
+        if (secim) SecimCubugu(
+            Triple(if (secili.size == liste.size) "Seçimi Kaldır" else "Tümünü Seç", liste.isNotEmpty()) { if (secili.size == liste.size) secili.clear() else { secili.clear(); secili.addAll(liste.map { it.id }) } },
+            Triple(if (secili.isEmpty()) "Engeli Kaldır" else "Engeli Kaldır (${secili.size})", secili.isNotEmpty()) { silSor = true }
+        )
+    }
+    if (silSor) OnayPenceresi("Engel kaldırılsın mı?", "${secili.size} numaranın engeli kaldırılacak, bu numaralar yeniden arayabilecek.", "Kaldır", { silSor = false }) {
+        silSor = false; Rehber.engelKaldir(c, secili.toList()); secili.clear(); secim = false; yenile++
     }
 }

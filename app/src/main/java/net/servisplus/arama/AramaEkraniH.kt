@@ -10,6 +10,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -131,11 +132,11 @@ fun GelenEkraniH(call: Call) {
             Spacer(Modifier.height(44.dp))
         } else {
             Row(Modifier.fillMaxWidth()) {
-                Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                Column(Modifier.weight(1f).clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { Cagri.reddet(call) }, horizontalAlignment = Alignment.CenterHorizontally) {
                     Daire(74.dp, Kirmizi, 135f, "Reddet") { Cagri.reddet(call) }
                     Spacer(Modifier.height(10.dp)); Yazi("Reddet", 13.sp, Soluk)
                 }
-                Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                Column(Modifier.weight(1f).clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { Cagri.cevapla(call) }, horizontalAlignment = Alignment.CenterHorizontally) {
                     Daire(74.dp, Yesil, 0f, "Cevapla") { Cagri.cevapla(call) }
                     Spacer(Modifier.height(10.dp)); Yazi("Cevapla", 13.sp, Soluk)
                 }
@@ -184,6 +185,8 @@ private fun KaydirCevapla(cevapla: () -> Unit) {
 @Composable
 private fun MesajSayfasi(kapat: () -> Unit, gonder: (String) -> Unit) {
     var ozel by remember { mutableStateOf<String?>(null) }
+    val odak = remember { androidx.compose.ui.focus.FocusRequester() }
+    LaunchedEffect(ozel != null) { if (ozel != null) { delay(150); runCatching { odak.requestFocus() } } }
     Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.55f)).clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { kapat() }, contentAlignment = Alignment.BottomCenter) {
         Column(
             Modifier.fillMaxWidth().clip(RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp)).background(Color(0xFF1C1C1E))
@@ -200,7 +203,7 @@ private fun MesajSayfasi(kapat: () -> Unit, gonder: (String) -> Unit) {
                 Row(Modifier.padding(horizontal = 16.dp, vertical = 8.dp).fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Color(0xFF2C2C2E)).padding(start = 14.dp, end = 6.dp, top = 6.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.weight(1f).padding(vertical = 8.dp)) {
                         if (ozel!!.isEmpty()) Yazi("Mesaj", 17.sp, Soluk2)
-                        androidx.compose.foundation.text.BasicTextField(ozel!!, { ozel = it }, textStyle = androidx.compose.ui.text.TextStyle(color = Color.White, fontSize = 17.sp, fontFamily = Plex), cursorBrush = androidx.compose.ui.graphics.SolidColor(Color(0xFF0A84FF)), modifier = Modifier.fillMaxWidth().semantics { contentDescription = "Mesaj" })
+                        androidx.compose.foundation.text.BasicTextField(ozel!!, { ozel = it }, textStyle = androidx.compose.ui.text.TextStyle(color = Color.White, fontSize = 17.sp, fontFamily = Plex), cursorBrush = androidx.compose.ui.graphics.SolidColor(Color(0xFF0A84FF)), modifier = Modifier.fillMaxWidth().focusRequester(odak).semantics { contentDescription = "Mesaj" })
                     }
                     Box(Modifier.size(36.dp).clip(CircleShape).background(if (ozel!!.isNotBlank()) Color(0xFF0A84FF) else Color(0xFF48484A)).semantics { contentDescription = "Gönder" }.clickable(enabled = ozel!!.isNotBlank()) { gonder(ozel!!.trim()) }, contentAlignment = Alignment.Center) {
                         CizgiIkon("yukari", 18.dp, Color.White, 2.6f)

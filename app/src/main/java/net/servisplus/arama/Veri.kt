@@ -20,6 +20,7 @@ data class Kisi(val id: Long, val ad: String, val numara: String, val yildiz: Bo
 data class AramaKaydi(val numara: String, val ad: String?, val tur: Int, val zaman: Long, val sure: Long, val hesap: String?) {
     val cevapsiz get() = tur == CallLog.Calls.MISSED_TYPE || tur == CallLog.Calls.REJECTED_TYPE
     val giden get() = tur == CallLog.Calls.OUTGOING_TYPE
+    val engellendi get() = tur == CallLog.Calls.BLOCKED_TYPE
 }
 
 object Veri {
@@ -88,7 +89,6 @@ object Veri {
             null, null, CallLog.Calls.DATE + " DESC"
         )?.use { k ->
             while (k.moveToNext() && l.size < sinir) {
-                if (k.getInt(2) == CallLog.Calls.BLOCKED_TYPE) continue
                 l.add(AramaKaydi(k.getString(0) ?: "", k.getString(1), k.getInt(2), k.getLong(3), k.getLong(4), k.getString(5)))
             }
         }

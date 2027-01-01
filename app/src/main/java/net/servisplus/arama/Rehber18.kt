@@ -150,6 +150,26 @@ object Rehber {
         } catch (_: Exception) {}
     }
 
+    /** Telefonun kendi engel listesi (varsayılan telefon uygulaması yazabilir). */
+    fun engelliMi(c: Context, n: String): Boolean = try { android.provider.BlockedNumberContract.isBlocked(c, n) } catch (_: Exception) { false }
+    fun engelle(c: Context, n: String, evet: Boolean): Boolean = try {
+        if (evet) { c.contentResolver.insert(android.provider.BlockedNumberContract.BlockedNumbers.CONTENT_URI, ContentValues().apply { put(android.provider.BlockedNumberContract.BlockedNumbers.COLUMN_ORIGINAL_NUMBER, n) }); true }
+        else android.provider.BlockedNumberContract.unblock(c, n) > 0
+    } catch (e: Exception) { android.util.Log.w("Rehber", "engel", e); false }
+
+    data class Engelli(val id: Long, val numara: String)
+    fun engelliler(c: Context): List<Engelli> = try {
+        val l = mutableListOf<Engelli>()
+        c.contentResolver.query(android.provider.BlockedNumberContract.BlockedNumbers.CONTENT_URI,
+            arrayOf(android.provider.BlockedNumberContract.BlockedNumbers.COLUMN_ID, android.provider.BlockedNumberContract.BlockedNumbers.COLUMN_ORIGINAL_NUMBER), null, null, null)?.use {
+            while (it.moveToNext()) l.add(Engelli(it.getLong(0), it.getString(1) ?: ""))
+        }
+        l
+    } catch (e: Exception) { android.util.Log.w("Rehber", "engelliler", e); emptyList() }
+    fun engelKaldir(c: Context, idler: Collection<Long>) {
+        idler.forEach { id -> try { c.contentResolver.delete(ContentUris.withAppendedId(android.provider.BlockedNumberContract.BlockedNumbers.CONTENT_URI, id), null, null) } catch (_: Exception) {} }
+    }
+
     fun mesaj(c: Context, numara: String) {
         try { c.startActivity(Intent(Intent.ACTION_SENDTO, Uri.parse("smsto:" + numara)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } catch (_: Exception) {}
     }

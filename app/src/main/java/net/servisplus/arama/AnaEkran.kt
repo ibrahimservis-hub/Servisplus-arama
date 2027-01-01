@@ -32,6 +32,15 @@ import androidx.compose.ui.unit.sp
 class AnaEkran : ComponentActivity() {
     val sekme = mutableStateOf("telefon")
     val sayfa = mutableStateOf<String?>(null)
+    /** Ekranda gösterilecek bilgi penceresi (ör. "imei") */
+    val uyari = mutableStateOf<String?>(null)
+
+    /** İnternetteki tel: bağlantısını hangi uygulama açıyor? null: bu uygulama, "secim": her seferinde soruluyor, diğer: o uygulamanın paketi */
+    fun telBaglantisiSahibi(): String? = try {
+        val i = Intent(Intent.ACTION_VIEW, Uri.parse("tel:05000000000")).addCategory(Intent.CATEGORY_BROWSABLE)
+        val r = packageManager.resolveActivity(i, PackageManager.MATCH_DEFAULT_ONLY)?.activityInfo?.packageName
+        when (r) { null, packageName -> null; "android" -> "secim"; else -> r }
+    } catch (_: Exception) { null }
     /** Menü içinde menü: açılan sayfaların sırası, geri tuşu bir önceki sayfaya döner. */
     private val yigin = mutableListOf<String>()
     fun git(s: String) { sayfa.value?.let { if (it != s) yigin.add(it) }; sayfa.value = s }
@@ -207,6 +216,14 @@ fun Kok(a: AnaEkran) {
                 AltBar(sekme) { a.sekme.value = it }
             }
         }
+        if (a.uyari.value == "imei") AlertDialog(
+            onDismissRequest = { a.uyari.value = null },
+            containerColor = Ik.kutu,
+            title = { Yazi("IMEI", 17.sp, Ik.yazi, FontWeight.SemiBold) },
+            text = { Yazi("Android 10'dan sonra IMEI numarasını yalnız telefonun kendi sistemi gösterebiliyor. Ayarlar > Telefon hakkında bölümünde görünür.", 14.sp, Ik.alt, satir = 5) },
+            confirmButton = { TextButton(onClick = { a.uyari.value = null; try { a.startActivity(Intent(android.provider.Settings.ACTION_DEVICE_INFO_SETTINGS)) } catch (_: Exception) {} }) { Yazi("Telefon hakkında", 15.sp, Ik.mavi, FontWeight.SemiBold) } },
+            dismissButton = { TextButton(onClick = { a.uyari.value = null }) { Yazi("Kapat", 15.sp, Ik.mavi, FontWeight.SemiBold) } }
+        )
         a.hatSorNumara.value?.let { n ->
             AlertDialog(
                 onDismissRequest = { a.hatSorNumara.value = null },
