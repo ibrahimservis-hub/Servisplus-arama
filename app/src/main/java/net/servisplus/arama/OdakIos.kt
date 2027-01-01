@@ -84,12 +84,12 @@ private fun Bolum(t: String) = Yazi(t.uppercase(Veri.tr), 13.sp, Gr.gri, modifie
 private fun Dip(t: String) = Yazi(t, 13.sp, Gr.gri, satir = 6, modifier = Modifier.padding(start = 32.dp, end = 32.dp, top = 7.dp))
 
 @Composable
-private fun Grup(modifier: Modifier = Modifier, icerik: @Composable ColumnScope.() -> Unit) {
+private fun GGrup(modifier: Modifier = Modifier, icerik: @Composable ColumnScope.() -> Unit) {
     Column(modifier.padding(horizontal = 16.dp).fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(Gr.hucre).animateContentSize(tween(220)), content = icerik)
 }
 
 @Composable
-private fun Ayrac(sol: Dp = 16.dp) = Box(Modifier.fillMaxWidth().padding(start = sol).height(0.6.dp).background(Gr.ayrac))
+private fun GAyrac(sol: Dp = 16.dp) = Box(Modifier.fillMaxWidth().padding(start = sol).height(0.6.dp).background(Gr.ayrac))
 
 @Composable
 private fun Karo(renk: Color, ikon: String, boy: Dp = 29.dp) {
@@ -179,7 +179,7 @@ fun OdakListeIos(a: AnaEkran) {
         }
         Column(Modifier.fillMaxSize().verticalScroll(kaydir).navigationBarsPadding().padding(bottom = 40.dp)) {
             Yazi("Odak", 34.sp, Ik.yazi, FontWeight.Bold, modifier = Modifier.padding(start = 16.dp, top = 2.dp, bottom = 12.dp))
-            Grup {
+            GGrup {
                 odaklar.forEachIndexed { i, o ->
                     val z = o.zamanlar.firstOrNull { it.acik }
                     val detay = when {
@@ -188,11 +188,11 @@ fun OdakListeIos(a: AnaEkran) {
                         else -> null
                     }
                     Satir(o.ad, detay, sol = { Karo(odakAna(o.renk), o.simge) }) { a.git("odak:" + o.id) }
-                    if (i < odaklar.size - 1) Ayrac(59.dp)
+                    if (i < odaklar.size - 1) GAyrac(59.dp)
                 }
             }
             Spacer(Modifier.height(35.dp))
-            Grup {
+            GGrup {
                 Satir("Rahatsız Etme ile Eşle", ok = false, tik = { if (zenAcik) { OdakDepo.zenEsle = false; OdakYonet.guncelle(c) } else if (OdakZen.erisimVar(c)) { OdakDepo.zenEsle = true; OdakYonet.guncelle(c) } else izinSor = true }, sag = {
                     IosAnahtar(zenAcik) { on -> if (!on) { OdakDepo.zenEsle = false; OdakYonet.guncelle(c) } else if (OdakZen.erisimVar(c)) { OdakDepo.zenEsle = true; OdakYonet.guncelle(c) } else izinSor = true }
                 })
@@ -200,16 +200,16 @@ fun OdakListeIos(a: AnaEkran) {
             Dip(if (zenAcik) "Bir odak açılınca telefonun Rahatsız etmeyin modu da açılır ve diğer uygulamaların bildirimleri susar. Odaklar telefonun Ayarlar > Rahatsız etmeyin bölümünde görünür."
                 else "Açarsan bir odak açılınca telefonun Rahatsız etmeyin modu da açılır, diğer uygulamaların bildirimleri susar ve odaklar telefonun Ayarlar'ında görünür.")
             Spacer(Modifier.height(26.dp))
-            Grup {
+            GGrup {
                 Satir("Denetim Merkezi Düğmesi", if (OdakDepo.kutucukEkli) "Eklendi" else "Ekle", detayRenk = if (OdakDepo.kutucukEkli) Gr.gri else Ik.mavi) {
                     OdakYonet.kutucukEkleSor(a) { ok -> if (!ok && !OdakDepo.kutucukEkli) android.widget.Toast.makeText(a, "Kontrol panelini aşağı çek, kalem simgesine dokun ve Odak düğmesini sürükleyip ekle.", android.widget.Toast.LENGTH_LONG).show() }
                 }
             }
             Dip("Kontrol panelindeki Odak düğmesine dokun ya da basılı tut: odak listesi açılır.")
             Spacer(Modifier.height(26.dp))
-            Grup {
+            GGrup {
                 Satir("Odak Bitince Özet", ok = false, tik = { OdakDepo.ozetGoster = !OdakDepo.ozetGoster }, sag = { IosAnahtar(OdakDepo.ozetGoster) { OdakDepo.ozetGoster = it } })
-                if (OdakDepo.sonOzet() != null) { Ayrac(); Satir("Son Odak Özeti") { a.git("odak_ozet") } }
+                if (OdakDepo.sonOzet() != null) { GAyrac(); Satir("Son Odak Özeti") { a.git("odak_ozet") } }
             }
             Dip("Odak kapanınca o sırada reddedilen aramaları gösteren bir bildirim gelir.")
         }
@@ -271,13 +271,13 @@ fun OdakDetayIos(a: AnaEkran, id: String) {
                     }
                 }
                 Bolum("Ekranları özelleştir")
-                Grup { Satir("Kilitli ekran ve ana ekran", renk = Gr.sonuk, ok = false, alt = "Android'de uygulamalar bunu değiştiremez") }
+                GGrup { Satir("Kilitli ekran ve ana ekran", renk = Gr.sonuk, ok = false, alt = "Android'de uygulamalar bunu değiştiremez") }
                 Bolum("Zamanlama ayarla")
-                Grup {
+                GGrup {
                     o.zamanlar.forEachIndexed { i, z ->
                         Satir("${dk(z.bas)}–${dk(z.bit)}", if (z.acik) "Açık" else "Kapalı", renk = if (z.acik) Ik.yazi else Gr.sonuk, alt = gunYazi(z.gunler),
                             sol = { Box(Modifier.size(32.dp).clip(RoundedCornerShape(8.dp)).background(Gr.bolme), contentAlignment = Alignment.Center) { CizgiIkon("saat", 20.dp, odakAna(o.renk), 2f) } }) { a.git("odak_zaman:${o.id}:$i") }
-                        Ayrac(if (i < o.zamanlar.size - 1) 62.dp else 0.dp)
+                        GAyrac(if (i < o.zamanlar.size - 1) 62.dp else 0.dp)
                     }
                     Row(Modifier.fillMaxWidth().height(44.dp).clickable {
                         yaz(o.copy(zamanlar = o.zamanlar + OdakZaman(9 * 60, 18 * 60, 0b0011111, true))); a.git("odak_zaman:${o.id}:${o.zamanlar.size}")
@@ -285,9 +285,9 @@ fun OdakDetayIos(a: AnaEkran, id: String) {
                 }
                 Dip("Odak bu saatlerde kendiliğinden açılır ve kapanır.")
                 Bolum("Otomatik yanıt")
-                Grup {
+                GGrup {
                     Satir("Kime", if (o.mesaj) "İzin verilmeyenler" else "Kimse") { a.git("odak_sec:${o.id}:kime") }
-                    Ayrac()
+                    GAyrac()
                     Satir("Mesaj", o.mesajYazi) { a.git("odak_mesaj:" + o.id) }
                 }
                 Dip(if (o.mesaj && o.davranis == "sessiz") "Mesaj yalnız aramalar reddedilirken gider. Kişiler > İzin Verilmeyen Aramalar bölümünden Reddet'i seç."
@@ -295,7 +295,7 @@ fun OdakDetayIos(a: AnaEkran, id: String) {
                 val hatlar = a.hatlar.value
                 if (hatlar.size > 1) {
                     Bolum("Hatlar")
-                    Grup {
+                    GGrup {
                         hatlar.forEachIndexed { j, h ->
                             val on = o.hatlar.isEmpty() || h.sira in o.hatlar
                             Satir(h.baslik, h.ad, ok = false, sag = { Box(Modifier.size(20.dp)) { if (on) Tik() } }, tik = {
@@ -303,13 +303,13 @@ fun OdakDetayIos(a: AnaEkran, id: String) {
                                 val yeni = if (h.sira in simdiki) simdiki - h.sira else simdiki + h.sira
                                 if (yeni.isNotEmpty()) yaz(o.copy(hatlar = if (yeni.size == hatlar.size) emptySet() else yeni))
                             })
-                            if (j < hatlar.size - 1) Ayrac()
+                            if (j < hatlar.size - 1) GAyrac()
                         }
                     }
                     Dip("Odak yalnız işaretli hattan gelen aramalara uygulanır.")
                 }
                 Spacer(Modifier.height(35.dp))
-                Grup { OrtaDugme("Odağı Sil", Ik.kirmizi) { silSor = true } }
+                GGrup { OrtaDugme("Odağı Sil", Ik.kirmizi) { silSor = true } }
             }
         }
     }
@@ -364,7 +364,7 @@ fun OdakKisilerIos(a: AnaEkran, id: String) {
                 }
             }
             Spacer(Modifier.height(16.dp))
-            Grup {
+            GGrup {
                 FlowRow(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     o.kisiler.forEach { k ->
                         Column(Modifier.width(76.dp), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -391,15 +391,15 @@ fun OdakKisilerIos(a: AnaEkran, id: String) {
             }
             Column(Modifier.fillMaxWidth()) {
                 Bolum("Aramalar")
-                Grup {
-                    if (!sustur) { Satir("Aramalara İzin Ver", izinAdi(o)) { a.git("odak_sec:${o.id}:izin") }; Ayrac() }
+                GGrup {
+                    if (!sustur) { Satir("Aramalara İzin Ver", izinAdi(o)) { a.git("odak_sec:${o.id}:izin") }; GAyrac() }
                     Satir("Tekrarlanan Aramalara İzin Ver", ok = false, tik = { yaz(o.copy(tekrar = !o.tekrar)) }, sag = { IosAnahtar(o.tekrar) { yaz(o.copy(tekrar = it)) } })
                 }
                 Dip("Bir kişi üç dakika içinde ikinci kez ararsa arama sessize alınmaz.")
                 Bolum(if (sustur) "Sessize alınan kişiler arayınca" else "İzin verilmeyen aramalar")
-                Grup {
+                GGrup {
                     Satir("Reddet", ok = false, sag = { Box(Modifier.size(20.dp)) { if (o.davranis == "reddet") Tik() } }, tik = { yaz(o.copy(davranis = "reddet")) })
-                    Ayrac()
+                    GAyrac()
                     Satir("Sessize Al", ok = false, sag = { Box(Modifier.size(20.dp)) { if (o.davranis == "sessiz") Tik() } }, tik = { yaz(o.copy(davranis = "sessiz")) })
                 }
                 Dip("Reddedilen arama hemen kapanır ve cevapsız olarak görünür. Sessize alınan arama çalmaz ve ekrana gelmez, arayan çalıyor sanır.")
@@ -424,12 +424,12 @@ fun OdakSecimIos(a: AnaEkran, hedef: String) {
     Sayfa {
         Ust(if (izin) "Kişiler" else o.ad, if (izin) "Aramalara İzin Ver" else "Kime", { a.geri() })
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(top = 18.dp, bottom = 40.dp)) {
-            Grup {
+            GGrup {
                 secenekler.forEachIndexed { i, (k, t) ->
                     Satir(t, ok = false, sag = { Box(Modifier.size(20.dp)) { if (k == secili) Tik() } }, tik = {
                         if (izin) yaz(o.copy(izin = k)) else yaz(o.copy(mesaj = k == "red"))
                     })
-                    if (i < secenekler.size - 1) Ayrac()
+                    if (i < secenekler.size - 1) GAyrac()
                 }
             }
             Dip(if (izin) when (secili) {
@@ -456,20 +456,20 @@ fun OdakZamanIos(a: AnaEkran, hedef: String) {
     Sayfa {
         Ust(o.ad, "Zaman", { a.geri() })
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(top = 18.dp, bottom = 40.dp)) {
-            Grup { Satir("Zamanlama", ok = false, tik = { zYaz(z.copy(acik = !z.acik)) }, sag = { IosAnahtar(z.acik) { zYaz(z.copy(acik = it)) } }) }
+            GGrup { Satir("Zamanlama", ok = false, tik = { zYaz(z.copy(acik = !z.acik)) }, sag = { IosAnahtar(z.acik) { zYaz(z.copy(acik = it)) } }) }
             Spacer(Modifier.height(35.dp))
-            Grup {
+            GGrup {
                 listOf("Başlangıç" to z.bas, "Bitiş" to z.bit).forEachIndexed { j, (t, d) ->
                     Satir(t, ok = false, sag = {
                         Box(Modifier.clip(RoundedCornerShape(8.dp)).background(Gr.bolme).clickable {
                             android.app.TimePickerDialog(c, { _, h, m -> zYaz(if (j == 0) z.copy(bas = h * 60 + m) else z.copy(bit = h * 60 + m)) }, d / 60, d % 60, true).show()
                         }.padding(horizontal = 12.dp, vertical = 6.dp)) { Yazi(dk(d), 17.sp, Ik.yazi) }
                     })
-                    if (j == 0) Ayrac()
+                    if (j == 0) GAyrac()
                 }
             }
             Bolum("Tekrarla")
-            Grup {
+            GGrup {
                 Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 12.dp), horizontalArrangement = Arrangement.SpaceBetween) {
                     listOf("P", "S", "Ç", "P", "C", "C", "P").forEachIndexed { g, h ->
                         val on = z.gunVar(g)
@@ -483,7 +483,7 @@ fun OdakZamanIos(a: AnaEkran, hedef: String) {
             }
             Dip(gunYazi(z.gunler) + (if (z.bas > z.bit) ", gece yarısını geçer." else "."))
             Spacer(Modifier.height(35.dp))
-            Grup { OrtaDugme("Zamanlamayı Sil", Ik.kirmizi) { OdakDepo.kaydet(o.copy(zamanlar = o.zamanlar.filterIndexed { j, _ -> j != i })); OdakYonet.guncelle(c); a.geri() } }
+            GGrup { OrtaDugme("Zamanlamayı Sil", Ik.kirmizi) { OdakDepo.kaydet(o.copy(zamanlar = o.zamanlar.filterIndexed { j, _ -> j != i })); OdakYonet.guncelle(c); a.geri() } }
             Dip("Bu saatlerde odak kendiliğinden açılır ve kapanır. Elle kapatırsan o gün yeniden açılmaz.")
         }
     }
@@ -501,7 +501,7 @@ fun OdakMesajIos(a: AnaEkran, id: String) {
     Sayfa {
         Ust(o.ad, "Mesaj", { kaydet(); a.geri() }) { Yazi("Bitti", 17.sp, Ik.mavi, FontWeight.SemiBold, modifier = Modifier.clickable { kaydet(); a.geri() }.padding(8.dp)) }
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).imePadding().padding(top = 18.dp, bottom = 40.dp)) {
-            Grup {
+            GGrup {
                 Box(Modifier.fillMaxWidth().heightIn(min = 96.dp).padding(16.dp)) {
                     BasicTextField(metin, { metin = it.take(160) }, textStyle = TextStyle(fontFamily = Plex, fontSize = 17.sp, color = Ik.yazi), cursorBrush = SolidColor(Ik.mavi), modifier = Modifier.fillMaxWidth())
                 }
