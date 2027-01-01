@@ -330,10 +330,10 @@ private fun SonAramaSatiri(a: AnaEkran, g: Grup16, kayitlar: List<Gorusme>, duze
     Box {
         KaydirSatir(if (engelli) "Engeli kaldır" else "Engelle", if (k.numara.isBlank()) null else ({
             if (Rehber.engelle(c, k.numara, !engelli)) { engelli = !engelli; android.widget.Toast.makeText(c, if (engelli) "Engellendi. Bu numara artık aramaz ve mesaj atamaz." else "Engel kaldırıldı", android.widget.Toast.LENGTH_SHORT).show() }
-        }), sil, etkin = !duzenle) {
+        }), sil, etkin = !duzenle) { acik, kapat ->
         Column(Modifier.background(Ik.zemin)) {
             Row(
-                Modifier.fillMaxWidth().combinedClickable(onClick = { if (duzenle) sec() else a.ara(k.numara) }, onLongClick = { if (duzenle) sec() else menu = true })
+                Modifier.fillMaxWidth().combinedClickable(onClick = { if (acik) kapat() else if (duzenle) sec() else a.ara(k.numara) }, onLongClick = { if (duzenle) sec() else menu = true })
                     .padding(start = 16.dp, end = 12.dp, top = 9.dp, bottom = 9.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -526,9 +526,9 @@ fun IosKisiler(a: AnaEkran) {
                             KaydirSatir(if (remember(k.numara, a.kisiler.value) { Rehber.engelliMi(c, k.numara) }) "Engeli kaldır" else "Engelle", if (k.numara.isBlank()) null else ({
                                 val e = Rehber.engelliMi(c, k.numara)
                                 if (Rehber.engelle(c, k.numara, !e)) { android.widget.Toast.makeText(c, if (!e) "${k.ad} engellendi" else "${k.ad} için engel kaldırıldı", android.widget.Toast.LENGTH_SHORT).show(); a.yenile() }
-                            }), { secili.clear(); secili.add(k.id); silSor = true }, etkin = !secim) {
+                            }), { secili.clear(); secili.add(k.id); silSor = true }, etkin = !secim) { acik, kapat ->
                             Column(Modifier.fillMaxWidth().background(Ik.zemin).combinedClickable(
-                                onClick = { if (secim) { if (on) secili.remove(k.id) else secili.add(k.id) } else a.git("kisi:" + k.id) },
+                                onClick = { if (acik) kapat() else if (secim) { if (on) secili.remove(k.id) else secili.add(k.id) } else a.git("kisi:" + k.id) },
                                 onLongClick = { if (secim) { if (on) secili.remove(k.id) else secili.add(k.id) } else menu = true }
                             )) {
                                 Row(Modifier.padding(start = 16.dp, top = 9.dp, bottom = 9.dp), verticalAlignment = Alignment.CenterVertically) {

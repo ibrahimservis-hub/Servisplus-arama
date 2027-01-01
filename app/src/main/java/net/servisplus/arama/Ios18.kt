@@ -532,7 +532,7 @@ fun IosEngellenenler(a: AnaEkran) {
  * Sola çek: sağda kırmızı Sil. Sağa çek: solda turuncu Engelle. Sonuna kadar çekince doğrudan yapar.
  */
 @Composable
-fun KaydirSatir(engelYazi: String?, engelle: (() -> Unit)?, sil: (() -> Unit)?, etkin: Boolean = true, icerik: @Composable () -> Unit) {
+fun KaydirSatir(engelYazi: String?, engelle: (() -> Unit)?, sil: (() -> Unit)?, etkin: Boolean = true, icerik: @Composable (acik: Boolean, kapat: () -> Unit) -> Unit) {
     val yog = androidx.compose.ui.platform.LocalDensity.current
     val dugme = with(yog) { 92.dp.toPx() }
     var x by remember { mutableStateOf(0f) }
@@ -570,9 +570,8 @@ fun KaydirSatir(engelYazi: String?, engelle: (() -> Unit)?, sil: (() -> Unit)?, 
                     }
                 }
         ) {
-            icerik()
             // Açıkken satıra dokununca arama yapmasın, yalnız kapansın (iPhone gibi)
-            if (x != 0f) Box(Modifier.matchParentSize().clickable(interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, indication = null) { x = 0f })
+            icerik(x != 0f) { x = 0f }
         }
     }
 }
