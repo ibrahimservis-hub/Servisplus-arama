@@ -243,6 +243,15 @@ fun KatIkon(ad: String, boy: Dp = 30.dp, koyu: Boolean = false) {
 
 /** İnce çizgi ikonlar (24'lük). */
 private val CIZGI = mapOf(
+    "canta" to listOf("M4 8h16v11H4z", "M9 8V5.5h6V8", "M4 13h16"),
+    "yatak" to listOf("M3 18V7", "M3 14h18v4", "M21 14v-2a3 3 0 0 0-3-3h-7v5", "M7 11.5h.01"),
+    "araba" to listOf("M5 16v-4l2-5h10l2 5v4", "M4 16h16v2H4z", "M7.5 13.5h.01", "M16.5 13.5h.01"),
+    "tekrar" to listOf("M4 12a8 8 0 0 1 14-5.3L20 9", "M20 4v5h-5", "M20 12a8 8 0 0 1-14 5.3L4 15", "M4 20v-5h5"),
+    "parmak" to listOf("M9 11V5.5a1.5 1.5 0 0 1 3 0V11", "M12 10V9a1.5 1.5 0 0 1 3 0v2", "M15 11a1.5 1.5 0 0 1 3 0v3a6 6 0 0 1-6 6h-1a6 6 0 0 1-5-2.7L4 14.5a1.5 1.5 0 0 1 2.5-1.6L9 15"),
+    "kitap" to listOf("M5 4h9a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z", "M5 17a3 3 0 0 1 3-3h9"),
+    "kalp" to listOf("M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"),
+    "top" to listOf("M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z", "M12 3v18", "M3 12h18"),
+    "ileri" to listOf("M9 6l6 6-6 6"),
     "filtre" to listOf("M5 7h14", "M7.5 12h9", "M10 17h4"),
     "yon_cikis" to listOf("M7 17L17 7", "M9 7h8v8"),
     "yon_giris" to listOf("M17 7L7 17", "M15 17H7V9"),
@@ -295,6 +304,7 @@ private val CIZGI = mapOf(
     "saat_alarm" to listOf("M12 21a8 8 0 1 0 0-16 8 8 0 0 0 0 16z", "M12 9v4l3 2")
 )
 private val DOLU = mapOf(
+    "ay" to "M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z",
     "tel_dolu" to "M6.5 4h3.2l1.5 4.2-2.2 1.5a10.5 10.5 0 0 0 5.3 5.3l1.5-2.2 4.2 1.5v3.2A2.5 2.5 0 0 1 17.5 20 14 14 0 0 1 4 6.5 2.5 2.5 0 0 1 6.5 4z",
     "yildiz_dolu" to "M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.8 6.8 19.6l1-5.8-4.3-4.1 5.9-.8z",
     "oynat" to "M8.5 5.5v13l10-6.5z",

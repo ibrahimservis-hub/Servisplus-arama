@@ -31,6 +31,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -112,10 +114,20 @@ private fun HapDugme(t: String, tik: () -> Unit) {
 
 @Composable
 private fun Bolmeli(secenekler: List<String>, secili: Int, sec: (Int) -> Unit) {
-    Row(Modifier.height(40.dp).clip(RoundedCornerShape(20.dp)).background(Ik.kutu).border(0.8.dp, Ik.kutuCizgi, RoundedCornerShape(20.dp)).padding(4.dp)) {
-        secenekler.forEachIndexed { i, s ->
-            Box(Modifier.fillMaxHeight().clip(RoundedCornerShape(16.dp)).background(if (i == secili) Ik.zemin else Color.Transparent).clickable { sec(i) }.padding(horizontal = 14.dp), contentAlignment = Alignment.Center) {
-                Yazi(s, 14.5.sp, Ik.yazi, if (i == secili) FontWeight.SemiBold else FontWeight.Medium)
+    // 1.21: seçili zemin kayarak geçer
+    val yog = androidx.compose.ui.platform.LocalDensity.current
+    val yerler = remember(secenekler) { mutableStateListOf<Pair<Float, Float>>().apply { repeat(secenekler.size) { add(0f to 0f) } } }
+    val hedef = yerler.getOrNull(secili) ?: (0f to 0f)
+    val x by androidx.compose.animation.core.animateFloatAsState(hedef.first, androidx.compose.animation.core.spring(dampingRatio = 0.9f, stiffness = 500f), label = "bx")
+    val w by androidx.compose.animation.core.animateFloatAsState(hedef.second, androidx.compose.animation.core.spring(dampingRatio = 0.9f, stiffness = 500f), label = "bw")
+    Box(Modifier.height(40.dp).clip(RoundedCornerShape(20.dp)).background(Ik.kutu).border(0.8.dp, Ik.kutuCizgi, RoundedCornerShape(20.dp)).padding(4.dp)) {
+        if (w > 0f) Box(Modifier.offset { androidx.compose.ui.unit.IntOffset(x.toInt(), 0) }.width(with(yog) { w.toDp() }).fillMaxHeight().clip(RoundedCornerShape(16.dp)).background(Ik.zemin))
+        Row(Modifier.fillMaxHeight()) {
+            secenekler.forEachIndexed { i, s ->
+                Box(Modifier.fillMaxHeight().onGloballyPositioned { k -> if (i < yerler.size) yerler[i] = k.positionInParent().x to k.size.width.toFloat() }
+                    .clip(RoundedCornerShape(16.dp)).clickable(interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, indication = null) { sec(i) }.padding(horizontal = 14.dp), contentAlignment = Alignment.Center) {
+                    Yazi(s, 14.5.sp, Ik.yazi, if (i == secili) FontWeight.SemiBold else FontWeight.Medium)
+                }
             }
         }
     }
@@ -145,16 +157,23 @@ fun IosKok(a: AnaEkran) {
     val sekme by a.sekme
     Column(Modifier.fillMaxSize().background(Ik.zemin)) {
         Box(Modifier.weight(1f).fillMaxWidth()) {
-            when (sekme) {
-                "favoriler" -> IosFavoriler(a)
-                "kisiler", "rehber" -> IosKisiler(a)
-                "tuslar" -> IosTuslar(a)
-                "kayitlar" -> IosKayitlar(a)
-                else -> IosSonAramalar(a)
+            // 1.21: sekmeler arası yumuşak geçiş
+            androidx.compose.animation.Crossfade(targetState = if (sekme == "rehber") "kisiler" else sekme, animationSpec = androidx.compose.animation.core.tween(200), label = "sekme") { sk ->
+                Box(Modifier.fillMaxSize().background(Ik.zemin)) {
+                    when (sk) {
+                        "favoriler" -> IosFavoriler(a)
+                        "kisiler" -> IosKisiler(a)
+                        "tuslar" -> IosTuslar(a)
+                        "kayitlar" -> IosKayitlar(a)
+                        else -> IosSonAramalar(a)
+                    }
+                }
             }
             // Çubuğun arkasında liste kaynaşarak kaybolsun (İbrahim: çubuk havada duruyordu, altından satırlar görünüyordu)
             if (!Alt18.gizle) Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().background(Brush.verticalGradient(listOf(Ik.zemin.copy(alpha = 0f), Ik.zemin.copy(alpha = 0.92f), Ik.zemin), startY = 0f, endY = 140f)).navigationBarsPadding().height(96.dp))
-            if (!Alt18.gizle) IosSekmeCubugu(if (sekme == "rehber") "kisiler" else sekme, Modifier.align(Alignment.BottomCenter)) { a.sekme.value = it }
+            AsagidanGorunur(!Alt18.gizle, Modifier.align(Alignment.BottomCenter)) {
+                IosSekmeCubugu(if (sekme == "rehber") "kisiler" else sekme, Modifier) { a.sekme.value = it }
+            }
         }
     }
 }
@@ -210,6 +229,7 @@ private fun grupla16(l: List<AramaKaydi>): List<Grup16> {
 
 private fun Grup16.anahtar() = k.zaman.toString() + k.numara
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun IosSonAramalar(a: AnaEkran) {
     val c = LocalContext.current
@@ -225,6 +245,7 @@ fun IosSonAramalar(a: AnaEkran) {
     var silSor by remember { mutableStateOf(false) }
     val secili = remember { mutableStateListOf<String>() }
     val kayitlar = remember(Depo.surum.collectAsState().value) { Depo.gorusmeler() }
+    val odakIzleri = remember(OdakDepo.surum.collectAsState().value) { OdakDepo.izler() }
     BackHandler(enabled = duzenle) { duzenle = false; secili.clear() }
     SecimModu(duzenle)
     LaunchedEffect(gecmis) { CevapsizAlici.okundu(c) }
@@ -255,7 +276,11 @@ fun IosSonAramalar(a: AnaEkran) {
                 }
             }
         }
-        BuyukBaslik("Son Aramalar")
+        Row(Modifier.fillMaxWidth().padding(end = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+            BuyukBaslik("Son Aramalar")
+            Spacer(Modifier.weight(1f))
+            if (!duzenle) OdakDugmesi()
+        }
         if (!a.kurulumTam.value) {
             Row(Modifier.padding(horizontal = 16.dp, vertical = 4.dp).fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Ik.kirmizi.copy(alpha = 0.14f)).clickable { a.git("kurulum") }.padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                 Yazi(if (a.rolReddedildi.value) "Telefon izni kilitledi. Nasıl açılacağını göster" else if (!a.varsayilanMi()) "Varsayılan telefon uygulaması yap" else "Rehber ve arama izinlerini aç", 14.sp, Ik.kirmizi, FontWeight.Medium, modifier = Modifier.weight(1f), satir = 2)
@@ -270,7 +295,10 @@ fun IosSonAramalar(a: AnaEkran) {
             LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = if (duzenle) 20.dp else 120.dp)) {
                 items(liste, key = { it.anahtar() }) { g ->
                     val an = g.anahtar()
-                    SonAramaSatiri(a, g, kayitlar, duzenle, an in secili, { if (an in secili) secili.remove(an) else secili.add(an) }) { sil(listOf(g)) }
+                    val iz = remember(odakIzleri, g.k) { val sd = Numara.sade(g.k.numara); odakIzleri.firstOrNull { Numara.sade(it.numara) == sd && kotlin.math.abs(it.zaman - g.k.zaman) < 120_000 } }
+                    Box(Modifier.animateItemPlacement(androidx.compose.animation.core.spring(stiffness = androidx.compose.animation.core.Spring.StiffnessMediumLow))) {
+                        SonAramaSatiri(a, g, kayitlar, duzenle, an in secili, { if (an in secili) secili.remove(an) else secili.add(an) }, iz) { sil(listOf(g)) }
+                    }
                 }
             }
         }
@@ -319,7 +347,7 @@ fun telSahibiAdi(c: android.content.Context, s: String): String =
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun SonAramaSatiri(a: AnaEkran, g: Grup16, kayitlar: List<Gorusme>, duzenle: Boolean, secili: Boolean, sec: () -> Unit, sil: () -> Unit) {
+private fun SonAramaSatiri(a: AnaEkran, g: Grup16, kayitlar: List<Gorusme>, duzenle: Boolean, secili: Boolean, sec: () -> Unit, iz: OdakIz?, sil: () -> Unit) {
     val k = g.k
     val c = LocalContext.current
     val ad = k.ad?.ifBlank { null } ?: remember(k.numara) { Veri.adBul(a, k.numara) }
@@ -344,9 +372,21 @@ private fun SonAramaSatiri(a: AnaEkran, g: Grup16, kayitlar: List<Gorusme>, duze
                     Yazi((ad ?: Numara.guzel(k.numara).let { if (it == "Gizli numara") "Gizli numara" else it }) + if (g.adet > 1) " (${g.adet})" else "", 16.5.sp, if (k.engellendi) Ik.alt else if (k.cevapsiz) Ik.kirmizi else Ik.yazi, FontWeight.Medium)
                     Spacer(Modifier.height(2.dp))
                     Row(verticalAlignment = Alignment.CenterVertically) {
+                        val izOdak = iz?.let { OdakDepo.odak(it.odak) }
+                        if (iz != null && iz.tur == "red" && !k.giden) {
+                            // 1.21: odak açıkken reddedildi
+                            OdakRozet(izOdak?.renk ?: "teal", izOdak?.simge ?: "ay", 15.dp, 0.3f)
+                            Spacer(Modifier.width(5.dp))
+                            Yazi("Odakta reddedildi · " + (if (iz.mesaj) "mesaj gitti" else if (sira >= 0) "Hat ${sira + 1}" else "cep"), 13.sp, odakAcik(izOdak?.renk ?: "teal"), FontWeight.Medium)
+                        } else if (iz != null && iz.tur == "tekrar" && !k.giden) {
+                            Box(Modifier.size(15.dp).clip(RoundedCornerShape(4.5.dp)).background(Color(0xFFFF9F0A)), contentAlignment = Alignment.Center) { CizgiIkon("tekrar", 11.dp, Color.White, 2.2f) }
+                            Spacer(Modifier.width(5.dp))
+                            Yazi("Tekrar aradı, geçti" + if (sira >= 0) " · Hat ${sira + 1}" else "", 13.sp, Color(0xFFFF9F0A), FontWeight.Medium)
+                        } else {
                         CizgiIkon(if (k.engellendi) "yasak" else if (k.giden) "yon_cikis" else "yon_giris", 13.dp, Ik.alt, 1.8f)
                         Spacer(Modifier.width(4.dp))
                         Yazi((if (k.engellendi) "Engellendi · " else "") + (if (sira >= 0) "Hat ${sira + 1}" else if (ad != null) "cep" else "Rehberde yok"), 13.5.sp, Ik.alt)
+                        }
                         if (kayitVar) {
                             Spacer(Modifier.width(8.dp)); Box(Modifier.size(6.dp).clip(CircleShape).background(Ik.kirmizi)); Spacer(Modifier.width(4.dp))
                             Yazi("Kayıt", 12.5.sp, Ik.kirmizi, FontWeight.Medium)
@@ -522,11 +562,11 @@ fun IosKisiler(a: AnaEkran) {
                     items(l, key = { "k" + it.id }) { k ->
                         var menu by remember { mutableStateOf(false) }
                         val on = k.id in secili
-                        Box {
+                        Box(Modifier.animateItemPlacement(androidx.compose.animation.core.spring(stiffness = androidx.compose.animation.core.Spring.StiffnessMediumLow))) {
                             KaydirSatir(if (remember(k.numara, a.kisiler.value) { Rehber.engelliMi(c, k.numara) }) "Engeli kaldır" else "Engelle", if (k.numara.isBlank()) null else ({
                                 val e = Rehber.engelliMi(c, k.numara)
                                 if (Rehber.engelle(c, k.numara, !e)) { android.widget.Toast.makeText(c, if (!e) "${k.ad} engellendi" else "${k.ad} için engel kaldırıldı", android.widget.Toast.LENGTH_SHORT).show(); a.yenile() }
-                            }), { secili.clear(); secili.add(k.id); silSor = true }, etkin = !secim) { acik, kapat ->
+                            }), { secili.clear(); secili.add(k.id); silSor = true }, etkin = !secim, silHemen = false) { acik, kapat ->
                             Column(Modifier.fillMaxWidth().background(Ik.zemin).combinedClickable(
                                 onClick = { if (acik) kapat() else if (secim) { if (on) secili.remove(k.id) else secili.add(k.id) } else a.git("kisi:" + k.id) },
                                 onLongClick = { if (secim) { if (on) secili.remove(k.id) else secili.add(k.id) } else menu = true }
@@ -618,8 +658,10 @@ fun IosFavoriler(a: AnaEkran) {
             LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 120.dp)) {
                 if (sira.isNotEmpty()) item { Yazi("Favoriler", 15.sp, Ik.alt, FontWeight.SemiBold, modifier = Modifier.padding(start = 16.dp, top = 6.dp, bottom = 6.dp)) }
                 itemsIndexed(sira, key = { _, k -> "y" + k.id }) { i, k ->
+                    Box(Modifier.animateItemPlacement(androidx.compose.animation.core.spring(stiffness = androidx.compose.animation.core.Spring.StiffnessMediumLow))) {
                     FavoriSatiri(a, k, duzenle, cikar = { Rehber.yildiz(c, k.id, false); sira.remove(k); a.yenile() },
                         yukari = if (i > 0) ({ tası(i, i - 1) }) else null, asagi = if (i < sira.size - 1) ({ tası(i, i + 1) }) else null)
+                    }
                 }
                 if (sik.isNotEmpty() && !duzenle) item { Yazi("Sık aradıkların", 15.sp, Ik.alt, FontWeight.SemiBold, modifier = Modifier.padding(start = 16.dp, top = 18.dp, bottom = 6.dp)) }
                 if (!duzenle) items(sik, key = { "s" + it.id }) { k -> FavoriSatiri(a, k, false, null, null, null) }
@@ -777,8 +819,12 @@ fun IosKayitlar(a: AnaEkran) {
 
 @Composable
 fun IosAnahtar(acik: Boolean, degis: (Boolean) -> Unit) {
+    // 1.21: düğme kayarak, renk yavaşça değişir
+    val x by androidx.compose.animation.core.animateDpAsState(if (acik) 20.dp else 0.dp, androidx.compose.animation.core.spring(dampingRatio = 0.8f, stiffness = 600f), label = "ax")
+    val renk by androidx.compose.animation.animateColorAsState(if (acik) Ik.yesil else Ik.kutu2, androidx.compose.animation.core.tween(220), label = "ar")
     Box(
-        Modifier.size(51.dp, 31.dp).clip(RoundedCornerShape(16.dp)).background(if (acik) Ik.yesil else Ik.kutu2).clickable { degis(!acik) }.padding(2.dp),
-        contentAlignment = if (acik) Alignment.CenterEnd else Alignment.CenterStart
-    ) { Box(Modifier.size(27.dp).shadow(2.dp, CircleShape).clip(CircleShape).background(Color.White)) }
+        Modifier.size(51.dp, 31.dp).clip(RoundedCornerShape(16.dp)).background(renk)
+            .clickable(interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, indication = null) { degis(!acik) }.padding(2.dp),
+        contentAlignment = Alignment.CenterStart
+    ) { Box(Modifier.offset(x = x).size(27.dp).shadow(2.dp, CircleShape).clip(CircleShape).background(Color.White)) }
 }

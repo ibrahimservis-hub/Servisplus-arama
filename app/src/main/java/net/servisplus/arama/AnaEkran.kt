@@ -49,9 +49,11 @@ class AnaEkran : ComponentActivity() {
     } catch (_: Exception) { null }
     /** Menü içinde menü: açılan sayfaların sırası, geri tuşu bir önceki sayfaya döner. */
     private val yigin = mutableListOf<String>()
-    fun git(s: String) { sayfa.value?.let { if (it != s) yigin.add(it) }; sayfa.value = s }
-    fun geri() { sayfa.value = yigin.removeLastOrNull() }
-    fun sifirla() { yigin.clear(); sayfa.value = null }
+    /** 1.21: sayfa geçiş hareketinin yönü (ileri: sağdan gelir, geri: sola kayarak gider) */
+    var ileri = true
+    fun git(s: String) { ileri = true; sayfa.value?.let { if (it != s) yigin.add(it) }; sayfa.value = s }
+    fun geri() { ileri = false; sayfa.value = yigin.removeLastOrNull() }
+    fun sifirla() { ileri = false; yigin.clear(); sayfa.value = null }
     val numaraGirisi = mutableStateOf("")
     val kisiler = mutableStateOf<List<Kisi>>(emptyList())
     val gecmis = mutableStateOf<List<AramaKaydi>>(emptyList())
@@ -85,6 +87,9 @@ class AnaEkran : ComponentActivity() {
     private fun disNumara(i: Intent?) {
         if (BuildConfig.DEBUG && i != null) TestKancasi.uygula(this, i)
         i?.getStringExtra("sekme")?.let { sekme.value = it; sifirla() }
+        // 1.21 Odak: bildirim, kontrol paneli düğmesine basılı tutma, bitiş özeti
+        if (i?.action == "android.service.quicksettings.action.QS_TILE_PREFERENCES" || i?.getBooleanExtra("odak_sec", false) == true) { sifirla(); sekme.value = "telefon"; OdakSayfa.ac(); return }
+        if (i?.getBooleanExtra("odak_ozet", false) == true) { sifirla(); git("odak_ozet"); return }
         if (i?.action == Intent.ACTION_PROCESS_TEXT || i?.action == Intent.ACTION_SEND) {
             val metin = (i.getCharSequenceExtra(Intent.EXTRA_PROCESS_TEXT) ?: i.getCharSequenceExtra(Intent.EXTRA_TEXT))?.toString()
             numaraBul(metin)?.let { numaraGirisi.value = it; sekme.value = "tuslar"; sifirla() }
@@ -208,7 +213,7 @@ fun Kok(a: AnaEkran) {
     Depo.surum.collectAsState().value
     BackHandler(enabled = sayfa != null) { a.geri() }
     Box(Modifier.fillMaxSize().background(R2.zemin)) {
-        if (Gorunum.yeni) YeniIcerik(a) else when (sayfa) {
+        if (Gorunum.yeni) { YeniIcerik(a); OdakAcmaSayfasi(a) } else when (sayfa) {
             "menu" -> MenuEkrani(a)
             "yazidan" -> YazidanSesEkrani(a)
             "hatlar" -> HatlarEkrani(a)

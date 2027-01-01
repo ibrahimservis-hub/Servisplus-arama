@@ -1,5 +1,10 @@
 package net.servisplus.arama
 
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.layout.layout
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.widget.Toast
@@ -568,46 +573,100 @@ fun IosEngellenenler(a: AnaEkran) {
  * Sola çek: sağda kırmızı Sil. Sağa çek: solda turuncu Engelle. Sonuna kadar çekince doğrudan yapar.
  */
 @Composable
-fun KaydirSatir(engelYazi: String?, engelle: (() -> Unit)?, sil: (() -> Unit)?, etkin: Boolean = true, icerik: @Composable (acik: Boolean, kapat: () -> Unit) -> Unit) {
+fun KaydirSatir(engelYazi: String?, engelle: (() -> Unit)?, sil: (() -> Unit)?, etkin: Boolean = true, silHemen: Boolean = true, icerik: @Composable (acik: Boolean, kapat: () -> Unit) -> Unit) {
+    // 1.21: parmağı takip eder, bırakınca yaylanmadan yerine oturur; tam çekince titreşir ve işler; silinen satır kapanır
     val yog = androidx.compose.ui.platform.LocalDensity.current
-    val dugme = with(yog) { 92.dp.toPx() }
-    var x by remember { mutableStateOf(0f) }
+    val dugme = with(yog) { 88.dp.toPx() }
+    val x = remember { androidx.compose.animation.core.Animatable(0f) }
+    val kapanma = remember { androidx.compose.animation.core.Animatable(1f) }
     var gen by remember { mutableStateOf(1f) }
-    LaunchedEffect(etkin) { if (!etkin) x = 0f }
-    Box(Modifier.fillMaxWidth().onSizeChanged { gen = it.width.toFloat() }) {
-        if (x > 0f && engelle != null) Box(Modifier.matchParentSize().background(Color(0xFFFF9500)).clickable { x = 0f; engelle() }, contentAlignment = Alignment.CenterStart) {
-            Column(Modifier.width(92.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                CizgiIkon("yasak", 20.dp, Color.White, 2f); Spacer(Modifier.height(3.dp)); Yazi(engelYazi ?: "Engelle", 13.sp, Color.White, FontWeight.SemiBold)
-            }
+    val kapsam = rememberCoroutineScope()
+    val titres = androidx.compose.ui.platform.LocalHapticFeedback.current
+    val yay = androidx.compose.animation.core.spring<Float>(dampingRatio = 1f, stiffness = 380f)
+    var tamEsik by remember { mutableStateOf(false) }
+    LaunchedEffect(etkin) { if (!etkin) x.animateTo(0f, yay) }
+    fun kapat() { kapsam.launch { x.animateTo(0f, yay) } }
+    fun silYap() {
+        kapsam.launch {
+            if (silHemen) {
+                x.animateTo(-gen, androidx.compose.animation.core.tween(180))
+                kapanma.animateTo(0f, androidx.compose.animation.core.tween(200))
+                sil?.invoke()
+                kotlinx.coroutines.delay(400); x.snapTo(0f); kapanma.snapTo(1f)
+            } else { x.animateTo(0f, yay); sil?.invoke() }
         }
-        if (x < 0f && sil != null) Box(Modifier.matchParentSize().background(Ik.kirmizi).clickable { x = 0f; sil() }, contentAlignment = Alignment.CenterEnd) {
-            Column(Modifier.width(92.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                CizgiIkon("cop", 20.dp, Color.White, 2f); Spacer(Modifier.height(3.dp)); Yazi("Sil", 13.sp, Color.White, FontWeight.SemiBold)
+    }
+    fun engelYap() { kapsam.launch { x.animateTo(0f, yay); engelle?.invoke() } }
+    Box(
+        Modifier.fillMaxWidth()
+            .layout { m, k -> val p = m.measure(k); val h = (p.height * kapanma.value).toInt(); layout(p.width, h) { p.place(0, 0) } }
+            .clipToBounds()
+            .onSizeChanged { gen = it.width.toFloat().coerceAtLeast(1f) }
+    ) {
+        val xv = x.value
+        val acikPx = kotlin.math.abs(xv)
+        val tam = acikPx > gen * 0.55f
+        if (acikPx > 1f) {
+            val sol = xv > 0
+            val renk = if (sol) Color(0xFFFF9500) else Ik.kirmizi
+            val genDp = with(yog) { (acikPx - 12.dp.toPx()).coerceAtLeast(0f).toDp() }
+            val olcek = (acikPx / dugme).coerceIn(0.4f, 1f)
+            Box(Modifier.matchParentSize()) {
+                Box(
+                    Modifier.align(if (sol) Alignment.CenterStart else Alignment.CenterEnd)
+                        .padding(start = if (sol) 6.dp else 0.dp, end = if (sol) 0.dp else 6.dp, top = 5.dp, bottom = 5.dp)
+                        .width(genDp).fillMaxHeight().clip(RoundedCornerShape(16.dp)).background(renk)
+                        .clickable { if (sol) engelYap() else silYap() },
+                    contentAlignment = if (tam) (if (sol) Alignment.CenterEnd else Alignment.CenterStart) else Alignment.Center
+                ) {
+                    Column(
+                        Modifier.padding(horizontal = 14.dp).graphicsLayer { scaleX = olcek; scaleY = olcek; alpha = ((olcek - 0.4f) / 0.6f).coerceIn(0f, 1f) },
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        CizgiIkon(if (sol) "yasak" else "cop", 20.dp, Color.White, 2f)
+                        Spacer(Modifier.height(3.dp))
+                        Yazi(if (sol) (engelYazi ?: "Engelle") else "Sil", 12.5.sp, Color.White, FontWeight.SemiBold)
+                    }
+                }
             }
         }
         Box(
-            Modifier.offset { androidx.compose.ui.unit.IntOffset(x.toInt(), 0) }.fillMaxWidth().background(Ik.zemin)
+            Modifier.offset { androidx.compose.ui.unit.IntOffset(x.value.toInt(), 0) }.fillMaxWidth().background(Ik.zemin)
                 .pointerInput(etkin, engelle != null, sil != null) {
                     if (!etkin) return@pointerInput
+                    val hiz = androidx.compose.ui.input.pointer.util.VelocityTracker()
+                    var ham = 0f
                     detectHorizontalDragGestures(
+                        onDragStart = { hiz.resetTracking(); ham = x.value; tamEsik = false },
                         onDragEnd = {
+                            val v = hiz.calculateVelocity().x
+                            val simdi = x.value
+                            val tahmin = simdi + v * 0.12f
                             when {
-                                x > gen * 0.6f && engelle != null -> { x = 0f; engelle() }
-                                x < -gen * 0.6f && sil != null -> { x = 0f; sil() }
-                                x > dugme * 0.6f -> x = dugme
-                                x < -dugme * 0.6f -> x = -dugme
-                                else -> x = 0f
+                                simdi > gen * 0.55f && engelle != null -> engelYap()
+                                simdi < -gen * 0.55f && sil != null -> silYap()
+                                tahmin > dugme * 0.5f && engelle != null -> kapsam.launch { x.animateTo(dugme, yay, v) }
+                                tahmin < -dugme * 0.5f && sil != null -> kapsam.launch { x.animateTo(-dugme, yay, v) }
+                                else -> kapsam.launch { x.animateTo(0f, yay, v) }
                             }
                         },
-                        onDragCancel = { x = 0f }
-                    ) { _, d ->
-                        val yeni = x + d
-                        x = when { yeni > 0 && engelle == null -> 0f; yeni < 0 && sil == null -> 0f; else -> yeni.coerceIn(-gen, gen) }
+                        onDragCancel = { kapsam.launch { x.animateTo(0f, yay) } }
+                    ) { degisim, d ->
+                        hiz.addPosition(degisim.uptimeMillis, degisim.position)
+                        ham += d
+                        val hedef = when {
+                            ham > 0 && engelle == null -> (ham * 0.15f).coerceAtMost(24f)
+                            ham < 0 && sil == null -> (ham * 0.15f).coerceAtLeast(-24f)
+                            else -> ham.coerceIn(-gen, gen)
+                        }
+                        val esik = kotlin.math.abs(hedef) > gen * 0.55f
+                        if (esik != tamEsik) { tamEsik = esik; if (esik) titres.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress) }
+                        kapsam.launch { x.snapTo(hedef) }
                     }
                 }
         ) {
             // Açıkken satıra dokununca arama yapmasın, yalnız kapansın (iPhone gibi)
-            icerik(x != 0f) { x = 0f }
+            icerik(kotlin.math.abs(x.value) > 1f) { kapat() }
         }
     }
 }

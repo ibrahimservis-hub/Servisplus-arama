@@ -13,6 +13,21 @@ object TestKancasi {
         }
         i.getStringExtra("test_spam")?.let { Depo.spamEkle(it) }
         i.getStringExtra("test_sekme")?.let { a.sekme.value = it; a.sifirla() }
+        // 1.21 Odak: "is" ya da "is:60" (dakika) aç, "kapat" kapat; test_odak_kisi "is|05321112233|Ahmet"
+        i.getStringExtra("test_odak_kisi")?.let { v ->
+            val p = v.split("|"); OdakDepo.baslat(a)
+            OdakDepo.odak(p[0])?.let { o -> OdakDepo.kaydet(o.copy(kisiler = o.kisiler + OdakKisi(0L, p.getOrElse(2) { p[1] }, listOf(p[1])))) }
+        }
+        i.getStringExtra("test_odak_ayar")?.let { v ->
+            // "is|reddet|mesaj" ya da "is|sessiz|-"
+            val p = v.split("|"); OdakDepo.baslat(a)
+            OdakDepo.odak(p[0])?.let { o -> OdakDepo.kaydet(o.copy(davranis = p.getOrElse(1) { o.davranis }, mesaj = p.getOrElse(2) { "-" } == "mesaj")) }
+        }
+        i.getStringExtra("test_odak")?.let { v ->
+            OdakDepo.baslat(a)
+            if (v == "kapat") OdakYonet.kapat(a) else { val p = v.split(":"); OdakYonet.ac(a, p[0], p.getOrNull(1)?.toLongOrNull()?.let { System.currentTimeMillis() + it * 60_000 } ?: 0L) }
+        }
+        if (i.hasExtra("test_odak_sayfa")) OdakSayfa.ac(i.getStringExtra("test_odak_sayfa")?.ifEmpty { null })
         i.getStringExtra("test_sayfa")?.let { s ->
             a.sayfa.value = if (s == "a_hat:ilk") "a_hat:" + (Veri.hatlar(a).firstOrNull()?.anahtar ?: "tek") else s
         }

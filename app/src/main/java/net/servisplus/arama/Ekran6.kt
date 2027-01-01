@@ -3,6 +3,7 @@ package net.servisplus.arama
 import android.media.AudioManager
 import android.media.ToneGenerator
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -55,36 +56,60 @@ fun YeniIcerik(a: AnaEkran) {
             "ayarlar" -> { a.sekme.value = "telefon"; a.git("ayarlar") }
         }
     }
-    val s = sayfa
-    when {
-        s == "menu" -> MenuEkrani(a)
-        s == "yazidan" -> YaziylaOlustur(a)
-        s == "hatlar" -> TelesekreterSayfa9(a, sekmede = false)
-        s == "kayitlar" -> KayitlarEkrani(a)
-        s == "a_telesekreter" -> TelesekreterSayfa9(a, sekmede = false)
-        s != null && s.startsWith("a_hat:") -> HatSayfa9(a, s.removePrefix("a_hat:"))
-        s == "a_mesai" -> MesaiSayfa9(a)
-        s == "a_bekle" -> BekleSayfa9(a)
-        s == "a_sesler" -> SeslerSayfa9(a)
-        s == "a_kayit" -> KayitSayfa9(a)
-        s == "a_yontem" -> YontemSayfa9(a)
-        s == "a_hatlar" -> HatlarSayfa9(a)
-        s == "a_engel" -> EngelSayfa9(a)
-        s == "a_liste" -> EngelListesi9(a)
-        s == "a_engellenen" -> EngellenenSayfa9(a)
-        s == "kurulum" -> KurulumEkrani(a)
-        s == "toplu" -> TopluEngelEkrani(a)
-        s == "seslerim" -> SeslerimEkrani(a)
-        s == "ayarlar" -> AyarlarSade(a)
-        s == "a_gelismis" -> GelismisSayfa(a)
-        s == "a_plan" -> PlanSayfa(a)
-        s == "a_kapsul" -> KapsulSayfa(a)
-        s == "a_mesajlar" -> IosMesajlar(a)
-        s == "a_engellenenler" -> IosEngellenenler(a)
-        s != null && (s.startsWith("bilgi:") || s.startsWith("kisi:")) -> IosKisiDetay(a, s)
-        s != null && (s.startsWith("kisi_yeni:") || s.startsWith("kisi_duzen:")) -> IosKisiFormu(a, s)
-        s != null && (s == "favori_sec" || s.startsWith("kisi_sec:")) -> IosKisiSecici(a, s)
-        else -> IosKok(a)
+    // 1.21: sayfalar sağdan kayarak açılır, geri kayarak kapanır
+    androidx.compose.animation.AnimatedContent(
+        targetState = sayfa,
+        transitionSpec = {
+            val ileri = a.ileri
+            val sure = 300
+            val kolay = androidx.compose.animation.core.FastOutSlowInEasing
+            (if (ileri)
+                androidx.compose.animation.slideInHorizontally(androidx.compose.animation.core.tween(sure, easing = kolay)) { it } togetherWith
+                    (androidx.compose.animation.slideOutHorizontally(androidx.compose.animation.core.tween(sure, easing = kolay)) { -it / 4 } + androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(sure)))
+            else
+                (androidx.compose.animation.slideInHorizontally(androidx.compose.animation.core.tween(sure, easing = kolay)) { -it / 4 } + androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(sure))) togetherWith
+                    androidx.compose.animation.slideOutHorizontally(androidx.compose.animation.core.tween(sure, easing = kolay)) { it }
+            ).apply { targetContentZIndex = if (ileri) 1f else -1f }
+        },
+        label = "sayfa"
+    ) { s ->
+      Box(Modifier.fillMaxSize().background(Ik.zemin)) {
+            when {
+                s == "menu" -> MenuEkrani(a)
+                s == "yazidan" -> YaziylaOlustur(a)
+                s == "hatlar" -> TelesekreterSayfa9(a, sekmede = false)
+                s == "kayitlar" -> KayitlarEkrani(a)
+                s == "a_telesekreter" -> TelesekreterSayfa9(a, sekmede = false)
+                s != null && s.startsWith("a_hat:") -> HatSayfa9(a, s.removePrefix("a_hat:"))
+                s == "a_mesai" -> MesaiSayfa9(a)
+                s == "a_bekle" -> BekleSayfa9(a)
+                s == "a_sesler" -> SeslerSayfa9(a)
+                s == "a_kayit" -> KayitSayfa9(a)
+                s == "a_yontem" -> YontemSayfa9(a)
+                s == "a_hatlar" -> HatlarSayfa9(a)
+                s == "a_engel" -> EngelSayfa9(a)
+                s == "a_liste" -> EngelListesi9(a)
+                s == "a_engellenen" -> EngellenenSayfa9(a)
+                s == "kurulum" -> KurulumEkrani(a)
+                s == "toplu" -> TopluEngelEkrani(a)
+                s == "seslerim" -> SeslerimEkrani(a)
+                s == "ayarlar" -> AyarlarSade(a)
+                s == "a_gelismis" -> GelismisSayfa(a)
+                s == "a_plan" -> PlanSayfa(a)
+                s == "a_kapsul" -> KapsulSayfa(a)
+                s == "a_mesajlar" -> IosMesajlar(a)
+                s == "a_engellenenler" -> IosEngellenenler(a)
+                s == "a_odak" -> OdakListe(a)
+                s == "odak_ozet" -> OdakOzet(a)
+                s != null && s.startsWith("odak_yeni") -> YeniOdak(a, s)
+                s != null && s.startsWith("odak_kisi:") -> OdakKisiSec(a, s.removePrefix("odak_kisi:"))
+                s != null && s.startsWith("odak:") -> OdakDetay(a, s.removePrefix("odak:"))
+                s != null && (s.startsWith("bilgi:") || s.startsWith("kisi:")) -> IosKisiDetay(a, s)
+                s != null && (s.startsWith("kisi_yeni:") || s.startsWith("kisi_duzen:")) -> IosKisiFormu(a, s)
+                s != null && (s == "favori_sec" || s.startsWith("kisi_sec:")) -> IosKisiSecici(a, s)
+                else -> IosKok(a)
+            }
+      }
     }
 }
 

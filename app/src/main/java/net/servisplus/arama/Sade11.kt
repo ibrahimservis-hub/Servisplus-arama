@@ -92,6 +92,14 @@ fun AyarlarSade(a: AnaEkran) {
     Column(Modifier.fillMaxSize().background(R2.zemin)) {
         SayfaBasligi9(a, "Ayarlar")
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(top = 8.dp, bottom = 24.dp)) {
+            // 1.21: Odak
+            Kart9 {
+                KartBaslik11(Renk9.mor, "ay", "Odak")
+                OdakDepo.surum.collectAsState().value
+                val odakAcik = remember(OdakDepo.surum.value) { OdakYonet.acik(a) }
+                OkSatir11("Odak", if (odakAcik != null) odakAcik.odak.ad + " açık · " + OdakYonet.bitisYazi(odakAcik) else "Kapalı", true, "Seçtiğin kişiler dışındaki aramalar reddedilir") { a.git("a_odak") }
+            }
+            Spacer(Modifier.height(14.dp))
             Kart9 {
                 KartBaslik11(Renk9.kirmizi, "mik", "Görüşme kaydı")
                 val ky = Depo.kayitModu != "kapali"

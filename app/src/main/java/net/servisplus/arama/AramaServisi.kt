@@ -33,6 +33,7 @@ class AramaServisi : InCallService() {
         Cagri.ekle(call)
         call.registerCallback(geri)
         val d = Cagri.durum(call)
+        if (d == Call.STATE_RINGING && odakSuz(call)) { Kapsul.guncelle(this); return }
         if (d == Call.STATE_RINGING) {
             if (AramaEkrani.acik) Bildirim.gelenEkranda(this, call) else Bildirim.gelen(this, call)
         } else {
@@ -41,6 +42,36 @@ class AramaServisi : InCallService() {
         }
         ekraniAc()
         Kapsul.guncelle(this)
+    }
+
+    /** 1.21 Odak: izin verilmeyen arama. true dönerse arama ekranı açılmaz. */
+    private fun odakSuz(call: Call): Boolean {
+        return try {
+            val numara = call.details?.handle?.schemeSpecificPart
+            var k = OdakYonet.hatirlananKarar(numara)
+            var odak = OdakYonet.acik(this)?.odak
+            if (k == null) {
+                // Süzgeç servisi çalışmadıysa kararı burada ver
+                val r = OdakYonet.karar(this, numara, Cagri.hatSirasi(this, call))
+                k = r.first; odak = r.second
+                OdakYonet.kararHatirla(numara, k)
+                if (k != OdakKarar.IZIN && odak != null) OdakYonet.reddedildi(this, numara, odak, "red")
+            }
+            when {
+                odak == null || k == OdakKarar.IZIN -> false
+                k == OdakKarar.REDDET -> {
+                    val mesaj = odak.mesaj && !numara.isNullOrBlank()
+                    call.reject(mesaj, if (mesaj) odak.mesajYazi else null)
+                    if (mesaj && numara != null) OdakDepo.izMesajGitti(numara)
+                    true
+                }
+                else -> {
+                    try { getSystemService(android.telecom.TelecomManager::class.java).silenceRinger() } catch (_: Exception) {}
+                    Calici.durdur(this)
+                    true
+                }
+            }
+        } catch (_: Exception) { false }
     }
 
     override fun onCallRemoved(call: Call) {
