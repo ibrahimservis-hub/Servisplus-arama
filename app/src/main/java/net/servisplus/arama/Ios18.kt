@@ -377,14 +377,11 @@ fun IosKisiFormu(a: AnaEkran, hedef: String) {
                 FormAlani(soyad, "Soyad", KeyboardType.Text) { soyad = it }; GrupCizgi()
                 FormAlani(sirket, "Şirket", KeyboardType.Text) { sirket = it }
             }
-            Spacer(Modifier.height(22.dp))
             // 1.20: İbrahim "normal uygulamada otomatik gidiyor": yeni kişi sormadan varsayılan Google hesabına kaydedilir.
             // Yer yalnız Ayarlar > Aramalar'dan değişir; burada yalnız bilgi olarak yazar.
             Yazi(if (eski == null) (if (hesap.tur == "com.google") "Gmail hesabına kaydedilecek: ${hesap.ad}" else "Telefona kaydedilecek. Telefonda Google hesabı bulunamadı.")
                 else "Kayıtlı olduğu yer: " + kayitliYer.joinToString(", ") { it.etiket }.ifBlank { "Telefon" },
                 12.5.sp, Ik.alt, modifier = Modifier.padding(start = 32.dp, end = 32.dp, top = 8.dp), satir = 2)
-
-            }
             Spacer(Modifier.height(22.dp))
             Grup {
                 telefonlar.forEachIndexed { i, t ->
