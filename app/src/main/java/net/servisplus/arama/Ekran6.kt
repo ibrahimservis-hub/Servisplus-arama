@@ -381,12 +381,12 @@ fun NumaraBilgisi(a: AnaEkran, numara: String) {
     Column(Modifier.fillMaxSize().background(R2.zemin)) {
         Column(Modifier.fillMaxWidth().background(R2.ust).statusBarsPadding().padding(bottom = 16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp)) {
-                Box(Modifier.size(44.dp).clip(CircleShape).clickable { a.geri() }, contentAlignment = Alignment.Center) { CizgiIkon("geri", 24.dp, Color.White, 2f) }
+                Box(Modifier.size(40.dp).clip(CircleShape).background(Ik.kutu).clickable { a.geri() }, contentAlignment = Alignment.Center) { CizgiIkon("geri", 22.dp, Ik.yazi, 2f) }
             }
-            Avatar(ad, 88.dp)
+            IosAvatar(ad, 88.dp)
             Spacer(Modifier.height(12.dp))
-            Yazi(ad ?: Numara.guzel(numara), 24.sp, Color.White, FontWeight.SemiBold)
-            Yazi(if (ad != null) Numara.guzel(numara) else "Rehberde yok", 13.5.sp, R2.sisli, aile = Mono)
+            Yazi(ad ?: Numara.guzel(numara), 26.sp, Ik.yazi, FontWeight.SemiBold)
+            Yazi(if (ad != null) Numara.guzel(numara) else "Rehberde yok", 14.sp, Ik.alt)
             Spacer(Modifier.height(16.dp))
             Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
                 Eylem("tel", "Ara", R2.yesilDegrade) { a.ara(numara) }
@@ -439,14 +439,14 @@ fun NumaraBilgisi(a: AnaEkran, numara: String) {
 }
 
 @Composable
-private fun Eylem(ikon: String, t: String, firca: androidx.compose.ui.graphics.Brush? = null, renk: Color = Color.White, tik: () -> Unit) {
+private fun Eylem(ikon: String, t: String, firca: androidx.compose.ui.graphics.Brush? = null, renk: Color = Ik.mavi, tik: () -> Unit) {
     Column(Modifier.width(76.dp).clickable { tik() }, horizontalAlignment = Alignment.CenterHorizontally) {
         Box(
-            Modifier.size(48.dp).clip(CircleShape).then(if (firca != null) Modifier.background(firca) else Modifier.background(Color.White.copy(alpha = 0.12f))),
+            Modifier.size(52.dp).clip(CircleShape).then(if (firca != null) Modifier.background(firca) else Modifier.background(Ik.kutu)),
             contentAlignment = Alignment.Center
-        ) { CizgiIkon(ikon, 22.dp, renk, 1.9f) }
+        ) { CizgiIkon(ikon, 22.dp, if (firca != null) Color.White else renk, 1.9f) }
         Spacer(Modifier.height(6.dp))
-        Yazi(t, 11.5.sp, R2.sisli, FontWeight.Medium)
+        Yazi(t, 12.sp, Ik.mavi, FontWeight.Medium)
     }
 }
 

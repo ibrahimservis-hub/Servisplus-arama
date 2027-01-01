@@ -69,12 +69,12 @@ adb shell cmd uimode night yes; sleep 2
 # --- Gelen arama ---
 ac --es test_sekme tuslar
 adb emu gsm call 05324182790; sleep 4; cek gelen-arama
-dokunYa "Cevapla" 810 2088 4; cek gorusme
+adb shell input tap 810 2088; sleep 4; cek gorusme
 sleep 3; cek gorusme-kayit-suruyor
-adb shell input tap 180 2160; sleep 2; cek gorusme-tus-takimi; adb shell input tap 180 2160; sleep 1
+dokunYa "Tuş takımı" 860 1950 2; cek gorusme-tus-takimi; dokunYa "Tuş takımı" 860 1950 1
 adb shell input keyevent HOME; sleep 3; cek kapsul-konusma
 adb shell input tap 470 187; sleep 3; cek kapsul-dokun-geri
-adb shell input tap 540 2160; sleep 0.8; n=$((n+1)); adb exec-out screencap -p > $S/$(printf "%s%02d-%s.png" $ON $n gorusme-bitti); echo "FOTO gorusme-bitti"
+python3 test/ui.py tap "Görüşmeyi bitir" || adb shell input tap 540 2180; sleep 0.8; n=$((n+1)); adb exec-out screencap -p > $S/$(printf "%s%02d-%s.png" $ON $n gorusme-bitti); echo "FOTO gorusme-bitti"
 sleep 3; cek ozet-kapandi
 adb emu gsm cancel 05324182790; sleep 2
 

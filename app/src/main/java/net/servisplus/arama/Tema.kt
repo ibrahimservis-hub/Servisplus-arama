@@ -190,14 +190,14 @@ fun UstAlan(baslik: String, sag: String = "", geri: (() -> Unit)? = null, altIce
     Column(Modifier.fillMaxWidth().background(R2.ust).statusBarsPadding().padding(start = 20.dp, end = 20.dp, top = 10.dp, bottom = 14.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             if (geri != null) {
-                Box(Modifier.size(30.dp).clip(CircleShape).clickable { geri() }, contentAlignment = Alignment.Center) { CizgiIkon("geri", 22.dp, Color.White) }
+                Box(Modifier.size(30.dp).clip(CircleShape).clickable { geri() }, contentAlignment = Alignment.Center) { CizgiIkon("geri", 22.dp, R2.murekkep) }
                 Spacer(Modifier.width(6.dp))
             }
             if (!Gorunum.yeni) Marka()
         }
         Spacer(Modifier.height(10.dp))
         Row(verticalAlignment = Alignment.Bottom) {
-            Yazi(baslik, 28.sp, Color.White, FontWeight.SemiBold, Dar, Modifier.weight(1f))
+            Yazi(baslik, 28.sp, R2.murekkep, FontWeight.SemiBold, Dar, Modifier.weight(1f))
             if (sag.isNotEmpty()) Yazi(sag.uppercase(Veri.tr), 12.sp, R2.sisli, FontWeight.Medium, Mono, aralik = 1.sp, modifier = Modifier.padding(bottom = 6.dp))
         }
         altIcerik()

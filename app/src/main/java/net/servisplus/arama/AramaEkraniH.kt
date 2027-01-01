@@ -198,43 +198,28 @@ fun GorusmeEkraniH(call: Call) {
                     calan != null -> CalanKarti(calan!!)
                 }
             }
-            val satir1 = listOf(
+            // 1.16: iPhone düzeni (onaylı taslak): 2 sıra 3 yuvarlak düğme, altta ortada kırmızı bitir
+            val hop = Cagri.hoparlorMu
+            val satir1 = listOf<Pair<Triple<String, String, Boolean>, () -> Unit>>(
+                Triple("hop", "Hoparlör", hop) to { Cagri.hoparlor(!hop) },
                 Triple("kayit", "Kayıt", kayit) to { if (kayit) Kayit.durdur(c) else Kayit.basla(c, call) },
-                Triple("beklet", "Beklet", d == Call.STATE_HOLDING) to { Cagri.beklet(call, d != Call.STATE_HOLDING) },
                 Triple("sessiz", "Sessiz", Cagri.sessizMi) to { Cagri.sessiz(!Cagri.sessizMi) }
             )
             val satir2 = listOf<Pair<Triple<String, String, Boolean>, () -> Unit>>(
                 Triple("kisiler", "Kişiler", false) to {
                     runCatching { c.startActivity(Intent(Intent.ACTION_VIEW, ContactsContract.Contacts.CONTENT_URI).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
                     Unit
-                }
+                },
+                Triple("beklet", "Beklet", d == Call.STATE_HOLDING) to { Cagri.beklet(call, d != Call.STATE_HOLDING) },
+                Triple("tus", "Tuş takımı", tusTakimi) to { tusTakimi = !tusTakimi }
             )
-            listOf(satir1 + satir2).forEach { satir ->
-                Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp)) {
+            listOf(satir1, satir2).forEach { satir ->
+                Row(Modifier.fillMaxWidth().padding(horizontal = 28.dp, vertical = 4.dp)) {
                     satir.forEach { (b, tik) -> GorusmeDugmesi(b.first, b.second, b.third, Modifier.weight(1f), tik) }
                 }
             }
-            Spacer(Modifier.height(14.dp))
-            Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
-                    Box(
-                        Modifier.size(52.dp).clip(CircleShape).background(if (tusTakimi) Color.White else Color.Transparent)
-                            .semantics { contentDescription = "Tuş takımı" }.clickable { sesSayfasi = false; tusTakimi = !tusTakimi },
-                        contentAlignment = Alignment.Center
-                    ) { CizgiIkon("tus", 26.dp, if (tusTakimi) Color(0xFF111111) else Color.White, 2.6f) }
-                }
-                Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
-                    Daire(66.dp, Kirmizi, 135f, "Görüşmeyi bitir") { Telesekreter.durdur(c); Cagri.kapat(call) }
-                }
-                Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
-                    val hop = Cagri.hoparlorMu
-                    Box(
-                        Modifier.size(52.dp).clip(CircleShape).background(if (hop) Color.White else Color.Transparent)
-                            .semantics { contentDescription = "Hoparlör" }.clickable { Cagri.hoparlor(!hop) },
-                        contentAlignment = Alignment.Center
-                    ) { CizgiIkon("hop", 26.dp, if (hop) Color(0xFF111111) else Color.White, 1.8f) }
-                }
-            }
+            Spacer(Modifier.height(22.dp))
+            Daire(74.dp, Kirmizi, 135f, "Görüşmeyi bitir") { Telesekreter.durdur(c); Cagri.kapat(call) }
             Spacer(Modifier.height(34.dp))
         }
         // 1.16: karşıya ses kaldırıldı
@@ -243,10 +228,10 @@ fun GorusmeEkraniH(call: Call) {
 
 @Composable
 private fun GorusmeDugmesi(ikon: String, ad: String, acik: Boolean, modifier: Modifier, tik: () -> Unit) {
-    Column(modifier.clickable { tik() }.padding(vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Box(Modifier.size(48.dp).clip(CircleShape).background(if (acik) Color.White else Color.White.copy(alpha = 0.10f)), contentAlignment = Alignment.Center) {
-            if (ikon == "kayit") Box(Modifier.size(14.dp).clip(CircleShape).background(Color(0xFFFF4D45)))
-            else CizgiIkon(ikon, 24.dp, if (acik) Color(0xFF111111) else Color.White, 1.8f)
+    Column(modifier.semantics { contentDescription = ad }.clickable { tik() }.padding(vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Box(Modifier.size(70.dp).clip(CircleShape).background(if (acik) Color.White else Color.White.copy(alpha = 0.16f)), contentAlignment = Alignment.Center) {
+            if (ikon == "kayit") Box(Modifier.size(if (acik) 22.dp else 18.dp).clip(CircleShape).background(Color(0xFFFF453A)))
+            else CizgiIkon(ikon, 28.dp, if (acik) Color(0xFF111111) else Color.White, if (ikon == "tus") 2.8f else 1.9f)
         }
         Spacer(Modifier.height(8.dp))
         Yazi(ad, 12.5.sp, Color.White)
