@@ -151,6 +151,8 @@ fun IosKok(a: AnaEkran) {
                 "kayitlar" -> IosKayitlar(a)
                 else -> IosSonAramalar(a)
             }
+            // Çubuğun arkasında liste kaynaşarak kaybolsun (İbrahim: çubuk havada duruyordu, altından satırlar görünüyordu)
+            Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().background(Brush.verticalGradient(listOf(Ik.zemin.copy(alpha = 0f), Ik.zemin.copy(alpha = 0.92f), Ik.zemin), startY = 0f, endY = 140f)).navigationBarsPadding().height(96.dp))
             IosSekmeCubugu(if (sekme == "rehber") "kisiler" else sekme, Modifier.align(Alignment.BottomCenter)) { a.sekme.value = it }
         }
     }
@@ -160,8 +162,8 @@ fun IosKok(a: AnaEkran) {
 fun IosSekmeCubugu(secili: String, modifier: Modifier, sec: (String) -> Unit) {
     val ogeler = listOf("favoriler" to ("yildiz" to "Favoriler"), "telefon" to ("saat" to "Son Aramalar"), "kisiler" to ("kisi" to "Kişiler"), "tuslar" to ("tus" to "Tuş Takımı"), "kayitlar" to ("mik" to "Kayıtlar"))
     Row(
-        modifier.navigationBarsPadding().padding(start = 16.dp, end = 16.dp, bottom = 10.dp).fillMaxWidth().height(64.dp)
-            .shadow(14.dp, RoundedCornerShape(32.dp)).clip(RoundedCornerShape(32.dp)).background(Ik.cubuk).border(0.8.dp, Ik.kutuCizgi, RoundedCornerShape(32.dp)).padding(4.dp)
+        modifier.navigationBarsPadding().padding(start = 14.dp, end = 14.dp, bottom = 2.dp).fillMaxWidth().height(62.dp)
+            .clip(RoundedCornerShape(31.dp)).background(Ik.cubuk).border(0.6.dp, Ik.kutuCizgi, RoundedCornerShape(31.dp)).padding(3.dp)
     ) {
         ogeler.forEach { (k, v) ->
             val on = secili == k || (k == "telefon" && secili !in ogeler.map { it.first })
@@ -176,7 +178,9 @@ fun IosSekmeCubugu(secili: String, modifier: Modifier, sec: (String) -> Unit) {
                     else -> CizgiIkon(v.first, 24.dp, renk, 2.1f)
                 }
                 Spacer(Modifier.height(3.dp))
-                Yazi(v.second, 9.8.sp, renk, FontWeight.Medium)
+                // Telefonun yazı büyüklüğü ayarı sekme adlarını kesmesin
+                val olcek = androidx.compose.ui.platform.LocalDensity.current.fontScale
+                Yazi(v.second, (9.6f / olcek).sp, renk, FontWeight.Medium)
             }
         }
     }
@@ -251,7 +255,7 @@ fun IosSonAramalar(a: AnaEkran) {
         Spacer(Modifier.height(6.dp))
         Box(Modifier.weight(1f).fillMaxWidth()) {
             if (liste.isEmpty()) Yazi(if (ara.isNotBlank()) "Sonuç yok" else if (filtre == 1) "Cevapsız arama yok" else "Son arama yok", 17.sp, Ik.yazi, FontWeight.SemiBold, modifier = Modifier.align(Alignment.Center))
-            LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 100.dp)) {
+            LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 120.dp)) {
                 items(liste, key = { it.k.zaman.toString() + it.k.numara }) { g ->
                     SonAramaSatiri(a, g, kayitlar, duzenle) {
                         try {
@@ -422,7 +426,7 @@ fun IosKisiler(a: AnaEkran) {
         Spacer(Modifier.height(6.dp))
         Box(Modifier.weight(1f).fillMaxWidth()) {
             if (gruplar.isEmpty()) Yazi(if (ara.isNotBlank()) "Sonuç yok" else "Rehberde kişi yok", 17.sp, Ik.yazi, FontWeight.SemiBold, modifier = Modifier.align(Alignment.Center))
-            LazyColumn(Modifier.fillMaxSize().padding(end = 18.dp), state = durum, contentPadding = PaddingValues(bottom = 100.dp)) {
+            LazyColumn(Modifier.fillMaxSize().padding(end = 18.dp), state = durum, contentPadding = PaddingValues(bottom = 120.dp)) {
                 gruplar.forEach { (h, l) ->
                     item(key = "h$h") {
                         Column(Modifier.fillMaxWidth().background(Ik.zemin)) {
@@ -478,7 +482,7 @@ fun IosFavoriler(a: AnaEkran) {
         BuyukBaslik("Favoriler")
         Box(Modifier.weight(1f).fillMaxWidth()) {
             if (yildizli.isEmpty() && sik.isEmpty()) Yazi("Favori yok", 17.sp, Ik.yazi, FontWeight.SemiBold, modifier = Modifier.align(Alignment.Center))
-            LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 100.dp)) {
+            LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 120.dp)) {
                 if (yildizli.isNotEmpty()) item { Yazi("Favoriler", 15.sp, Ik.alt, FontWeight.SemiBold, modifier = Modifier.padding(start = 16.dp, top = 6.dp, bottom = 6.dp)) }
                 items(yildizli, key = { "y" + it.id }) { k -> FavoriSatiri(a, k) }
                 if (sik.isNotEmpty()) item { Yazi("Sık aradıkların", 15.sp, Ik.alt, FontWeight.SemiBold, modifier = Modifier.padding(start = 16.dp, top = 18.dp, bottom = 6.dp)) }
@@ -544,7 +548,7 @@ fun IosKayitlar(a: AnaEkran) {
                 Spacer(Modifier.height(6.dp))
                 Yazi("Aramalar kaydedildikçe burada görünür.", 14.sp, Ik.alt)
             }
-            LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(top = 6.dp, bottom = 100.dp)) {
+            LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(top = 6.dp, bottom = 120.dp)) {
                 liste.groupBy { Zaman.gunAdi(it.zaman) }.forEach { (gun, l) ->
                     item(key = "g$gun") { Yazi(gun.uppercase(Veri.tr), 12.5.sp, Ik.alt, FontWeight.SemiBold, aralik = 0.6.sp, modifier = Modifier.padding(start = 20.dp, top = 14.dp, bottom = 6.dp)) }
                     items(l, key = { it.dosya }) { g ->

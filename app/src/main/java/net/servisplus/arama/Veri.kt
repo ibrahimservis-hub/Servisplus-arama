@@ -37,7 +37,11 @@ object Veri {
 
     fun hatSirasi(c: Context, hesapId: String?): Int {
         if (hesapId == null) return -1
-        return hatlar(c).firstOrNull { it.anahtar == hesapId }?.sira ?: -1
+        val l = hatlar(c)
+        // Honor arama geçmişinde hattı farklı biçimde (büyük/küçük harf, başında/sonunda ek) yazabiliyor
+        return (l.firstOrNull { it.anahtar == hesapId } ?: l.firstOrNull { it.anahtar.equals(hesapId, true) }
+            ?: l.firstOrNull { it.anahtar.isNotBlank() && (it.anahtar.endsWith(hesapId) || hesapId.endsWith(it.anahtar)) }
+            ?: l.singleOrNull())?.sira ?: -1
     }
 
     fun kisiler(c: Context): List<Kisi> = try {
