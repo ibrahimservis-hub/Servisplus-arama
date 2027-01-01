@@ -301,7 +301,7 @@ adb shell am start -a android.settings.ZEN_MODE_SETTINGS >/dev/null; sleep 3; ce
 adb shell input swipe 540 1700 540 600 400; sleep 1; cek telefon-rahatsiz-etmeyin-2
 adb shell input swipe 540 1700 540 600 400; sleep 1; cek telefon-rahatsiz-etmeyin-3
 adb shell am start -a android.settings.APPLICATION_DETAILS_SETTINGS -d package:$PK >/dev/null; sleep 3; cek telefon-uygulama-bilgisi
-kayit "Uygulama ayarları girişi (1 olmalı): $(adb shell cmd package query-activities -a android.intent.action.APPLICATION_PREFERENCES 2>/dev/null | grep -c 'net.servisplus.arama/.AnaEkran')"
+kayit "Uygulama ayarları girişi (1 olmalı): $(adb shell cmd package query-activities -a android.intent.action.APPLICATION_PREFERENCES 2>/dev/null | grep -c 'servisplus')"
 adb shell am start -a android.intent.action.APPLICATION_PREFERENCES -p $PK >/dev/null; sleep 3; cek uygulama-ayarlari-acildi
 ac --es test_odak kapat; sleep 2; kayit "Odak kapanınca Rahatsız etmeyin (OFF olmalı): $(zenmod)"
 # Kontrol paneli düğmesi: dokununca odak listesi açılır
@@ -324,7 +324,10 @@ ac --es test_odak is; adb shell input keyevent HOME; sleep 1; adb shell cmd stat
 adb shell cmd statusbar collapse; sleep 1
 ac --es test_odak kapat; sleep 2
 adb shell am start -n $PK/net.servisplus.arama.AnaEkran --ez odak_ozet true >/dev/null; sleep 3; cek odak-bitti-ozeti
-ac --es test_odak_esle kapat; sleep 2; kayit "Eşleme kapatınca kalan kurallar (boş olmalı): $(zenkural)"
+ac --es test_odak_esle kapat; sleep 2; kayit "Eşleme kapatınca kalan kurallar (boş olmalı): $(zenkural) · uygulamanın kural sayısı: $(adb shell dumpsys notification | grep -c 'pkg=net.servisplus.arama')"
+kayit "OdakZen günlüğü: $(adb logcat -d -s OdakZen | tail -8 | tr -d '\r' | tr '\n' ' ')"
+kayit "Silinen kurallar bölümü: $(adb shell dumpsys notification | grep -o -i 'deletedRules[^}]\{0,80\}' | head -2 | tr -d '\r' | tr '\n' ' ')"
+adb shell am start -a android.settings.ZEN_MODE_SETTINGS >/dev/null; sleep 3; adb shell input swipe 540 1700 540 600 400; sleep 1; cek telefon-rahatsiz-etmeyin-esleme-kapali
 ac --es test_sayfa a_odak; cek odak-listesi-son
 # Kaydırma yarıda bırakılınca düğme açık kalır
 ac --es test_sekme telefon; sleep 1

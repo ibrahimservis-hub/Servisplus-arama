@@ -23,6 +23,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
@@ -217,7 +218,12 @@ fun Kok(a: AnaEkran) {
     Depo.surum.collectAsState().value
     BackHandler(enabled = sayfa != null) { a.geri() }
     Box(Modifier.fillMaxSize().background(R2.zemin)) {
-        if (Gorunum.yeni) { YeniIcerik(a); OdakAcmaSayfasi(a) } else when (sayfa) {
+        if (Gorunum.yeni) {
+            // 1.22: odak listesi açıkken arkadaki ekran bulanıklaşır (iPhone Denetim Merkezi gibi; Android 12+)
+            val bulanik by androidx.compose.animation.core.animateDpAsState(if (OdakSayfa.acik.value) 24.dp else 0.dp, androidx.compose.animation.core.tween(240), label = "bulanik")
+            Box(Modifier.fillMaxSize().then(if (bulanik > 0.dp) Modifier.blur(bulanik) else Modifier)) { YeniIcerik(a) }
+            OdakAcmaSayfasi(a)
+        } else when (sayfa) {
             "menu" -> MenuEkrani(a)
             "yazidan" -> YazidanSesEkrani(a)
             "hatlar" -> HatlarEkrani(a)

@@ -524,7 +524,7 @@ private fun panelSureleri(simdi: Long): List<PanelSure> {
 
 /** Denetim Merkezi'ndeki odak listesi gibi. Kontrol panelindeki düğmeden ve Son Aramalar'daki odak düğmesinden açılır. */
 @Composable
-fun OdakPanel(kapat: () -> Unit, ayarlar: () -> Unit) {
+fun OdakPanel(kapat: () -> Unit, ayarlar: () -> Unit, karartma: Float = 0.62f) {
     val c = LocalContext.current
     val his = LocalHapticFeedback.current
     val surum = OdakDepo.surum.collectAsState().value
@@ -536,7 +536,7 @@ fun OdakPanel(kapat: () -> Unit, ayarlar: () -> Unit) {
     var genis by remember { mutableStateOf<String?>(null) }
     var secilenSure by remember { mutableStateOf<Pair<String, Int>?>(null) }
     BackHandler { kapat() }
-    Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.6f)).clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { kapat() }) {
+    Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = karartma)).clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { kapat() }) {
         Column(
             Modifier.fillMaxWidth().align(Alignment.Center).statusBarsPadding().navigationBarsPadding().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 24.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)

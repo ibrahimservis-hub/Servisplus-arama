@@ -20,7 +20,9 @@ class OdakPanelEkran : ComponentActivity() {
         } catch (_: Exception) {}
         setContent {
             UygulamaTemasi {
-                OdakPanel(kapat = { finish() }, ayarlar = {
+                // Telefon arkayı bulanıklaştıramıyorsa (bazı Honor ayarları) perde koyu olsun
+                val bulanikVar = Build.VERSION.SDK_INT >= 31 && (getSystemService(WindowManager::class.java)?.isCrossWindowBlurEnabled == true)
+                OdakPanel(karartma = if (bulanikVar) 0.45f else 0.85f, kapat = { finish() }, ayarlar = {
                     startActivity(Intent(this, AnaEkran::class.java).putExtra("odak_ayar", true).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP))
                     finish()
                 })

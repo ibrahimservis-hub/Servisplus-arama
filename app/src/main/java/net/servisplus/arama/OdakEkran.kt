@@ -652,7 +652,8 @@ fun OdakAcmaSayfasi(a: AnaEkran) {
     // 1.22: Son Aramalar'daki odak düğmesi de kontrol panelindeki gibi iPhone tarzı odak listesini açar
     val acik by OdakSayfa.acik
     AnimatedVisibility(acik, enter = fadeIn(tween(220)), exit = fadeOut(tween(180))) {
-        OdakPanel(kapat = { OdakSayfa.acik.value = false }, ayarlar = { OdakSayfa.acik.value = false; a.git("a_odak") })
+        // Bulanıklık Android 12'den eski telefonlarda yok; koyu perde yazıları okunur tutar
+        OdakPanel(kapat = { OdakSayfa.acik.value = false }, ayarlar = { OdakSayfa.acik.value = false; a.git("a_odak") }, karartma = if (android.os.Build.VERSION.SDK_INT >= 31) 0.55f else 0.85f)
     }
 }
 

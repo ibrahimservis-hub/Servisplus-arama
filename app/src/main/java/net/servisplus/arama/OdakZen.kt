@@ -85,7 +85,11 @@ object OdakZen {
             val mevcut = n.automaticZenRules ?: emptyMap()
             if (!OdakDepo.zenEsle) {
                 // Eşleme kapalı: bu uygulamanın eklediği kuralları kaldır
-                mevcut.keys.forEach { k -> try { n.removeAutomaticZenRule(k) } catch (_: Exception) {} ; OdakDepo.zenOdakBul(k)?.let { OdakDepo.zenKuralYaz(it, null, null) } }
+                mevcut.keys.forEach { k ->
+                    val ok = try { n.removeAutomaticZenRule(k) } catch (e: Exception) { android.util.Log.w("OdakZen", "kaldırılamadı $k", e); false }
+                    android.util.Log.i("OdakZen", "kural kaldırıldı $k: $ok")
+                    OdakDepo.zenOdakBul(k)?.let { OdakDepo.zenKuralYaz(it, null, null) }
+                }
                 return
             }
             val odaklar = OdakDepo.odaklar()
@@ -95,7 +99,8 @@ object OdakZen {
                 val imza = "${o.ad}|${o.simge}|${tetik(o)}|${o.id == "arac"}"
                 val k = OdakDepo.zenKural(o.id)
                 if (k == null || !mevcut.containsKey(k)) {
-                    val yeni = try { n.addAutomaticZenRule(kural(c, o)) } catch (_: Exception) { null }
+                    val yeni = try { n.addAutomaticZenRule(kural(c, o)) } catch (e: Exception) { android.util.Log.w("OdakZen", "eklenemedi ${o.id}", e); null }
+                    android.util.Log.i("OdakZen", "kural eklendi ${o.id}: $yeni")
                     OdakDepo.zenKuralYaz(o.id, yeni, imza)
                 } else if (OdakDepo.zenImza(o.id) != imza) {
                     try { n.updateAutomaticZenRule(k, kural(c, o)) } catch (_: Exception) {}
