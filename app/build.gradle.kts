@@ -13,7 +13,7 @@ android {
         targetSdk = 35
         // Önceki depodaki sürümlerin (1-30 arası) üstüne kurulabilsin diye 100 eklenir
         versionCode = 100 + (System.getenv("GITHUB_RUN_NUMBER") ?: "1").toInt()
-        versionName = "1.18"
+        versionName = "1.19"
     }
 
     // Sabit imza: her sürüm aynı anahtarla imzalanır, güncelleme eskisinin üstüne kurulur.

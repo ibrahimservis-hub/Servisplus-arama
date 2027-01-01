@@ -287,33 +287,35 @@ fun IosSonAramalar(a: AnaEkran) {
     }
 }
 
-/** 1.18: İbrahim: internette numaraya dokununca eski telefon uygulaması açılıyordu. Kim açıyor bak, yol göster. */
+/**
+ * 1.18: internetteki tel: bağlantısını kim açıyor? Honor 400'de "Kişiler" (telefon+rehber tek sistem uygulaması)
+ * kendini öncelikli tanımlıyor; varsayılanları temizlemek işe yaramıyor, başka uygulama bunu değiştiremiyor.
+ * 1.19: kart en fazla bir kez görünür, "Kapat" ile bir daha çıkmaz; durum Ayarlar > Aramalar'da yazar.
+ */
 @Composable
 private fun TelBaglantisiUyarisi(a: AnaEkran) {
     val c = LocalContext.current
     val tercih = remember { c.getSharedPreferences("ayar18", android.content.Context.MODE_PRIVATE) }
+    var kapali by remember { mutableStateOf(tercih.getBoolean("telKartKapali", false)) }
+    if (kapali) return
     var sahip by remember { mutableStateOf<String?>(null) }
-    var kapali by remember { mutableStateOf(tercih.getBoolean("telUyariKapali", false)) }
     LaunchedEffect(Unit) { sahip = a.telBaglantisiSahibi() }
-    val s = sahip ?: return
-    if (s == "secim" && kapali) return
-    val eskiAd = remember(s) { if (s == "secim") null else try { c.packageManager.getApplicationLabel(c.packageManager.getApplicationInfo(s, 0)).toString() } catch (_: Exception) { "eski telefon uygulaması" } }
-    Column(Modifier.padding(horizontal = 16.dp, vertical = 4.dp).fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Ik.mavi.copy(alpha = 0.13f)).padding(horizontal = 14.dp, vertical = 10.dp)) {
-        Yazi(if (s == "secim") "İnternette bir numaraya dokununca telefon hangi uygulamayla açacağını soracak. Listeden Telefon'u seçip \"Her zaman\"a bas." else "İnternetteki numaralar şu an \"$eskiAd\" ile açılıyor. Düzeltmek için açılan sayfada \"Varsayılan olarak aç\" bölümünden varsayılanları temizle.", 13.5.sp, Ik.yazi, satir = 4)
-        Row(Modifier.padding(top = 6.dp)) {
-            if (s != "secim") Yazi("Düzelt", 14.sp, Ik.mavi, FontWeight.SemiBold, modifier = Modifier.clickable {
-                try { c.startActivity(Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, android.net.Uri.fromParts("package", s, null))) } catch (_: Exception) {}
-            }.padding(end = 18.dp, top = 4.dp, bottom = 4.dp))
-            else Yazi("Tamam", 14.sp, Ik.mavi, FontWeight.SemiBold, modifier = Modifier.clickable { tercih.edit().putBoolean("telUyariKapali", true).apply(); kapali = true }.padding(top = 4.dp, bottom = 4.dp))
-        }
-    }
-    // Ayarlardan dönünce yeniden bak
     val yasam = androidx.compose.ui.platform.LocalLifecycleOwner.current
     DisposableEffect(yasam) {
         val g = androidx.lifecycle.LifecycleEventObserver { _, e -> if (e == androidx.lifecycle.Lifecycle.Event.ON_RESUME) sahip = a.telBaglantisiSahibi() }
         yasam.lifecycle.addObserver(g); onDispose { yasam.lifecycle.removeObserver(g) }
     }
+    val s = sahip ?: return
+    val eskiAd = remember(s) { telSahibiAdi(c, s) }
+    Column(Modifier.padding(horizontal = 16.dp, vertical = 4.dp).fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Ik.mavi.copy(alpha = 0.13f)).padding(horizontal = 14.dp, vertical = 10.dp)) {
+        Yazi(if (s == "secim") "İnternette bir numaraya dokununca telefon hangi uygulamayla açacağını sorar. Listeden Telefon'u seçip \"Her zaman\"a bas."
+            else "İnternetteki numaralar \"$eskiAd\" uygulamasında açılıyor. Telefon bunu kendi uygulamasına ayırmış, başka uygulama değiştiremiyor. Orada aramaya basınca görüşme ekranı ve kayıt yine bu uygulamada olur.", 13.5.sp, Ik.yazi, satir = 5)
+        Yazi("Kapat", 14.sp, Ik.mavi, FontWeight.SemiBold, modifier = Modifier.padding(top = 6.dp).clickable { tercih.edit().putBoolean("telKartKapali", true).apply(); kapali = true }.padding(top = 4.dp, bottom = 4.dp, end = 12.dp))
+    }
 }
+
+fun telSahibiAdi(c: android.content.Context, s: String): String =
+    try { c.packageManager.getApplicationLabel(c.packageManager.getApplicationInfo(s, 0)).toString() } catch (_: Exception) { "telefonun kendi uygulaması" }
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable

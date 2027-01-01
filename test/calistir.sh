@@ -95,7 +95,9 @@ dokun "Kişiyi Sil" 2; cek kisi-sil-onay; dokun "Kişiyi Sil" 3; cek kisi-silind
 kayit "Karttan silme, Deniz kaldı mı: [$(kisi Deniz)]"
 
 # --- SON ARAMALAR ---
-ac --es test_sekme telefon; cek son-aramalar
+ac --es test_sekme telefon; cek son-aramalar-tel-karti
+dokun "Kapat" 1; ac --es test_sekme telefon; cek son-aramalar
+kayit "Tel kartı Kapat sonrası görünüyor mu (0 olmalı): $(python3 test/ui.py has 'İnternette bir numaraya' | grep -c TAMAM)"
 uzun "Ayşe Kaya"; cek son-basili-menu; adb shell input keyevent BACK; sleep 1
 once=$(aramasay)
 dokun "Düzenle" 1; dokun "Ayşe Kaya" 1; cek son-secim

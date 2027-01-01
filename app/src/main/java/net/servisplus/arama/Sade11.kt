@@ -108,6 +108,14 @@ fun AyarlarSade(a: AnaEkran) {
             Kart9 {
                 KartBaslik11(Renk9.mavi, "mesaj", "Aramalar")
                 OkSatir11("Mesajla yanıtlar", "${Depo.hazirMesajlar.size} yanıt", false) { a.git("a_mesajlar") }
+                val telSahip = remember(Depo.surum.value) { a.telBaglantisiSahibi() }
+                OkSatir11("İnternetteki numaralar", when (telSahip) { null -> "Bu uygulama açıyor"; "secim" -> "Her seferinde soruluyor"; else -> telSahibiAdi(a, telSahip) + " açıyor" }, false) {
+                    android.widget.Toast.makeText(a, when (telSahip) {
+                        null -> "İnternette dokunduğun numaralar bu uygulamada açılıyor."
+                        "secim" -> "İnternette numaraya dokununca çıkan listede Telefon'u seçip Her zaman'a bas."
+                        else -> "Telefon internetteki numaraları kendi uygulamasına ayırmış, başka uygulama bunu değiştiremiyor. Orada aramaya basınca görüşme ve kayıt yine bu uygulamada olur."
+                    }, android.widget.Toast.LENGTH_LONG).show()
+                }
                 OkSatir11("Engellenen numaralar", "${remember(Depo.surum.value) { Rehber.engelliler(a).size }} numara", true) { a.git("a_engellenenler") }
             }
             Spacer(Modifier.height(18.dp))
