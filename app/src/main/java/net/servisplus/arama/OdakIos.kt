@@ -632,6 +632,7 @@ private fun UygSimge(paket: String, boy: Dp) {
     else Box(Modifier.size(boy).clip(RoundedCornerShape(boy * 0.23f)).background(Gr.bolme), contentAlignment = Alignment.Center) { CizgiIkon("liste", boy * 0.5f, Gr.gri, 2f) }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun OdakUygulamalarIos(a: AnaEkran, id: String) {
     val c = LocalContext.current
