@@ -297,8 +297,7 @@ fun GorusmeEkraniH(call: Call) {
                         CizgiIkon("asagi", 24.dp, Etiket130, 2f); Spacer(Modifier.height(6.dp)); Yazi("Gizle", 13.sp, Etiket130, FontWeight.Medium)
                     }
                 }
-                return@Column
-            }
+            } else {
             Spacer(Modifier.height(14.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 if (hat.isNotEmpty()) SimCipi(hat, Cagri.hatSirasi(c, call))
@@ -354,6 +353,7 @@ fun GorusmeEkraniH(call: Call) {
                 }
                 Spacer(Modifier.height(16.dp))
                 BitirDugmesi { Telesekreter.durdur(c); Cagri.kapat(call) }
+            }
             }
         }
     }
