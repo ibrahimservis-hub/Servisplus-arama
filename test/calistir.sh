@@ -57,7 +57,7 @@ kayit "Odak açık, telefonun Rahatsız etmeyin durumu: $(adb shell dumpsys noti
 adb logcat -c; ac --es test_uyg_kisi com.whatsapp,Ali_Demir; sleep 4
 kayit "Seçili izinli kişi (telefon geçirmez, uygulama sesle uyarmalı: kanalla uyarıldı): $(adb logcat -d -s OdakUyg | tr -d '\r' | grep -o 'kanalla uyarıldı\|telefon zaten sesle geçirdi.*\|sessizde kaldı.*' | tr '\n' ' ')"
 adb logcat -c; ac --es test_uyg_kisi_tel Ahmet_Yılmaz,05324182790; sleep 4
-kayit "Favori kişi (telefon kendisi geçirir, uygulama ikinci ses vermemeli: telefon zaten sesle geçirdi): $(adb logcat -d -s OdakUyg | tr -d '\r' | grep -o 'izinli kişi [^(]*\|kanalla uyarıldı\|telefon zaten sesle geçirdi\|sessizde kaldı.*' | tr '\n' ' ')"
+kayit "Favori kişi (yalnız bir ses: tek bir kanalla uyarıldı olmalı): $(adb logcat -d -s OdakUyg | tr -d '\r' | grep -o 'izinli kişi [^(]*\|kanalla uyarıldı\|telefon zaten sesle geçirdi\|sessizde kaldı.*' | tr '\n' ' ')"
 sleep 7; kayit "Uygulamanın uyarı bildirimi birkaç saniye sonra kalktı mı (0 olmalı): $(adb shell dumpsys notification --noredact | grep -c 'channel=odak_izinli_')"
 adb logcat -c; ac --es test_uyg_kisi com.whatsapp,Yabanci_Kisi; sleep 4
 kayit "İzinsiz kişi (sessiz kalmalı): $(adb logcat -d -s OdakUyg | tr -d '\r' | grep -o 'kanalla uyarıldı\|telefon zaten sesle geçirdi\|sessizde kaldı.*' | tr '\n' ' ')"
@@ -432,7 +432,7 @@ ac --es test_uyg_kisi com.whatsapp,Yabanci_Kisi; sleep 3
 kayit "İzinli kişiden WhatsApp mesajı (izinli kişi Ali Demir + sessizde kaldı com.whatsapp olmalı): $(adb logcat -d -s OdakUyg | tr -d '\r' | grep -o 'izinli kişi.*\|uyarıldı.*\|sessizde kaldı.*' | tr '\n' ' ')"
 kayit "İzinli kişi uyarısı kendi kanalımızla mı (kanalla uyarıldı, kanal aşar: true olmalı): $(adb logcat -d -s OdakUyg | tr -d '\r' | grep -o 'kanalla uyarıldı\|rahatsız etmeyini aşar: [a-z]*\|alarm sesiyle.*' | sort -u | tr '\n' ' ') · kopya bildirim: $(adb shell dumpsys notification --noredact | grep -c 'odak_izinli_')"
 adb shell cmd statusbar expand-notifications; sleep 2; cek izinli-kisi-bildirimi-sesli; adb shell cmd statusbar collapse
-kayit "Rahatsız etmeyin kuralında favoriler mesajları (priorityMessageSenders ya da messages=STARRED): $(adb shell dumpsys notification | grep -o 'messages=[A-Z_]*\|allowMessagesFrom=[a-z]*\|priorityMessageSenders=[0-9]*' | sort -u | tr -d '\r' | tr '\n' ' ')"
+kayit "Rahatsız etmeyin kuralı mesajları geçirmiyor (allowMessagesFrom=none ya da boş): $(adb shell dumpsys notification | grep -o 'messages=[A-Z_]*\|allowMessagesFrom=[a-z]*\|priorityMessageSenders=[0-9]*' | sort -u | tr -d '\r' | tr '\n' ' ')"
 adb shell input keyevent HOME; sleep 1
 adb emu gsm call 05052116308; sleep 4; kayit "Rahatsız etmeyin açıkken izinli kişi (RINGING olmalı, İzin modu): $(telecomDurum)"; adb emu gsm cancel 05052116308; sleep 3
 adb shell am start -a android.settings.ZEN_MODE_SETTINGS >/dev/null; sleep 3; cek telefon-rahatsiz-etmeyin

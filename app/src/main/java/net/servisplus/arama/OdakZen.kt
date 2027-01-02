@@ -38,20 +38,18 @@ object OdakZen {
 
     private fun kosul(id: String): Uri = Uri.parse("condition://net.servisplus.arama/odak/$id")
 
-    /** 1.28: izin verilen kişiler telefonun kendi Rahatsız etmeyin ayarında da izinli olsun (favoriler / rehber / herkes) */
+    /**
+     * 1.29: telefonun kuralı mesaj ve sohbet bildirimlerini hiç geçirmez; izinli kişilerin bildirim sesini yalnız
+     * uygulama verir. (1.28'de favoriler telefonun kuralında da izinliydi; WhatsApp'ın kendi sesi ile uygulamanın
+     * sesi üst üste gelip çift bildirim oluyordu.)
+     */
+    @Suppress("UNUSED_PARAMETER")
     private fun politika(o: Odak? = null): ZenPolicy {
-        val mesaj = when {
-            o == null || o.kisiMod == "sustur" -> ZenPolicy.PEOPLE_TYPE_NONE
-            o.izin == "herkes" -> ZenPolicy.PEOPLE_TYPE_ANYONE
-            o.izin == "rehber" -> ZenPolicy.PEOPLE_TYPE_CONTACTS
-            o.izin == "favori" -> ZenPolicy.PEOPLE_TYPE_STARRED
-            else -> ZenPolicy.PEOPLE_TYPE_NONE
-        }
         val b = ZenPolicy.Builder()
             .allowCalls(ZenPolicy.PEOPLE_TYPE_ANYONE).allowRepeatCallers(true)
-            .allowMessages(mesaj)
+            .allowMessages(ZenPolicy.PEOPLE_TYPE_NONE)
             .allowAlarms(true).allowMedia(true).allowSystem(false).allowReminders(false).allowEvents(false)
-        if (Build.VERSION.SDK_INT >= 30) b.allowConversations(if (mesaj == ZenPolicy.PEOPLE_TYPE_ANYONE) ZenPolicy.CONVERSATION_SENDERS_ANYONE else ZenPolicy.CONVERSATION_SENDERS_IMPORTANT)
+        if (Build.VERSION.SDK_INT >= 30) b.allowConversations(ZenPolicy.CONVERSATION_SENDERS_NONE)
         return b.build()
     }
 
@@ -104,7 +102,7 @@ object OdakZen {
             // silinen odakların kuralları
             mevcut.keys.forEach { k -> val oid = OdakDepo.zenOdakBul(k); if (oid == null || odaklar.none { it.id == oid }) { try { n.removeAutomaticZenRule(k) } catch (_: Exception) {}; if (oid != null) OdakDepo.zenKuralYaz(oid, null, null) } }
             for (o in odaklar) {
-                val imza = "${o.ad}|${o.simge}|${tetik(o)}|${o.id == "arac"}|${o.izin}|${o.kisiMod}|p2"
+                val imza = "${o.ad}|${o.simge}|${tetik(o)}|${o.id == "arac"}|p3"
                 val k = OdakDepo.zenKural(o.id)
                 if (k == null || !mevcut.containsKey(k)) {
                     val yeni = try { n.addAutomaticZenRule(kural(c, o)) } catch (e: Exception) { android.util.Log.w("OdakZen", "eklenemedi ${o.id}", e); null }
