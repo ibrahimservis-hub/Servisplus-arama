@@ -91,7 +91,7 @@ fun GelenEkraniH(call: Call) {
         val kez = log.count { !it.giden }
         listOfNotNull(if (kez > 0) "${kez + 1}. kez arıyor" else "İlk kez arıyor", son).joinToString("  ·  ")
     }
-    val hat = remember(call) { val s = Cagri.hatSirasi(c, call); Veri.hatlar(c).getOrNull(s)?.let { "${it.baslik} · ${it.ad}" } ?: "" }
+    val hat = remember(call) { val s = Cagri.hatSirasi(c, call); Veri.hatlar(c).getOrNull(s)?.let { it.baslik } ?: "" }
     val ha = remember(call) { Depo.hat(Telesekreter.hatAnahtari(call)) }
     val karsilamaAd: String? = null // 1.16: telesekreter kaldırıldı
     var cevaplayincaCal by remember { mutableStateOf(ha.acik) }
@@ -241,7 +241,7 @@ fun GorusmeEkraniH(call: Call) {
     Depo.surum.collectAsState().value
     LaunchedEffect(call) { while (true) { sure = Cagri.baslangic[call]?.let { (System.currentTimeMillis() - it) / 1000 } ?: 0; delay(500) } }
     val d = Cagri.durum(call)
-    val hat = remember(call) { val s = Cagri.hatSirasi(c, call); Veri.hatlar(c).getOrNull(s)?.let { "${it.baslik} · ${it.ad}" } ?: "" }
+    val hat = remember(call) { val s = Cagri.hatSirasi(c, call); Veri.hatlar(c).getOrNull(s)?.let { it.baslik } ?: "" }
     val sureYazi = "%02d:%02d".format(sure / 60, sure % 60)
     val karsiCaliyor = KarsiCalma.caliyor.collectAsState().value
     val alt = when (d) {

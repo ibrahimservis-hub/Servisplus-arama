@@ -57,7 +57,7 @@ olay() { adb logcat -d -s OdakUyg | tr -d '\r' | grep -o 'uygulama sesle uyardı
 ac --es test_odak kapat --es test_sustur ac --es test_zen kapat; sleep 3
 adb logcat -c; ac --es test_uyg_kisi com.ornek,Kontrol_Bir; sleep 4
 kayit "A odak kapalı (telefon bildirimi sesle çalmalı): $(durum)"
-ac --es test_odak_esle ac --es test_odak is --es test_odak_izin is,favori --es test_odak_kisi is,05052116308,Ali_Demir; sleep 5
+ac --es test_odak_esle kapat --es test_odak is --es test_odak_izin is,favori --es test_odak_kisi is,05052116308,Ali_Demir; sleep 5
 kayit "B odak açık, Bildirimleri Sustur açık (ZEN_MODE_OFF ve ipucu 2 olmalı): $(durum) | $(olay)"
 adb logcat -c; ac --es test_uyg_kisi com.whatsapp,Yabanci_Kisi; sleep 4
 kayit "B izinsiz kişi (ses anahtarı değişmemeli, sessizde kaldı): $(durum) | $(olay)"
