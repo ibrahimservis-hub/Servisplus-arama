@@ -295,6 +295,14 @@ kayit "Kişi kartında büyük numaraya basılı tutunca (kopyalandı olmalı): 
 adb logcat -c; uzunbas "telefon"
 kayit "Kişi kartında telefon satırına basılı tutunca (1 olmalı, arama başlamamalı): $(adb logcat -d -s NumaraKopyala | grep -c kopyalandı) · şebeke: $(adb emu gsm list 2>&1 | tr -d '\r' | grep -v '^OK' | tr '\n' ' ')"
 
+# ================= 1.28: SON ARAMALAR ARAMASINDA REHBER SONUÇLARI =================
+ac --es test_sekme telefon; sleep 2
+dokun "Arayın" 1; adb shell input text "Merkez"; sleep 2; cek son-aramalar-rehber-sonucu
+kayit "Son aramalarda yok, rehberde var (Rehberde bulunanlar ve Merkez Ofis görünmeli): $(python3 test/ui.py yer 'Rehberde bulunanlar') / $(python3 test/ui.py yer 'Merkez Ofis')"
+adb shell input keyevent KEYCODE_MOVE_END; for i in $(seq 1 8); do adb shell input keyevent 67; done; adb shell input text "05559876543"; sleep 2; cek son-aramalar-numara-ara
+kayit "Rehberde de olmayan numara (numarasını ara satırı görünmeli): $(python3 test/ui.py yer 'numarasını ara')"
+adb shell input keyevent BACK; adb shell input keyevent BACK; sleep 1
+
 # ================= 1.22: ODAK (iPhone düzeni) =================
 odakacik() { adb shell dumpsys notification --noredact | grep -c "android.title=String (.*odağı açık"; }
 odaklog() { adb logcat -d | grep -i "OdakServisi\|CallScreening" | tail -3 | tr -d '\r' | tr '\n' ' '; }

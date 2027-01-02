@@ -328,8 +328,54 @@ fun IosSonAramalar(a: AnaEkran) {
         if (!duzenle) AramaKutusu(ara) { ara = it }
         Spacer(Modifier.height(6.dp))
         Box(Modifier.weight(1f).fillMaxWidth()) {
-            if (liste.isEmpty()) Yazi(if (ara.isNotBlank()) "Sonuç yok" else if (filtre == 1) "Cevapsız arama yok" else "Son arama yok", 17.sp, Ik.yazi, FontWeight.SemiBold, modifier = Modifier.align(Alignment.Center))
+            // 1.28: son aramalarda sonuç yoksa rehberde eşleşen kişiler gösterilir
+            val rehberSonuc = remember(ara, a.kisiler.value, liste.isEmpty()) {
+                val q = ara.trim().lowercase(Veri.tr); val qs = Numara.sade(q)
+                if (q.isEmpty() || liste.isNotEmpty()) emptyList()
+                else a.kisiler.value.filter { it.ad.lowercase(Veri.tr).contains(q) || (qs.length >= 3 && Numara.sade(it.numara).contains(qs)) }
+                    .distinctBy { it.id to Numara.sade(it.numara) }.sortedBy { it.ad.lowercase(Veri.tr) }.take(40)
+            }
+            val aranabilir = remember(ara) { Numara.sade(ara).let { d -> if (d.length >= 3 && ara.trim().all { it.isDigit() || it in "+ ()-" }) ara.trim() else null } }
+            if (liste.isEmpty() && rehberSonuc.isEmpty() && aranabilir == null) Yazi(if (ara.isNotBlank()) "Sonuç yok" else if (filtre == 1) "Cevapsız arama yok" else "Son arama yok", 17.sp, Ik.yazi, FontWeight.SemiBold, modifier = Modifier.align(Alignment.Center))
             LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = if (duzenle) 20.dp else 120.dp)) {
+                if (liste.isEmpty() && (rehberSonuc.isNotEmpty() || aranabilir != null)) {
+                    item(key = "rb_baslik") {
+                        Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 8.dp)) {
+                            Yazi("Son aramalarda yok", 13.5.sp, Ik.alt)
+                            Spacer(Modifier.height(10.dp))
+                            if (rehberSonuc.isNotEmpty()) Yazi("Rehberde bulunanlar", 15.sp, Ik.alt, FontWeight.SemiBold)
+                        }
+                        Cizgi(16)
+                    }
+                    items(rehberSonuc, key = { "rb" + it.id + it.numara }) { k ->
+                        Column(Modifier.fillMaxWidth().animateItemPlacement()) {
+                            Row(Modifier.fillMaxWidth().clickable { a.git("kisi:" + k.id) }.padding(start = 16.dp, end = 12.dp, top = 9.dp, bottom = 9.dp), verticalAlignment = Alignment.CenterVertically) {
+                                IosAvatar(k.ad, 44.dp); Spacer(Modifier.width(12.dp))
+                                Column(Modifier.weight(1f)) {
+                                    Yazi(k.ad, 16.5.sp, Ik.yazi, FontWeight.Medium)
+                                    Yazi(Numara.guzel(k.numara), 13.5.sp, Ik.alt, modifier = Modifier.numaraKopyala(k.numara))
+                                }
+                                Box(Modifier.size(38.dp).clip(CircleShape).background(Ik.kutu).semantics { contentDescription = k.ad + " ara" }.clickable { a.ara(k.numara) }, contentAlignment = Alignment.Center) {
+                                    CizgiIkon("tel_dolu", 18.dp, Ik.mavi)
+                                }
+                            }
+                            Cizgi(72)
+                        }
+                    }
+                    if (aranabilir != null && rehberSonuc.isEmpty()) item(key = "rb_ara") {
+                        Column(Modifier.fillMaxWidth()) {
+                            Row(Modifier.fillMaxWidth().clickable { a.ara(aranabilir) }.padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Box(Modifier.size(44.dp).clip(CircleShape).background(Ik.yesil), contentAlignment = Alignment.Center) { CizgiIkon("tel_dolu", 20.dp, Color.White) }
+                                Spacer(Modifier.width(12.dp)); Yazi(Numara.guzel(aranabilir) + " numarasını ara", 16.5.sp, Ik.mavi, FontWeight.Medium)
+                            }
+                            Cizgi(72)
+                            Row(Modifier.fillMaxWidth().clickable { a.git("kisi_yeni:" + aranabilir) }.padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Box(Modifier.size(44.dp).clip(CircleShape).background(Ik.kutu), contentAlignment = Alignment.Center) { CizgiIkon("kisiekle", 20.dp, Ik.mavi, 2f) }
+                                Spacer(Modifier.width(12.dp)); Yazi("Rehbere kaydet", 16.5.sp, Ik.mavi, FontWeight.Medium)
+                            }
+                        }
+                    }
+                }
                 items(liste, key = { it.anahtar() }) { g ->
                     val an = g.anahtar()
                     val iz = remember(odakIzleri, g.k) { val sd = Numara.sade(g.k.numara); odakIzleri.filter { Numara.sade(it.numara) == sd && kotlin.math.abs(it.zaman - g.k.zaman) < 120_000 }.minByOrNull { kotlin.math.abs(it.zaman - g.k.zaman) } }
