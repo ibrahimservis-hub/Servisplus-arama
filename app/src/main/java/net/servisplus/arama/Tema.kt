@@ -106,7 +106,9 @@ val Inter = FontFamily(
     Font(R.font.inter_regular, FontWeight.Normal), Font(R.font.inter_medium, FontWeight.Medium),
     Font(R.font.inter_semibold, FontWeight.SemiBold), Font(R.font.inter_bold, FontWeight.Bold)
 )
-val Plex = if (Gorunum.yeni) Inter else FontFamily(
+/** 1.26: yazılar telefonun yazı tipini izler (Honor'da tema yazı tipi); Ayarlar'dan Inter seçilebilir */
+val Plex: FontFamily get() = if (Gorunum.yeni) (if (Depo.telefonYazisi) FontFamily.Default else Inter) else PlexEski
+private val PlexEski = FontFamily(
     Font(R.font.plex_regular, FontWeight.Normal), Font(R.font.plex_medium, FontWeight.Medium),
     Font(R.font.plex_semibold, FontWeight.SemiBold), Font(R.font.plex_bold, FontWeight.Bold)
 )

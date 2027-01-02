@@ -51,7 +51,7 @@ object Kapsul {
     fun gelendeGosterilir(c: Context): Boolean = try {
         val kilit = c.getSystemService(android.app.KeyguardManager::class.java)?.isKeyguardLocked == true
         val acikEkran = c.getSystemService(android.os.PowerManager::class.java)?.isInteractive == true
-        Depo.kapsulAcik && izinVar(c) && acikEkran && !kilit
+        Depo.kapsulAcik && Depo.gelenKapsul && izinVar(c) && acikEkran && !kilit
     } catch (_: Exception) { false }
 
     fun izinAyari(c: Context) {
@@ -226,7 +226,7 @@ object Kapsul {
         when (mod) {
             "gelen" -> {
                 adYazi?.text = ad
-                val hat = Cagri.hatSirasi(c, call).let { if (it >= 0) " · Hat ${it + 1}" else "" }
+                val hat = Cagri.hatSirasi(c, call).let { if (it >= 0) " · SIM ${it + 1}" else "" }
                 altYazi?.text = "Gelen arama$hat"
                 kok?.findViewWithTag<TextView>("av")?.text = ad.split(" ").filter { it.firstOrNull()?.isLetter() == true }.take(2).joinToString("") { it.first().uppercase() }.ifEmpty { "?" }
             }

@@ -10,9 +10,10 @@ import android.telecom.TelecomManager
 import java.text.Collator
 import java.util.Locale
 
-data class Hat(val sira: Int, val handle: PhoneAccountHandle, val ad: String) {
+data class Hat(val sira: Int, val handle: PhoneAccountHandle, val ad: String, val telefonAdi: String = ad) {
     val anahtar: String get() = handle.id
-    val baslik: String get() = "Hat ${sira + 1}"
+    /** 1.26: Hat 1 yerine SIM 1 */
+    val baslik: String get() = "SIM ${sira + 1}"
 }
 
 data class Kisi(val id: Long, val ad: String, val numara: String, val yildiz: Boolean, val kez: Int, val sabit: Int = 0)
@@ -31,8 +32,8 @@ object Veri {
     fun hatlar(c: Context): List<Hat> = try {
         val tm = c.getSystemService(TelecomManager::class.java)
         tm.callCapablePhoneAccounts.mapIndexed { i, h ->
-            val ad = tm.getPhoneAccount(h)?.label?.toString()?.ifBlank { null } ?: "Hat ${i + 1}"
-            Hat(i, h, ad)
+            val tel = tm.getPhoneAccount(h)?.label?.toString()?.ifBlank { null } ?: "SIM ${i + 1}"
+            Hat(i, h, (if (Depo.hazirMi()) Depo.simAdi(h.id) else null) ?: tel, tel)
         }
     } catch (e: Exception) { emptyList() }
 

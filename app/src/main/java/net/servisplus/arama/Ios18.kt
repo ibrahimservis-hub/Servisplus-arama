@@ -88,16 +88,68 @@ fun SecimCubugu(vararg ogeler: Triple<String, Boolean, () -> Unit>) {
 
 data class MenuOgesi(val t: String, val ikon: String, val tik: () -> Unit)
 
+/**
+ * 1.26: basılı tutma menüsü. Telefon hafifçe titrer, satır öne çıkar, arka taraf bulanıklaşır,
+ * menü yaylanarak açılıp kapanır (İbrahim: geçişler sert olmasın).
+ */
 @Composable
-fun IosMenu(acik: Boolean, kapat: () -> Unit, ogeler: List<MenuOgesi>) {
-    DropdownMenu(expanded = acik, onDismissRequest = kapat, modifier = Modifier.background(Ik.kutu)) {
-        ogeler.forEach { o ->
-            val kirmizi = o.t.startsWith("Sil") || o.t.startsWith("Kişiyi Sil") || o.t.contains("Engelle")
-            DropdownMenuItem(
-                text = { Yazi(o.t, 16.sp, if (kirmizi) Ik.kirmizi else Ik.yazi) },
-                trailingIcon = { CizgiIkon(o.ikon, 20.dp, if (kirmizi) Ik.kirmizi else Ik.yazi, 1.8f) },
-                onClick = { kapat(); o.tik() }
-            )
+fun IosMenu(acik: Boolean, kapat: () -> Unit, ogeler: List<MenuOgesi>, baslik: String? = null, alt: String? = null) {
+    var gorunur by remember { mutableStateOf(false) }
+    var secilen by remember { mutableStateOf<MenuOgesi?>(null) }
+    val p = remember { androidx.compose.animation.core.Animatable(0f) }
+    val titret = androidx.compose.ui.platform.LocalHapticFeedback.current
+    LaunchedEffect(acik) {
+        if (acik) {
+            gorunur = true; secilen = null
+            titret.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress)
+            p.animateTo(1f, androidx.compose.animation.core.spring(dampingRatio = 0.72f, stiffness = 520f))
+        } else if (gorunur) {
+            p.animateTo(0f, androidx.compose.animation.core.spring(dampingRatio = 1f, stiffness = 900f))
+            gorunur = false
+            secilen?.let { secilen = null; it.tik() }
+        }
+    }
+    if (!gorunur) return
+    androidx.compose.ui.window.Dialog(onDismissRequest = kapat, properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+        val pencere = (androidx.compose.ui.platform.LocalView.current.parent as? androidx.compose.ui.window.DialogWindowProvider)?.window
+        LaunchedEffect(pencere) {
+            pencere?.let { w ->
+                w.setDimAmount(0f)
+                if (android.os.Build.VERSION.SDK_INT >= 31) try { w.addFlags(android.view.WindowManager.LayoutParams.FLAG_BLUR_BEHIND); w.attributes = w.attributes.apply { blurBehindRadius = 48 } } catch (_: Exception) {}
+            }
+        }
+        LaunchedEffect(acik) { if (!acik && android.os.Build.VERSION.SDK_INT >= 31) pencere?.let { w -> try { w.attributes = w.attributes.apply { blurBehindRadius = 0 } } catch (_: Exception) {} } }
+        val v = p.value
+        Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.42f * v.coerceIn(0f, 1f)))
+            .clickable(interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, indication = null) { kapat() }
+            .statusBarsPadding().navigationBarsPadding().padding(horizontal = 16.dp), contentAlignment = Alignment.Center) {
+            Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.End) {
+                if (baslik != null) Row(
+                    Modifier.fillMaxWidth().graphicsLayer { scaleX = 0.94f + 0.06f * v; scaleY = 0.94f + 0.06f * v; alpha = v.coerceIn(0f, 1f) }
+                        .clip(RoundedCornerShape(16.dp)).background(Ik.kutu).padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically
+                ) {
+                    IosAvatar(baslik, 46.dp); Spacer(Modifier.width(12.dp))
+                    Column(Modifier.weight(1f)) {
+                        Yazi(baslik, 17.sp, Ik.yazi, FontWeight.SemiBold)
+                        if (alt != null) Yazi(alt, 14.sp, Ik.alt)
+                    }
+                }
+                Spacer(Modifier.height(10.dp))
+                Column(
+                    Modifier.widthIn(max = 260.dp).fillMaxWidth(0.72f)
+                        .graphicsLayer { transformOrigin = androidx.compose.ui.graphics.TransformOrigin(1f, 0f); scaleX = 0.6f + 0.4f * v; scaleY = 0.6f + 0.4f * v; alpha = v.coerceIn(0f, 1f) }
+                        .clip(RoundedCornerShape(14.dp)).background(Ik.kutu)
+                ) {
+                    ogeler.forEachIndexed { i, o ->
+                        val kirmizi = o.t.startsWith("Sil") || o.t.startsWith("Kişiyi Sil") || o.t.contains("Engelle")
+                        Row(Modifier.fillMaxWidth().clickable { secilen = o; kapat() }.padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Yazi(o.t, 16.sp, if (kirmizi) Ik.kirmizi else Ik.yazi, modifier = Modifier.weight(1f))
+                            CizgiIkon(o.ikon, 20.dp, if (kirmizi) Ik.kirmizi else Ik.yazi, 1.8f)
+                        }
+                        if (i < ogeler.size - 1) Box(Modifier.fillMaxWidth().height(if (kirmizi.not() && ogeler.getOrNull(i + 1)?.let { n -> n.t.startsWith("Sil") || n.t.contains("Engelle") } == true) 6.dp else 0.6.dp).background(if (ogeler.getOrNull(i + 1)?.let { n -> n.t.startsWith("Sil") || n.t.contains("Engelle") } == true && !kirmizi) Ik.zemin else Ik.cizgi))
+                    }
+                }
+            }
         }
     }
 }
@@ -245,7 +297,7 @@ fun IosKisiDetay(a: AnaEkran, hedef: String) {
                             Spacer(Modifier.width(12.dp))
                             Column(Modifier.weight(1f)) {
                                 Yazi("${Zaman.gunAdi(g.zaman)} ${Zaman.saat(g.zaman)}", 15.sp, Ik.yazi)
-                                Yazi(listOfNotNull(if (g.giden) "Giden" else "Gelen", if (g.hat >= 0) "Hat ${g.hat + 1}" else null).joinToString(" · "), 12.5.sp, Ik.alt)
+                                Yazi(listOfNotNull(if (g.giden) "Giden" else "Gelen", if (g.hat >= 0) "SIM ${g.hat + 1}" else null).joinToString(" · "), 12.5.sp, Ik.alt)
                             }
                             Yazi("%d:%02d".format(g.sureMs / 60000, (g.sureMs / 1000) % 60), 14.sp, Ik.alt)
                             Box(Modifier.padding(start = 8.dp).size(32.dp).clip(CircleShape).clickable { Rehber.kayitPaylas(c, listOf(g.dosya)) }, contentAlignment = Alignment.Center) { CizgiIkon("paylas", 18.dp, Ik.mavi, 1.8f) }
@@ -262,7 +314,7 @@ fun IosKisiDetay(a: AnaEkran, hedef: String) {
                         Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                             Column(Modifier.weight(1f)) {
                                 Yazi("${Zaman.gunAdi(k.zaman)} ${Zaman.saat(k.zaman)}", 15.sp, Ik.yazi)
-                                Yazi(listOfNotNull(when { k.giden -> "Giden arama"; k.cevapsiz -> "Cevapsız arama"; else -> "Gelen arama" }, if (sira >= 0) "Hat ${sira + 1}" else null).joinToString(" · "), 12.5.sp, if (k.cevapsiz) Ik.kirmizi else Ik.alt)
+                                Yazi(listOfNotNull(when { k.giden -> "Giden arama"; k.cevapsiz -> "Cevapsız arama"; else -> "Gelen arama" }, if (sira >= 0) "SIM ${sira + 1}" else null).joinToString(" · "), 12.5.sp, if (k.cevapsiz) Ik.kirmizi else Ik.alt)
                             }
                             if (k.sure > 0) Yazi(Zaman.sure(k.sure), 14.sp, Ik.alt)
                         }

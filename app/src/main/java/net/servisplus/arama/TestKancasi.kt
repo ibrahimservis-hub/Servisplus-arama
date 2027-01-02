@@ -61,6 +61,24 @@ object TestKancasi {
             nm.notify(4380 + (paket.hashCode() and 15), android.app.Notification.Builder(a, "test_uyg").setSmallIcon(R.drawable.odak_ay).setContentTitle("Test bildirimi").setContentText(paket)
                 .addExtras(android.os.Bundle().apply { putString("test_uyg_paket", paket) }).build())
         }
+        // 1.26: aynı numaralı iki ayrı kişi (yinelenen kişi birleştirme denemesi)
+        if (i.hasExtra("test_yinele")) {
+            fun ekle(ad: String, no: String) {
+                val ops = arrayListOf(
+                    android.content.ContentProviderOperation.newInsert(android.provider.ContactsContract.RawContacts.CONTENT_URI)
+                        .withValue(android.provider.ContactsContract.RawContacts.ACCOUNT_TYPE, null).withValue(android.provider.ContactsContract.RawContacts.ACCOUNT_NAME, null)
+                        .withValue(android.provider.ContactsContract.RawContacts.AGGREGATION_MODE, android.provider.ContactsContract.RawContacts.AGGREGATION_MODE_DISABLED).build(),
+                    android.content.ContentProviderOperation.newInsert(android.provider.ContactsContract.Data.CONTENT_URI).withValueBackReference(android.provider.ContactsContract.Data.RAW_CONTACT_ID, 0)
+                        .withValue(android.provider.ContactsContract.Data.MIMETYPE, android.provider.ContactsContract.CommonDataKinds.StructuredName.CONTENT_ITEM_TYPE)
+                        .withValue(android.provider.ContactsContract.CommonDataKinds.StructuredName.DISPLAY_NAME, ad).build(),
+                    android.content.ContentProviderOperation.newInsert(android.provider.ContactsContract.Data.CONTENT_URI).withValueBackReference(android.provider.ContactsContract.Data.RAW_CONTACT_ID, 0)
+                        .withValue(android.provider.ContactsContract.Data.MIMETYPE, android.provider.ContactsContract.CommonDataKinds.Phone.CONTENT_ITEM_TYPE)
+                        .withValue(android.provider.ContactsContract.CommonDataKinds.Phone.NUMBER, no).withValue(android.provider.ContactsContract.CommonDataKinds.Phone.TYPE, 2).build())
+                try { a.contentResolver.applyBatch(android.provider.ContactsContract.AUTHORITY, ops) } catch (e: Exception) { android.util.Log.w("Test", "kişi eklenemedi", e) }
+            }
+            ekle("Serkan Usta", "05329990011"); ekle("Serkan", "0532 999 00 11"); a.yenile()
+        }
+        i.getStringExtra("test_hizli")?.let { v -> val p = v.split(","); Depo.hizliAramaYaz(p[0], p.getOrNull(1)) }
         if (i.hasExtra("test_wa_bitir")) a.getSystemService(android.app.NotificationManager::class.java).cancel(4395)
         if (i.hasExtra("test_odak_sayfa")) OdakSayfa.ac(i.getStringExtra("test_odak_sayfa")?.ifEmpty { null })
         i.getStringExtra("test_sayfa")?.let { s ->

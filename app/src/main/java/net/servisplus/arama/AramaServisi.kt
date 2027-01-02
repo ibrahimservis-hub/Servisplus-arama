@@ -16,6 +16,8 @@ class AramaServisi : InCallService() {
         override fun onStateChanged(call: Call, state: Int) {
             Cagri.tikla()
             Kapsul.guncelle(this@AramaServisi)
+            if (state != Call.STATE_RINGING) YukselenZil.bitir(this@AramaServisi)
+            if (state == Call.STATE_ACTIVE || state == Call.STATE_DISCONNECTED) KarsiCalma.caliyor.value = false
             when (state) {
                 Call.STATE_ACTIVE -> {
                     if (Cagri.baslangic[call] == null) Cagri.baslangic[call] = System.currentTimeMillis()
@@ -32,6 +34,7 @@ class AramaServisi : InCallService() {
     override fun onCreate() { super.onCreate(); Cagri.servis = this }
 
     override fun onCallAdded(call: Call) {
+        if (call.details.callDirection == Call.Details.DIRECTION_OUTGOING || call.state == Call.STATE_DIALING || call.state == Call.STATE_CONNECTING) KarsiCalma.baslat(this)
         super.onCallAdded(call)
         Cagri.servis = this
         Cagri.ekle(call)
@@ -39,6 +42,7 @@ class AramaServisi : InCallService() {
         val d = Cagri.durum(call)
         if (d == Call.STATE_RINGING && odakSuz(call)) { Kapsul.guncelle(this); return }
         if (d == Call.STATE_RINGING) {
+            YukselenZil.baslat(this)
             // 1.23: gelen aramada üstte tek görünüm. Ekran açık ve kilitsizken kapsül gösterilir, sistemin
             // açılır bildirimi çıkmaz (sessiz kanal). Kilitliyken ya da kapsül kapalıyken tam ekran / bildirim.
             val kapsulle = !AramaEkrani.acik && Kapsul.gelendeGosterilir(this)
@@ -83,6 +87,7 @@ class AramaServisi : InCallService() {
     }
 
     override fun onCallRemoved(call: Call) {
+        if (calls.none { it != call }) { KarsiCalma.durdur(this); YukselenZil.bitir(this) }
         super.onCallRemoved(call)
         call.unregisterCallback(geri)
         sessizde.remove(call)

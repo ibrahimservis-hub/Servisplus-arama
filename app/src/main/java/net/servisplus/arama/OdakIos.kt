@@ -39,6 +39,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import java.util.Calendar
 
 /**
@@ -782,4 +783,256 @@ private fun uygKisa(o: Odak): String {
     val n = o.uygulamalar.size
     return if (o.uygMod == "sustur") (if (n == 0) "Hepsine izin verildi" else "$n uygulama sessiz")
     else (if (n == 0) "Hiçbiri" else "$n uygulamaya izin verildi")
+}
+
+// ---------------------------------------------------------------- 1.26: AYARLAR (Honor düzeninde, onaylı taslak v126-ayarlar)
+@Composable
+private fun SecimPenceresi(baslik: String, secenekler: List<Pair<String, String>>, secili: String, kapat: () -> Unit, sec: (String) -> Unit) {
+    AlertDialog(onDismissRequest = kapat, containerColor = Ik.kutu,
+        title = { Yazi(baslik, 17.sp, Ik.yazi, FontWeight.SemiBold) },
+        text = { Column { secenekler.forEach { (k, t) ->
+            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).clickable { sec(k); kapat() }.padding(vertical = 12.dp, horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                Yazi(t, 16.sp, Ik.yazi, modifier = Modifier.weight(1f)); if (k == secili) Tik()
+            }
+        } } },
+        confirmButton = { TextButton(onClick = kapat) { Yazi("Kapat", 15.sp, Ik.mavi, FontWeight.SemiBold) } })
+}
+
+@Composable
+fun AyarlarIos(a: AnaEkran) {
+    val c = LocalContext.current
+    val surum = Depo.surum.collectAsState().value
+    val hatlar by a.hatlar
+    var yenile by remember { mutableStateOf(0) }
+    devamEdince { yenile++ }
+    var pencere by remember { mutableStateOf<String?>(null) }
+    var simDuzen by remember { mutableStateOf<Hat?>(null) }
+    var yineSayi by remember { mutableStateOf<Int?>(null) }
+    LaunchedEffect(yenile) { yineSayi = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { Yinelenen.bul(c).size } }
+    val klasorSec = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult()) { r ->
+        if (r.resultCode == android.app.Activity.RESULT_OK) KayitKlasoru.secildi(c, r.data?.data)
+    }
+    val zilSesleri = remember(yenile, hatlar) { zilSesleriYazi(c, hatlar.size) }
+    fun tost(t: String) = android.widget.Toast.makeText(c, t, android.widget.Toast.LENGTH_LONG).show()
+    Sayfa {
+        Ust("Telefon", "Ayarlar", { a.geri() })
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).navigationBarsPadding().padding(bottom = 40.dp)) {
+            Bolum("Genel")
+            GGrup {
+                Satir("Son aramaları grupla", if (Depo.aramaGrupla == "kisi") "Kişiye göre" else "Zamana göre", tik = { pencere = "grupla" })
+                GAyrac()
+                Satir("Gelen arama görünümü", if (Depo.gelenKapsul && Depo.kapsulAcik) "Kapsül" else "Tam ekran", tik = { pencere = "gelen" })
+                GAyrac()
+                Row(Modifier.fillMaxWidth().clickable { if (!TelAyarAc.ses(c)) tost("Telefonun ses ayarı açılamadı") }.padding(start = 16.dp, end = 14.dp, top = 10.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Yazi("Zil sesi", 17.sp, Ik.yazi, modifier = Modifier.weight(1f))
+                    Column(horizontalAlignment = Alignment.End) { zilSesleri.forEach { Yazi(it, 15.sp, Gr.gri, modifier = Modifier.widthIn(max = 210.dp)) } }
+                    Spacer(Modifier.width(6.dp)); CizgiIkon("ileri", 15.dp, Gr.ok, 2.4f)
+                }
+                GAyrac()
+                Satir("Yükselen zil sesi", ok = false, alt = "Gelen aramada zil kısıktan başlar, ayarlı seviyeye yavaşça çıkar",
+                    tik = { Depo.yukselenZil = !Depo.yukselenZil }, sag = { IosAnahtar(Depo.yukselenZil) { Depo.yukselenZil = it } })
+                if (hatlar.size > 1) {
+                    GAyrac()
+                    val v = Depo.varsayilanHat.toIntOrNull()
+                    Satir("Varsayılan arama SIM'i", hatlar.getOrNull(v ?: -1)?.baslik ?: "Sor", tik = { pencere = "simvars" })
+                }
+                GAyrac()
+                Satir("Yazı tipi", if (Depo.telefonYazisi) "Telefonunki" else "Inter", tik = { pencere = "yazi" })
+            }
+            Dip("Yazılar telefonun yazı tipini ve yazı boyutunu izler; telefondan değiştirince burada da değişir.")
+            hatlar.forEach { h ->
+                Row(Modifier.padding(start = 32.dp, end = 32.dp, top = 26.dp, bottom = 7.dp), verticalAlignment = Alignment.CenterVertically) {
+                    SimRozet(h.sira, 15.dp); Spacer(Modifier.width(8.dp))
+                    Yazi((h.baslik + " · " + h.ad).uppercase(Veri.tr), 13.sp, Gr.gri)
+                }
+                GGrup {
+                    Satir("SIM adı", h.ad, tik = { simDuzen = h })
+                    GAyrac()
+                    Satir("Arama yönlendirme", tik = { if (!TelAyar.aramaAyarlari(c, h)) tost("Bu telefonda arama yönlendirme sayfası açılamadı") })
+                    GAyrac()
+                    Satir("Wi-Fi araması", tik = { if (!TelAyar.wifiArama(c, h)) tost("Bu telefonda Wi-Fi araması sayfası açılamadı") })
+                    GAyrac()
+                    Satir("Bekleyen arama ve diğerleri", tik = { if (!TelAyar.aramaAyarlari(c, h)) tost("Bu telefonda arama ayarları açılamadı") })
+                }
+            }
+            if (hatlar.isNotEmpty()) Dip("Yönlendirme, Wi-Fi araması ve bekleyen arama operatörün ayarıdır; dokununca telefonun kendi sayfası açılır.")
+            Bolum("Görüşme kaydı")
+            GGrup {
+                Satir("Kayıtlar", "${Depo.gorusmeler().size} kayıt", sol = { Karo(Color(0xFFFF453A), "mik") }, tik = { a.git("kayitlar") })
+                GAyrac(59.dp)
+                val ky = Depo.kayitModu != "kapali"
+                Satir("Bütün aramaları kaydet", ok = false, sol = { Karo(Color(0xFFFF9F0A), "kayit") }, tik = { Hizli9.kayit(!ky) }, sag = { IosAnahtar(ky) { Hizli9.kayit(it) } })
+                GAyrac(59.dp)
+                Satir("Kayıt klasörü", alt = KayitKlasoru.yazi(), sol = { Karo(Color(0xFF0A84FF), "dosya") }, tik = { if (Depo.kayitKlasoru == null) klasorSec.launch(KayitKlasoru.sec()) else pencere = "klasor" })
+                GAyrac(59.dp)
+                val yontem = when (Depo.kayitYontemi) { "honor" -> "Honor servisi"; "arama" -> "Arama sesi"; "iletisim" -> "İletişim sesi"; "tanima" -> "Mikrofon"; "hoparlor" -> "Hoparlör"; else -> "Otomatik" }
+                Satir("Kayıtta karşı tarafın sesi", yontem, sol = { Karo(Color(0xFF8E8E93), "hop") }, tik = { a.git("a_yontem") })
+                GAyrac(59.dp)
+                Satir("Ne kaydedilsin", sol = { Karo(Color(0xFF30B0C7), "liste") }, tik = { a.git("a_kayit") })
+                GAyrac(59.dp)
+                Satir("Başta kayıt duyurusu", ok = false, sol = { Karo(Color(0xFF5E5CE6), "duyuru") }, tik = { Depo.kayitBilgilendir = !Depo.kayitBilgilendir }, sag = { IosAnahtar(Depo.kayitBilgilendir) { Depo.kayitBilgilendir = it } })
+            }
+            Dip("Yeni kayıtlar seçtiğin klasöre de kaydedilir. Klasörü değiştirince eski kayıtlar yerinde kalır.")
+            Bolum("Kişiler")
+            GGrup {
+                Satir("Yinelenen kişileri birleştir", yineSayi?.let { if (it == 0) "Yok" else "$it" } ?: "…", sol = { Karo(Color(0xFF34C759), "kisiler") }, tik = { a.git("a_yinelenen") })
+                GAyrac(59.dp)
+                val hesaplar = remember { Rehber.hesaplar(a) }
+                var secili by remember { mutableStateOf(Rehber.varsayilanHesap(a, hesaplar)) }
+                Satir("Yeni kişiler", secili.etiket, sol = { Karo(Color(0xFF5E5CE6), "kisiekle") }, tik = { if (hesaplar.size > 1) pencere = "hesap" })
+                if (pencere == "hesap") SecimPenceresi("Yeni kişiler nereye kaydedilsin?", hesaplar.mapIndexed { i, h -> i.toString() to h.etiket }, hesaplar.indexOf(secili).toString(), { pencere = null }) { k ->
+                    hesaplar.getOrNull(k.toInt())?.let { Rehber.hesapHatirla(a, it); secili = it }
+                }
+            }
+            Bolum("Diğer")
+            GGrup {
+                Satir("Hızlı yanıtlar", "${Depo.hazirMesajlar.size}", sol = { Karo(Color(0xFF30B0C7), "mesaj") }, tik = { a.git("a_mesajlar") })
+                GAyrac(59.dp)
+                Satir("Hızlı arama", (2..9).count { Depo.hizliArama(it.toString()) != null }.let { if (it == 0) "Kapalı" else "$it kişi" }, sol = { Karo(Color(0xFFFF9F0A), "tel") }, tik = { a.git("a_hizli") })
+                GAyrac(59.dp)
+                Satir("Engellenen numaralar", "${remember(surum) { Rehber.engelliler(a).size }}", sol = { Karo(Color(0xFFFF453A), "yasak") }, tik = { a.git("a_engellenenler") })
+                GAyrac(59.dp)
+                OdakDepo.surum.collectAsState().value
+                val odakAcik = remember(OdakDepo.surum.value) { OdakYonet.acik(a) }
+                Satir("Odak", odakAcik?.odak?.ad ?: "Kapalı", sol = { Karo(Color(0xFF5E5CE6), "ay") }, tik = { a.git("a_odak") })
+                GAyrac(59.dp)
+                Satir("Arama kapsülü", if (Depo.kapsulAcik && Kapsul.izinVar(a)) "Açık" else "Kapalı", sol = { Karo(Color(0xFF34C759), "tel") }, tik = { a.git("a_kapsul") })
+                GAyrac(59.dp)
+                val telSahip = remember(surum) { a.telBaglantisiSahibi() }
+                Satir("İnternetteki numaralar", when (telSahip) { null -> "Bu uygulama"; "secim" -> "Soruluyor"; else -> telSahibiAdi(a, telSahip) }, sol = { Karo(Color(0xFF0A84FF), "dis") }, tik = {
+                    tost(when (telSahip) {
+                        null -> "İnternette dokunduğun numaralar bu uygulamada açılıyor."
+                        "secim" -> "İnternette numaraya dokununca çıkan listede Telefon'u seçip Her zaman'a bas."
+                        else -> "Telefon internetteki numaraları kendi uygulamasına ayırmış, başka uygulama bunu değiştiremiyor. Orada aramaya basınca görüşme ve kayıt yine bu uygulamada olur."
+                    })
+                })
+                GAyrac(59.dp)
+                Satir("Güç düğmesi aramayı bitirir", sol = { Karo(Color(0xFF8E8E93), "kilit") }, tik = { if (!TelAyar.erisilebilirlik(c)) tost("Telefonun erişilebilirlik ayarı açılamadı") })
+                GAyrac(59.dp)
+                Satir("İzinler ve kurulum", if (a.kurulumTam.value) "Tamam" else "Eksik", sol = { Karo(Color(0xFF636366), "ayar") }, tik = { a.git("kurulum") })
+            }
+            Dip("Güç düğmesinin aramayı bitirmesi telefonun Erişilebilirlik ayarından açılır; dokununca o sayfa açılır.")
+        }
+    }
+    when (pencere) {
+        "grupla" -> SecimPenceresi("Son aramaları grupla", listOf("zaman" to "Zamana göre (arka arkaya olanlar)", "kisi" to "Kişiye göre (aynı gün aynı kişi)"), Depo.aramaGrupla, { pencere = null }) { Depo.aramaGrupla = it }
+        "gelen" -> SecimPenceresi("Ekran açıkken gelen arama", listOf("kapsul" to "Üstte kapsül", "tam" to "Tam ekran"), if (Depo.gelenKapsul && Depo.kapsulAcik) "kapsul" else "tam", { pencere = null }) {
+            Depo.gelenKapsul = it == "kapsul"
+            if (it == "kapsul") { Depo.kapsulAcik = true; if (!Kapsul.izinVar(a)) a.git("a_kapsul") }
+        }
+        "simvars" -> SecimPenceresi("Varsayılan arama SIM'i", listOf("sor" to "Her seferinde sor") + hatlar.map { it.sira.toString() to "${it.baslik} · ${it.ad}" }, Depo.varsayilanHat, { pencere = null }) { Depo.varsayilanHat = it }
+        "yazi" -> SecimPenceresi("Yazı tipi", listOf("tel" to "Telefonun yazı tipi", "inter" to "Inter (uygulamanın)"), if (Depo.telefonYazisi) "tel" else "inter", { pencere = null }) {
+            val yeni = it == "tel"
+            if (yeni != Depo.telefonYazisi) { Depo.telefonYazisi = yeni; a.recreate() }
+        }
+        "klasor" -> SecimPenceresi("Kayıt klasörü", listOf("sec" to "Başka klasör seç", "kaldir" to "Yalnız uygulamanın içinde tut"), "", { pencere = null }) {
+            if (it == "sec") klasorSec.launch(KayitKlasoru.sec()) else KayitKlasoru.kaldir(c)
+        }
+    }
+    simDuzen?.let { h ->
+        var ad by remember(h) { mutableStateOf(Depo.simAdi(h.anahtar) ?: h.telefonAdi) }
+        AlertDialog(onDismissRequest = { simDuzen = null }, containerColor = Ik.kutu,
+            title = { Yazi("${h.baslik} adı", 17.sp, Ik.yazi, FontWeight.SemiBold) },
+            text = { Column {
+                Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(Gr.bolme).padding(horizontal = 12.dp, vertical = 12.dp)) {
+                    BasicTextField(ad, { ad = it.take(24) }, singleLine = true, textStyle = TextStyle(fontFamily = Plex, fontSize = 17.sp, color = Ik.yazi), cursorBrush = SolidColor(Ik.mavi), modifier = Modifier.fillMaxWidth().semantics { contentDescription = "SIM adı" })
+                }
+                Spacer(Modifier.height(8.dp))
+                Yazi("Boş bırakırsan telefonun verdiği ad (${h.telefonAdi}) kullanılır.", 13.sp, Gr.gri, satir = 3)
+            } },
+            dismissButton = { TextButton(onClick = { simDuzen = null }) { Yazi("Vazgeç", 15.sp, Ik.mavi) } },
+            confirmButton = { TextButton(onClick = { Depo.simAdiYaz(h.anahtar, if (ad.trim() == h.telefonAdi) "" else ad); a.hatlar.value = Veri.hatlar(a); simDuzen = null }) { Yazi("Kaydet", 15.sp, Ik.mavi, FontWeight.SemiBold) } })
+    }
+}
+
+@Composable
+fun YinelenenIos(a: AnaEkran) {
+    val c = LocalContext.current
+    var gruplar by remember { mutableStateOf<List<Yinelenen.Grup>?>(null) }
+    var yenile by remember { mutableStateOf(0) }
+    val alan = rememberCoroutineScope()
+    LaunchedEffect(yenile) { gruplar = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { Yinelenen.bul(c) } }
+    fun birlestir(l: List<Yinelenen.Grup>) {
+        alan.launch {
+            val n = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { l.count { Yinelenen.birlestir(c, it) } }
+            android.widget.Toast.makeText(c, if (n == l.size) "$n kişi birleştirildi" else "$n kişi birleştirildi, ${l.size - n} kişi birleştirilemedi", android.widget.Toast.LENGTH_SHORT).show()
+            a.yenile(); yenile++
+        }
+    }
+    Sayfa {
+        Ust("Ayarlar", "Yinelenenler", { a.geri() })
+        val l = gruplar
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).navigationBarsPadding().padding(bottom = 40.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Spacer(Modifier.height(12.dp))
+            Box(Modifier.size(58.dp).clip(CircleShape).background(Color(0xFF34C759)), contentAlignment = Alignment.Center) { CizgiIkon("kisiler", 30.dp, Color.White, 2.4f) }
+            Spacer(Modifier.height(12.dp))
+            Yazi(when { l == null -> "Rehber taranıyor…"; l.isEmpty() -> "Yinelenen kişi yok"; else -> "${l.size} kişi birden fazla kayıtlı" }, 21.sp, Ik.yazi, FontWeight.Bold)
+            Yazi("Aynı numarayı ya da aynı adı taşıyan kartlar tek kişide birleşir; numaralar, e-postalar ve notlar kaybolmaz.", 14.sp, Gr.gri, satir = 3, hiza = TextAlign.Center, modifier = Modifier.padding(horizontal = 32.dp, vertical = 6.dp))
+            Spacer(Modifier.height(10.dp))
+            l?.forEach { g ->
+                Column(Modifier.padding(horizontal = 16.dp, vertical = 6.dp).fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Gr.hucre)) {
+                    Row(Modifier.padding(start = 14.dp, end = 12.dp, top = 12.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                        IosAvatar(g.ad, 38.dp); Spacer(Modifier.width(12.dp))
+                        Column(Modifier.weight(1f)) { Yazi(g.ad, 17.sp, Ik.yazi, FontWeight.SemiBold); Yazi(Numara.guzel(g.numara), 13.5.sp, Gr.gri) }
+                        Box(Modifier.clip(RoundedCornerShape(16.dp)).background(Ik.mavi.copy(alpha = 0.18f)).clickable { birlestir(listOf(g)) }.padding(horizontal = 14.dp, vertical = 7.dp)) { Yazi("Birleştir", 14.sp, Ik.mavi, FontWeight.SemiBold) }
+                    }
+                    GAyrac()
+                    Column(Modifier.padding(start = 30.dp, top = 8.dp, bottom = 10.dp)) { g.kisiler.forEach { (_, ad) -> Yazi("•  $ad", 14.sp, Gr.gri) } }
+                }
+            }
+            if (!l.isNullOrEmpty()) {
+                Spacer(Modifier.height(10.dp))
+                Box(Modifier.padding(horizontal = 16.dp).fillMaxWidth().height(50.dp).clip(RoundedCornerShape(12.dp)).background(Ik.mavi).clickable { birlestir(l) }, contentAlignment = Alignment.Center) {
+                    Yazi("Tümünü Birleştir", 17.sp, Color.White, FontWeight.SemiBold)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun HizliAramaIos(a: AnaEkran) {
+    val kisiler by a.kisiler
+    Depo.surum.collectAsState().value
+    var sec by remember { mutableStateOf<String?>(null) }
+    Sayfa {
+        Ust("Ayarlar", "Hızlı arama", { a.geri() })
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).navigationBarsPadding().padding(bottom = 40.dp)) {
+            Dip("Tuş takımında bir rakama basılı tutunca o kişi aranır. 1 tuşu sesli mesaja ayrılmıştır.")
+            Spacer(Modifier.height(10.dp))
+            GGrup {
+                (2..9).forEachIndexed { i, n ->
+                    val t = n.toString(); val no = Depo.hizliArama(t)
+                    val ad = no?.let { nn -> kisiler.firstOrNull { Numara.sade(it.numara) == Numara.sade(nn) }?.ad ?: Numara.guzel(nn) }
+                    Satir(t, ad ?: "Ekle", detayRenk = if (ad == null) Ik.mavi else Gr.gri, sol = { Box(Modifier.size(30.dp).clip(CircleShape).background(Gr.bolme), contentAlignment = Alignment.Center) { Yazi(t, 16.sp, Ik.yazi, FontWeight.SemiBold) } },
+                        sag = if (no != null) ({ Yazi("Kaldır", 15.sp, Ik.kirmizi, modifier = Modifier.clickable { Depo.hizliAramaYaz(t, null) }.padding(4.dp)) }) else null, ok = no == null, tik = { sec = t })
+                    if (i < 7) GAyrac(60.dp)
+                }
+            }
+        }
+    }
+    sec?.let { t ->
+        var ara by remember { mutableStateOf("") }
+        AlertDialog(onDismissRequest = { sec = null }, containerColor = Ik.kutu,
+            title = { Yazi("$t tuşuna kişi seç", 17.sp, Ik.yazi, FontWeight.SemiBold) },
+            text = { Column {
+                Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(Gr.bolme).padding(horizontal = 12.dp, vertical = 10.dp)) {
+                    Box { if (ara.isEmpty()) Yazi("Ara", 16.sp, Gr.gri); BasicTextField(ara, { ara = it }, singleLine = true, textStyle = TextStyle(fontFamily = Plex, fontSize = 16.sp, color = Ik.yazi), cursorBrush = SolidColor(Ik.mavi), modifier = Modifier.fillMaxWidth()) }
+                }
+                Spacer(Modifier.height(6.dp))
+                Column(Modifier.heightIn(max = 340.dp).verticalScroll(rememberScrollState())) {
+                    kisiler.distinctBy { it.id }.filter { ara.isBlank() || it.ad.lowercase(Veri.tr).contains(ara.trim().lowercase(Veri.tr)) }.sortedBy { it.ad.lowercase(Veri.tr) }.take(60).forEach { k ->
+                        Row(Modifier.fillMaxWidth().clickable { Depo.hizliAramaYaz(t, k.numara); sec = null }.padding(vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
+                            IosAvatar(k.ad, 30.dp); Spacer(Modifier.width(10.dp)); Column { Yazi(k.ad, 15.5.sp, Ik.yazi); Yazi(Numara.guzel(k.numara), 12.5.sp, Gr.gri) }
+                        }
+                    }
+                }
+            } },
+            confirmButton = { TextButton(onClick = { sec = null }) { Yazi("Vazgeç", 15.sp, Ik.mavi) } })
+    }
+}
+
+/** Telefonun ses ayarı (Honor'da SIM 1 ve SIM 2 zil sesleri burada) */
+object TelAyarAc {
+    fun ses(c: android.content.Context): Boolean = try { c.startActivity(android.content.Intent(android.provider.Settings.ACTION_SOUND_SETTINGS)); true } catch (_: Exception) { false }
 }

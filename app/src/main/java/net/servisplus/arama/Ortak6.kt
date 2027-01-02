@@ -299,7 +299,7 @@ fun KayitSatir6(a: AnaEkran, g: Gorusme, baslik: String, avatarAd: String?, son:
     val caliyor = onizle?.anahtar == g.dosya
     val f = java.io.File(Depo.kayitKlasor, g.dosya)
     val saat = java.text.SimpleDateFormat("HH:mm", Veri.tr).format(java.util.Date(g.zaman))
-    val alt = listOfNotNull(if (g.hat >= 0) "Hat ${g.hat + 1}" else null, if (g.giden) "giden" else "gelen",
+    val alt = listOfNotNull(if (g.hat >= 0) "SIM ${g.hat + 1}" else null, if (g.giden) "giden" else "gelen",
         "%02d:%02d".format(g.sureMs / 60000, (g.sureMs / 1000) % 60), saat).joinToString(" · ")
     Column {
         KayitSatirIc(f, g, baslik, avatarAd, alt, caliyor, onizle, silinecek)

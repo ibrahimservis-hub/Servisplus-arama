@@ -247,6 +247,45 @@ dokun "Sil (" 2; cek kayit-sil-onay; dokun "Sil" 2; cek kayitlar-silindi
 kayit "Silmeden sonra kayıt dosyası: $(adb shell run-as $PK ls files/gorusmeler 2>/dev/null | wc -l)"
 
 
+# ================= 1.26: AYARLAR, SIM ADI, YİNELENEN KİŞİLER, MENÜ, HARF ÇUBUĞU, ÇALIYOR =================
+ac --es test_sekme telefon; sleep 2; cek son-aramalar-dort-sekme
+kayit "Sekme çubuğunda Kayıtlar (BULUNAMADI olmalı): $(python3 test/ui.py yer 'Kayıtlar') · Son Aramalar'da odak düğmesi (BULUNAMADI olmalı): $(python3 test/ui.py yer 'Odak')"
+ac --es test_sayfa ayarlar; sleep 2; cek ayarlar-ust
+adb shell input swipe 540 1700 540 700 500; sleep 1; cek ayarlar-orta
+adb shell input swipe 540 1700 540 500 500; sleep 1; cek ayarlar-alt
+adb shell input swipe 540 1700 540 500 500; sleep 1; cek ayarlar-en-alt
+ac --es test_sayfa ayarlar; sleep 2
+dokun "SIM adı" 2; cek sim-adi-duzenle
+dokun "SIM adı" 1; adb shell input keyevent KEYCODE_MOVE_END; for i in $(seq 1 30); do adb shell input keyevent 67; done; adb shell input text "Is%sHatti"; sleep 1; dokun "Kaydet" 2; cek sim-adi-degisti
+kayit "SIM adı değişti (ekranda İS HATTI ya da Is Hatti): $(python3 test/ui.py yer 'Is Hatti') / $(python3 test/ui.py yer 'SIM 1 · IS HATTI')"
+ac --es test_sayfa kayitlar; sleep 2; cek ayarlardan-kayitlar
+dokun "Ayarlar" 2; cek kayitlardan-geri
+# yinelenen kişiler
+ac --es test_yinele 1; sleep 3
+kayit "Birleştirmeden önce 05329990011 kaç kişide (2 olmalı): $(adb shell content query --uri content://com.android.contacts/data/phones --projection contact_id --where "data1 LIKE '%999%00%11'" | tr -d '\r' | grep -o 'contact_id=[0-9]*' | sort -u | wc -l)"
+ac --es test_sayfa a_yinelenen; sleep 4; cek yinelenen-kisiler
+dokun "Tümünü Birleştir" 4; cek yinelenen-birlestirildi
+kayit "Birleştirmeden sonra 05329990011 kaç kişide (1 olmalı): $(adb shell content query --uri content://com.android.contacts/data/phones --projection contact_id --where "data1 LIKE '%999%00%11'" | tr -d '\r' | grep -o 'contact_id=[0-9]*' | sort -u | wc -l) · günlük: $(adb logcat -d -s Yinelenen | tr -d '\r' | tail -2 | tr '\n' ' ')"
+# basılı tutma menüsü (titreşim + bulanık arka + yaylı açılış)
+ac --es test_sekme kisiler; sleep 3
+adb shell input swipe 300 700 300 700 900; sleep 1; cek kisiler-basili-tutma-menusu
+adb shell input keyevent BACK; sleep 1
+ac --es test_sekme telefon; sleep 2
+adb shell input swipe 300 620 300 620 900; sleep 1; cek son-aramalar-basili-tutma-menusu
+adb shell input keyevent BACK; sleep 1
+# harf çubuğu: basılı tutarken büyük harf
+ac --es test_sekme kisiler; sleep 3
+adb shell input motionevent DOWN 1066 900; sleep 0.4; adb shell input motionevent MOVE 1066 1250; sleep 0.6; cek kisiler-harf-cubugu-basili; adb shell input motionevent UP 1066 1250; sleep 1
+# hızlı arama sayfası
+ac --es test_sayfa a_hizli; sleep 2; cek hizli-arama
+# giden arama: karşı taraf çalınca "Çalıyor"
+kayit "Ayrıntılı telefon durumu izni (granted=true ise Çalıyor yazabilir): $(adb shell dumpsys package $PK | grep -m1 -o 'READ_PRECISE_PHONE_STATE: granted=[a-z]*')"
+adb logcat -c
+adb shell am start -a android.intent.action.CALL -d tel:05551230099 >/dev/null; sleep 6; cek giden-arama-caliyor
+kayit "Giden aramada durum yazısı (Çalıyor ya da Aranıyor): $(python3 test/ui.py yer 'Çalıyor') / $(python3 test/ui.py yer 'Aranıyor') · Rehberde yazısı (BULUNAMADI olmalı): $(python3 test/ui.py yer 'Rehberde') · günlük: $(adb logcat -d -s KarsiCalma | tr -d '\r' | tail -3 | tr '\n' ' ')"
+adb emu gsm accept 05551230099; sleep 4; cek giden-arama-acildi
+dokunYa "Görüşmeyi bitir" 540 2180 3; adb emu gsm cancel 05551230099 >/dev/null 2>&1; sleep 2; adb shell input keyevent BACK
+
 # ================= 1.22: ODAK (iPhone düzeni) =================
 odakacik() { adb shell dumpsys notification --noredact | grep -c "android.title=String (.*odağı açık"; }
 odaklog() { adb logcat -d | grep -i "OdakServisi\|CallScreening" | tail -3 | tr -d '\r' | tr '\n' ' '; }

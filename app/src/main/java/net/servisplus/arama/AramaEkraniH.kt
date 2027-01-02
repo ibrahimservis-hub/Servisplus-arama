@@ -60,7 +60,8 @@ private fun Baslik(ad: String?, numara: String?, ustBilgi: String, altSatir: Str
         Spacer(Modifier.height(if (kucuk) 14.dp else 20.dp))
         Yazi(ad ?: Numara.guzel(numara), 30.sp, Color.White, FontWeight.Medium)
         Spacer(Modifier.height(4.dp))
-        Yazi(if (ad != null) "${Numara.guzel(numara)}  ·  Rehberde" else "Rehberde yok", 14.sp, Soluk)
+        // 1.26: "Rehberde" yazısı kaldırıldı
+        if (ad != null) Yazi(Numara.guzel(numara), 14.sp, Soluk)
         Spacer(Modifier.height(4.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
             if (kayit) { Box(Modifier.size(8.dp).clip(CircleShape).background(Color(0xFFFF5A52))); Spacer(Modifier.width(6.dp)); Yazi("Kayıt  ·  ", 14.sp, Color(0xFFFF8A84)) }
@@ -242,9 +243,10 @@ fun GorusmeEkraniH(call: Call) {
     val d = Cagri.durum(call)
     val hat = remember(call) { val s = Cagri.hatSirasi(c, call); Veri.hatlar(c).getOrNull(s)?.let { "${it.baslik} · ${it.ad}" } ?: "" }
     val sureYazi = "%02d:%02d".format(sure / 60, sure % 60)
+    val karsiCaliyor = KarsiCalma.caliyor.collectAsState().value
     val alt = when (d) {
         Call.STATE_HOLDING -> "Beklemede"
-        Call.STATE_DIALING, Call.STATE_CONNECTING -> "Aranıyor"
+        Call.STATE_DIALING, Call.STATE_CONNECTING -> if (karsiCaliyor) "Çalıyor" else "Aranıyor"
         Call.STATE_DISCONNECTING, Call.STATE_DISCONNECTED -> "Görüşme bitiyor"
         Call.STATE_ACTIVE -> if (menu != null) "$sureYazi  ·  Telesekreter karşılıyor" else sureYazi
         else -> "Bağlanıyor"

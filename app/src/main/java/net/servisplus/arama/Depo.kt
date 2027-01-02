@@ -65,7 +65,10 @@ object Depo {
     /** Her değişiklikte artar; ekranlar bununla yenilenir. */
     val surum = MutableStateFlow(0)
 
+    var baglam: Context? = null
+        private set
     fun kur(c: Context) {
+        baglam = c.applicationContext
         p = c.getSharedPreferences("depo", Context.MODE_PRIVATE)
         klasor = File(c.filesDir, "sesler").apply { mkdirs() }
         kayitKlasor = File(c.filesDir, "gorusmeler").apply { mkdirs() }
@@ -111,6 +114,36 @@ object Depo {
         set(v) { p.edit().putString("sesyolu2", v).apply(); degisti() }
     val sesYollari = listOf("medya", "alarm", "zil", "arama")
     fun sesYoluAdi(y: String = sesYolu) = when (y) { "medya" -> "Medya sesi"; "alarm" -> "Alarm sesi"; "zil" -> "Zil sesi"; else -> "Arama sesi" }
+    // ---- 1.26
+    /** Ekran açıkken gelen arama: kapsül (true) ya da tam ekran */
+    var gelenKapsul: Boolean
+        get() = p.getBoolean("gelenkapsul", true)
+        set(v) { p.edit().putBoolean("gelenkapsul", v).apply(); degisti() }
+    fun hazirMi() = ::p.isInitialized
+    /** Telefonun yazı tipi (Honor'da tema yazı tipi) ya da uygulamanın Inter yazı tipi */
+    var telefonYazisi: Boolean
+        get() = if (hazirMi()) p.getBoolean("telyazi", true) else true
+        set(v) { p.edit().putBoolean("telyazi", v).apply(); degisti() }
+    /** Kullanıcının SIM'e verdiği ad (boşsa telefonun verdiği ad) */
+    fun simAdi(anahtar: String): String? = p.getString("simad_$anahtar", null)?.ifBlank { null }
+    fun simAdiYaz(anahtar: String, ad: String) { p.edit().putString("simad_$anahtar", ad.trim()).apply(); degisti() }
+    /** Son aramaları grupla: "zaman" (arka arkaya olanlar) ya da "kisi" (aynı gün aynı kişi) */
+    var aramaGrupla: String
+        get() = p.getString("grupla", "zaman") ?: "zaman"
+        set(v) { p.edit().putString("grupla", v).apply(); degisti() }
+    var yukselenZil: Boolean
+        get() = p.getBoolean("yukselen", false)
+        set(v) { p.edit().putBoolean("yukselen", v).apply(); degisti() }
+    /** SIM'e göre zil sesi (boşsa telefonun zil sesi) */
+    fun zilSesi(anahtar: String): String? = p.getString("zil_$anahtar", null)?.ifBlank { null }
+    fun zilSesiYaz(anahtar: String, uri: String?) { p.edit().putString("zil_$anahtar", uri ?: "").apply(); degisti() }
+    /** Kayıtların ayrıca kopyalanacağı klasör (SAF ağaç adresi) */
+    var kayitKlasoru: String?
+        get() = p.getString("kayitklasoru", null)?.ifBlank { null }
+        set(v) { p.edit().putString("kayitklasoru", v ?: "").apply(); degisti() }
+    /** Hızlı arama: tuş (2-9) → numara */
+    fun hizliArama(tus: String): String? = p.getString("hizli_$tus", null)?.ifBlank { null }
+    fun hizliAramaYaz(tus: String, numara: String?) { p.edit().putString("hizli_$tus", numara ?: "").apply(); degisti() }
     /** "sor" ya da hat sırası "0"/"1". */
     var varsayilanHat: String
         get() = p.getString("varsayilanhat", "sor") ?: "sor"
@@ -277,6 +310,7 @@ object Depo {
         val l = listOf(g) + gorusmeler()
         p.edit().putString("gorusmeler", JSONArray(l.map { JSONObject().put("d", it.dosya).put("n", it.numara).put("a", it.ad ?: "").put("z", it.zaman).put("s", it.sureMs).put("h", it.hat).put("g", it.giden) }).toString()).apply()
         degisti()
+        baglam?.let { KayitKlasoru.kopyala(it, g) }
     }
     fun gorusmeSil(dosya: String) {
         File(kayitKlasor, dosya).delete()

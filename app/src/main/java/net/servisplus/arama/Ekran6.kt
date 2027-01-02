@@ -63,14 +63,15 @@ fun YeniIcerik(a: AnaEkran) {
         targetState = sayfa,
         transitionSpec = {
             val ileri = a.ileri
-            val sure = 300
-            val kolay = androidx.compose.animation.core.FastOutSlowInEasing
+            // 1.26: iPhone gibi yaylı geçiş: yeni sayfa sağdan kayar, arkadaki hafifçe geri çekilip kararır
+            val yay = androidx.compose.animation.core.spring(dampingRatio = 0.92f, stiffness = 420f, visibilityThreshold = androidx.compose.ui.unit.IntOffset.VisibilityThreshold)
+            val sol = androidx.compose.animation.core.spring<Float>(dampingRatio = 1f, stiffness = 420f)
             (if (ileri)
-                androidx.compose.animation.slideInHorizontally(androidx.compose.animation.core.tween(sure, easing = kolay)) { it } togetherWith
-                    (androidx.compose.animation.slideOutHorizontally(androidx.compose.animation.core.tween(sure, easing = kolay)) { -it / 4 } + androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(sure)))
+                androidx.compose.animation.slideInHorizontally(yay) { it } togetherWith
+                    (androidx.compose.animation.slideOutHorizontally(yay) { -it / 3 } + androidx.compose.animation.fadeOut(sol, 0.35f))
             else
-                (androidx.compose.animation.slideInHorizontally(androidx.compose.animation.core.tween(sure, easing = kolay)) { -it / 4 } + androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(sure))) togetherWith
-                    androidx.compose.animation.slideOutHorizontally(androidx.compose.animation.core.tween(sure, easing = kolay)) { it }
+                (androidx.compose.animation.slideInHorizontally(yay) { -it / 3 } + androidx.compose.animation.fadeIn(sol, 0.35f)) togetherWith
+                    androidx.compose.animation.slideOutHorizontally(yay) { it }
             ).apply { targetContentZIndex = if (ileri) 1f else -1f }
         },
         label = "sayfa"
@@ -96,7 +97,11 @@ fun YeniIcerik(a: AnaEkran) {
                 s == "kurulum" -> KurulumEkrani(a)
                 s == "toplu" -> TopluEngelEkrani(a)
                 s == "seslerim" -> SeslerimEkrani(a)
-                s == "ayarlar" -> AyarlarSade(a)
+                s == "ayarlar" -> AyarlarIos(a)
+                s == "kayitlar" -> IosKayitlar(a, true)
+                s == "a_yinelenen" -> YinelenenIos(a)
+                s == "a_hizli" -> HizliAramaIos(a)
+                s == "a_eski" -> AyarlarSade(a)
                 s == "a_gelismis" -> GelismisSayfa(a)
                 s == "a_plan" -> PlanSayfa(a)
                 s == "a_kapsul" -> KapsulSayfa(a)
@@ -233,7 +238,7 @@ private fun grupla(l: List<AramaKaydi>): List<Grup> {
 private fun HatEtiketi(sira: Int) {
     if (sira < 0) return
     Box(Modifier.clip(RoundedCornerShape(3.dp)).background(Color(0xFF3A3A3C)).padding(horizontal = 5.dp, vertical = 1.dp)) {
-        Yazi("Hat ${sira + 1}", 9.5.sp, R2.sisli, FontWeight.Bold)
+        Yazi("SIM ${sira + 1}", 9.5.sp, R2.sisli, FontWeight.Bold)
     }
 }
 
@@ -450,7 +455,7 @@ fun NumaraBilgisi(a: AnaEkran, numara: String) {
                     Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 11.dp), verticalAlignment = Alignment.CenterVertically) {
                         YonOku(k.tur); Spacer(Modifier.width(10.dp))
                         Column(Modifier.weight(1f)) {
-                            Yazi(tur + if (sira >= 0) " · Hat ${sira + 1}" else "", 14.5.sp, if (k.cevapsiz) R2.kirmizi else R2.yazi, FontWeight.SemiBold)
+                            Yazi(tur + if (sira >= 0) " · SIM ${sira + 1}" else "", 14.5.sp, if (k.cevapsiz) R2.kirmizi else R2.yazi, FontWeight.SemiBold)
                         }
                         Column(horizontalAlignment = Alignment.End) {
                             Yazi("${Zaman.gunAdi(k.zaman)} ${Zaman.saat(k.zaman)}", 12.sp, R2.alt)
