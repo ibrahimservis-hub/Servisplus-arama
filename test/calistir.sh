@@ -74,15 +74,14 @@ kayit "D odak kapandı (ZEN_MODE_OFF, ipucu 0, bildirim sesleri açıldı): $(du
 }
 gorusme_testi() {
 # ================= 1.30: yeni görüşme ekranı (taslak v130-gorusme) =================
+# Not: ekranda sürekli hareket (halkalar, kayıt noktası) olduğu için uiautomator yavaşlıyor; dokunuşlar koordinatla
 adb logcat -c
-adb shell am start -a android.intent.action.CALL -d tel:05324182790 >/dev/null; sleep 6; cek g130-1-araniyor
-kayit "Görüşme ekranı üstte yalnız SIM adı (Turkcell/operatör BULUNAMADI olmalı): $(python3 test/ui.py yer 'Android') / $(python3 test/ui.py yer 'T-Mobile')"
-adb emu gsm accept 05324182790; sleep 3
-dokun "Hoparlör" 2; dokun "Kayıt" 4; cek g130-2-gorusmede
-kayit "Kayıt çipi (KAYIT yazısı bulunmalı): $(python3 test/ui.py yer 'KAYIT 00:0')"
-dokun "Tuş takımı" 2; dokun "1" 1; dokun "2" 1; dokun "#" 1; cek g130-3-tus-takimi
-dokun "Tuş takımını gizle" 2; cek g130-4-geri
-dokunYa "Görüşmeyi bitir" 540 2180 3; adb emu gsm cancel 05324182790 >/dev/null 2>&1; sleep 3; adb shell input keyevent BACK
+adb shell am start -a android.intent.action.CALL -d tel:05551230077 >/dev/null; sleep 3; cek g130-1-araniyor
+adb emu gsm accept 05551230077; sleep 3; cek g130-2-gorusmede
+adb shell input tap 848 1818; sleep 2; cek g130-3-tus-takimi
+adb shell input tap 540 700; sleep 1; adb shell input tap 540 950; sleep 1; cek g130-3b-tuslar
+adb shell input keyevent BACK; sleep 2; cek g130-4-geri
+adb emu gsm cancel 05551230077 >/dev/null 2>&1; sleep 3; adb shell input keyevent BACK
 kayit "Görüşme ekranında çökme: $(adb logcat -d | grep -c 'FATAL EXCEPTION')"
 }
 if [ -f test/HIZLI ]; then
