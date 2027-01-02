@@ -281,11 +281,13 @@ fun IosSonAramalar(a: AnaEkran) {
     BackHandler(enabled = duzenle) { duzenle = false; secili.clear() }
     SecimModu(duzenle)
     LaunchedEffect(gecmis) { CevapsizAlici.okundu(c) }
-    val liste = remember(gecmis, wa, filtre, hatFiltre, ara, Depo.aramaGrupla) {
+    // 1.28: arama geçmişinde ad kayıtlı olmasa da rehberdeki adla bulunsun
+    val adlar = remember(a.kisiler.value) { a.kisiler.value.associate { Numara.sade(it.numara).takeLast(10) to it.ad.lowercase(Veri.tr) } }
+    val liste = remember(gecmis, wa, filtre, hatFiltre, ara, Depo.aramaGrupla, adlar) {
         val s = ara.trim().lowercase(Veri.tr)
         grupla16((if (wa.isEmpty()) gecmis else (gecmis + wa).sortedByDescending { it.zaman }).filter { k ->
             (filtre == 0 || (k.cevapsiz && !k.engellendi)) && (hatFiltre < 0 || Veri.hatSirasi(c, k.hesap) == hatFiltre) &&
-                (s.isEmpty() || (k.ad ?: "").lowercase(Veri.tr).contains(s) || Numara.sade(k.numara).contains(Numara.sade(s).ifEmpty { "\u0000" }))
+                (s.isEmpty() || (k.ad ?: "").lowercase(Veri.tr).contains(s) || (adlar[Numara.sade(k.numara).takeLast(10)]?.contains(s) == true) || Numara.sade(k.numara).contains(Numara.sade(s).ifEmpty { "\u0000" }))
         })
     }
     fun sil(gruplar: List<Grup16>) {
