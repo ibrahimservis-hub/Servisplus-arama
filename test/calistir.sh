@@ -255,6 +255,7 @@ adb shell input swipe 540 1700 540 700 500; sleep 1; cek ayarlar-orta
 adb shell input swipe 540 1700 540 500 500; sleep 1; cek ayarlar-alt
 adb shell input swipe 540 1700 540 500 500; sleep 1; cek ayarlar-en-alt
 ac --es test_sayfa ayarlar; sleep 2
+for i in 1 2 3; do adb shell input swipe 540 600 540 1800 300; done; sleep 1
 dokun "SIM adı" 2; cek sim-adi-duzenle
 dokun "SIM adı" 1; adb shell input keyevent KEYCODE_MOVE_END; for i in $(seq 1 30); do adb shell input keyevent 67; done; adb shell input text "Is%sHatti"; sleep 1; dokun "Kaydet" 2; cek sim-adi-degisti
 kayit "SIM adı değişti (ekranda İS HATTI ya da Is Hatti): $(python3 test/ui.py yer 'Is Hatti') / $(python3 test/ui.py yer 'SIM 1 · IS HATTI')"

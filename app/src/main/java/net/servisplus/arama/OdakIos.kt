@@ -829,7 +829,7 @@ fun AyarlarIos(a: AnaEkran) {
                     Spacer(Modifier.width(6.dp)); CizgiIkon("ileri", 15.dp, Gr.ok, 2.4f)
                 }
                 GAyrac()
-                Satir("Yükselen zil sesi", ok = false, alt = "Gelen aramada zil kısıktan başlar, ayarlı seviyeye yavaşça çıkar",
+                Satir("Yükselen zil sesi", ok = false, alt = "Kısıktan başlar, yavaşça yükselir",
                     tik = { Depo.yukselenZil = !Depo.yukselenZil }, sag = { IosAnahtar(Depo.yukselenZil) { Depo.yukselenZil = it } })
                 if (hatlar.size > 1) {
                     GAyrac()
