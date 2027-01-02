@@ -325,6 +325,24 @@ adb shell cmd notification allow_dnd $PK; sleep 1
 ac --es test_odak_esle ac --es test_sayfa a_odak; sleep 2; cek odak-esle-acik
 kayit "Eşlemede telefona eklenen odak kuralları: $(zenkural)"
 kayit "İş açıkken telefonun Rahatsız etmeyin durumu (IMPORTANT_INTERRUPTIONS olmalı): $(zenmod)"
+# 1.25: odakta izinli uygulamalar
+ac --es test_sayfa odak:is; sleep 2; cek odak-detay-uygulamalar-karti
+ac --es test_sayfa odak_uyg:is; sleep 2; cek odak-uygulamalar-bos
+dokun "Ekle" 4; cek odak-uygulama-ekle
+dokun "Chrome" 1; dokun "Settings" 1; cek odak-uygulama-ekle-secildi
+dokun "Bitti" 2; cek odak-uygulamalar-secildi
+kayit "Uygulamalar sayfasında seçilenler (iki sayı, boş olmamalı): $(python3 test/ui.py yer 'Chrome çıkar') / $(python3 test/ui.py yer 'Settings çıkar')"
+dokun "Sessize Al" 1; cek odak-uygulamalar-sessize-al; dokun "İzin Ver" 1
+ac --es test_uyg "is,izin,com.android.chrome"; adb shell input keyevent HOME; sleep 1
+adb logcat -c; ac --es test_uyg_bildirim com.android.chrome; sleep 3
+ac --es test_uyg_bildirim com.android.settings; sleep 3
+kayit "İzin Ver modunda: Chrome uyarılmalı, Ayarlar sessiz kalmalı: $(adb logcat -d -s OdakUyg | tr -d '\r' | grep -o 'uyarıldı.*\|sessizde kaldı.*' | tr '\n' ' ')"
+ac --es test_uyg "is,sustur,com.android.chrome"; sleep 1
+adb logcat -c; ac --es test_uyg_bildirim com.android.chrome; sleep 3
+ac --es test_uyg_bildirim com.android.settings; sleep 3
+kayit "Sessize Al modunda: Chrome sessiz kalmalı, Ayarlar uyarılmalı: $(adb logcat -d -s OdakUyg | tr -d '\r' | grep -o 'uyarıldı.*\|sessizde kaldı.*' | tr '\n' ' ')"
+adb shell cmd statusbar expand-notifications; sleep 2; cek izinli-uygulama-bildirimleri; adb shell cmd statusbar collapse
+ac --es test_uyg "is,izin,com.android.chrome|com.android.settings"
 adb shell input keyevent HOME; sleep 1
 adb emu gsm call 05052116308; sleep 4; kayit "Rahatsız etmeyin açıkken izinli kişi (RINGING olmalı, İzin modu): $(telecomDurum)"; adb emu gsm cancel 05052116308; sleep 3
 adb shell am start -a android.settings.ZEN_MODE_SETTINGS >/dev/null; sleep 3; cek telefon-rahatsiz-etmeyin

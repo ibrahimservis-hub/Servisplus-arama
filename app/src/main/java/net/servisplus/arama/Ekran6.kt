@@ -107,6 +107,8 @@ fun YeniIcerik(a: AnaEkran) {
                 s != null && s.startsWith("odak_yeni") -> YeniOdak(a, s)
                 s != null && s.startsWith("odak_kisi:") -> OdakKisiSec(a, s.removePrefix("odak_kisi:"))
                 s != null && s.startsWith("odak_kisiler:") -> OdakKisilerIos(a, s.removePrefix("odak_kisiler:"))
+                s != null && s.startsWith("odak_uyg_ekle:") -> OdakUygEkleIos(a, s.removePrefix("odak_uyg_ekle:"))
+                s != null && s.startsWith("odak_uyg:") -> OdakUygulamalarIos(a, s.removePrefix("odak_uyg:"))
                 s != null && s.startsWith("odak_sec:") -> OdakSecimIos(a, s.removePrefix("odak_sec:"))
                 s != null && s.startsWith("odak_zaman:") -> OdakZamanIos(a, s.removePrefix("odak_zaman:"))
                 s != null && s.startsWith("odak_mesaj:") -> OdakMesajIos(a, s.removePrefix("odak_mesaj:"))

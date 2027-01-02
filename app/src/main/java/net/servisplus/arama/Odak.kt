@@ -37,7 +37,9 @@ data class Odak(
     /** boşsa iki hat da */
     val hatlar: Set<Int>, val zamanlar: List<OdakZaman>,
     /** 1.22: "izin" = listedekiler arayabilir, "sustur" = listedekiler dışında herkes arayabilir (iPhone'daki İzin Ver / Sessize Al) */
-    val kisiMod: String = "izin"
+    val kisiMod: String = "izin",
+    /** 1.25: odak açıkken bildirimi gelebilecek uygulamalar (paket adları); uygMod "izin" ya da "sustur" */
+    val uygulamalar: List<String> = emptyList(), val uygMod: String = "izin", val uygSesli: Boolean = true
 )
 
 /** Reddedilen ya da tekrar aradığı için geçen arama. */
@@ -58,7 +60,7 @@ object OdakDepo {
         .put("izin", o.izin).put("tekrar", o.tekrar).put("dav", o.davranis).put("mesaj", o.mesaj).put("mY", o.mesajYazi)
         .put("hat", JSONArray(o.hatlar.toList()))
         .put("kisi", JSONArray(o.kisiler.map { JSONObject().put("id", it.id).put("ad", it.ad).put("n", JSONArray(it.numaralar)) }))
-        .put("zaman", JSONArray(o.zamanlar.map { zamanJson(it) })).put("km", o.kisiMod)
+        .put("zaman", JSONArray(o.zamanlar.map { zamanJson(it) })).put("km", o.kisiMod).put("uy", JSONArray(o.uygulamalar)).put("um", o.uygMod).put("us", o.uygSesli)
 
     private fun odakOku(j: JSONObject): Odak {
         val kl = j.optJSONArray("kisi") ?: JSONArray()
@@ -77,7 +79,9 @@ object OdakDepo {
             j.optBoolean("tekrar", true), j.optString("dav", "reddet"), j.optBoolean("mesaj", false), j.optString("mY"),
             (0 until hl.length()).map { hl.getInt(it) }.toSet(),
             (0 until zl.length()).map { i -> zl.getJSONObject(i).let { z -> OdakZaman(z.getInt("b"), z.getInt("e"), z.getInt("g"), z.optBoolean("a", true)) } },
-            j.optString("km", "izin")
+            j.optString("km", "izin"),
+            j.optJSONArray("uy")?.let { a -> (0 until a.length()).map { a.getString(it) } } ?: emptyList(),
+            j.optString("um", "izin"), j.optBoolean("us", true)
         )
     }
 

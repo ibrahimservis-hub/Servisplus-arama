@@ -52,6 +52,15 @@ object TestKancasi {
                 .setCategory(android.app.Notification.CATEGORY_CALL).setOngoing(true).addExtras(android.os.Bundle().apply { putBoolean("test_wa", true) })
                 .addAction(android.app.Notification.Action.Builder(null, "Kapat", pi).build()).build())
         }
+        // 1.25 izinli uygulamalar: test_uyg "is,izin,paket1|paket2"; test_uyg_bildirim "paket" (o uygulamanın bildirimi gibi)
+        i.getStringExtra("test_uyg")?.let { v -> val p = v.split(","); OdakDepo.baslat(a); OdakDepo.odak(p[0])?.let { o ->
+            OdakDepo.kaydet(o.copy(uygMod = p.getOrElse(1) { "izin" }, uygulamalar = p.getOrElse(2) { "" }.split("|").filter { it.isNotBlank() })); OdakYonet.guncelle(a) } }
+        i.getStringExtra("test_uyg_bildirim")?.let { paket ->
+            val nm = a.getSystemService(android.app.NotificationManager::class.java)
+            nm.createNotificationChannel(android.app.NotificationChannel("test_uyg", "Test uygulama", android.app.NotificationManager.IMPORTANCE_DEFAULT))
+            nm.notify(4380 + (paket.hashCode() and 15), android.app.Notification.Builder(a, "test_uyg").setSmallIcon(R.drawable.odak_ay).setContentTitle("Test bildirimi").setContentText(paket)
+                .addExtras(android.os.Bundle().apply { putString("test_uyg_paket", paket) }).build())
+        }
         if (i.hasExtra("test_wa_bitir")) a.getSystemService(android.app.NotificationManager::class.java).cancel(4395)
         if (i.hasExtra("test_odak_sayfa")) OdakSayfa.ac(i.getStringExtra("test_odak_sayfa")?.ifEmpty { null })
         i.getStringExtra("test_sayfa")?.let { s ->

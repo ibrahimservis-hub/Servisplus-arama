@@ -116,9 +116,10 @@ val Mono = if (Gorunum.yeni) Inter else FontFamily(Font(R.font.mono_regular, Fon
 @Composable
 fun Yazi(
     t: String, boy: TextUnit = 14.sp, renk: Color = R2.yazi, kalin: FontWeight = FontWeight.Normal,
-    aile: FontFamily = Plex, modifier: Modifier = Modifier, aralik: TextUnit = TextUnit.Unspecified, satir: Int = 1
+    aile: FontFamily = Plex, modifier: Modifier = Modifier, aralik: TextUnit = TextUnit.Unspecified, satir: Int = 1,
+    hiza: androidx.compose.ui.text.style.TextAlign = androidx.compose.ui.text.style.TextAlign.Unspecified
 ) = Text(
-    t, modifier, style = TextStyle(fontFamily = aile, fontSize = boy, fontWeight = kalin, color = renk, letterSpacing = aralik),
+    t, modifier, style = TextStyle(fontFamily = aile, fontSize = boy, fontWeight = kalin, color = renk, letterSpacing = aralik, textAlign = hiza),
     maxLines = satir, overflow = TextOverflow.Ellipsis
 )
 

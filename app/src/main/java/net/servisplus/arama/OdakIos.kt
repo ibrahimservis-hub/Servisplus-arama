@@ -276,16 +276,13 @@ fun OdakDetayIos(a: AnaEkran, id: String) {
                         Spacer(Modifier.height(6.dp))
                         Yazi(kisiKisa(o), 13.sp, Gr.gri)
                     }
-                    Column(Modifier.weight(1f).height(104.dp).clip(RoundedCornerShape(12.dp)).background(Gr.hucre).clickable {
-                        if (zenAcik) { if (!OdakZen.ayarSayfasi(c, o.id)) android.widget.Toast.makeText(c, "Telefonun Rahatsız etmeyin ayarı açılamadı", android.widget.Toast.LENGTH_SHORT).show() } else izinSor = true
-                    }.padding(16.dp)) {
+                    Column(Modifier.weight(1f).height(104.dp).clip(RoundedCornerShape(12.dp)).background(Gr.hucre).clickable { a.git("odak_uyg:" + o.id) }.padding(16.dp)) {
                         Yazi("Uygulamalar", 17.sp, Ik.yazi, FontWeight.SemiBold)
                         Spacer(Modifier.weight(1f))
-                        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                            listOf(Color(0xFF30D158), Color(0xFF0A84FF), Color(0xFFFF9F0A)).forEach { r -> Box(Modifier.size(22.dp).clip(RoundedCornerShape(6.dp)).background(if (zenAcik) r else Gr.bolme)) }
-                        }
+                        if (o.uygulamalar.isNotEmpty()) Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) { o.uygulamalar.take(4).forEach { p -> UygSimge(p, 24.dp) } }
+                        else CizgiIkon("liste", 24.dp, Gr.gri, 2f)
                         Spacer(Modifier.height(6.dp))
-                        Yazi(if (zenAcik) "Telefon ayarından" else "Eşleme kapalı", 13.sp, Gr.gri)
+                        Yazi(uygKisa(o), 13.sp, Gr.gri)
                     }
                 }
                 Bolum("Ekranları özelleştir")
@@ -625,3 +622,163 @@ fun OdakPanel(kapat: () -> Unit, ayarlar: () -> Unit, karartma: Float = 0.62f) {
 
 @Composable
 private fun Text0(t: String) = Yazi(t, 16.sp, Color.White, FontWeight.SemiBold)
+
+// ---------------------------------------------------------------- 1.25: İZİN VERİLEN UYGULAMALAR
+@Composable
+private fun UygSimge(paket: String, boy: Dp) {
+    val c = LocalContext.current
+    val s = remember(paket) { OdakUygulama.simge(c, paket) }
+    if (s != null) androidx.compose.foundation.Image(s, null, Modifier.size(boy).clip(RoundedCornerShape(boy * 0.23f)))
+    else Box(Modifier.size(boy).clip(RoundedCornerShape(boy * 0.23f)).background(Gr.bolme), contentAlignment = Alignment.Center) { CizgiIkon("liste", boy * 0.5f, Gr.gri, 2f) }
+}
+
+@Composable
+fun OdakUygulamalarIos(a: AnaEkran, id: String) {
+    val c = LocalContext.current
+    val surum = OdakDepo.surum.collectAsState().value
+    val o = remember(surum) { OdakDepo.odak(id) }
+    if (o == null) { LaunchedEffect(Unit) { a.geri() }; return }
+    fun yaz(y: Odak) { OdakDepo.kaydet(y); OdakYonet.guncelle(c) }
+    val sustur = o.uygMod == "sustur"
+    var yenile by remember { mutableStateOf(0) }
+    devamEdince { yenile++ }
+    val zenVar = remember(yenile, surum) { OdakZen.acik(c) }
+    val dinleyiciVar = remember(yenile) { OdakWhatsApp.erisimVar(c) }
+    var izinSor by remember { mutableStateOf(false) }
+    Sayfa {
+        Ust(o.ad, "Uygulamalar", { a.geri() }) {
+            Yazi("Bitti", 17.sp, Ik.mavi, FontWeight.SemiBold, modifier = Modifier.clickable { a.geri() }.padding(8.dp))
+        }
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).navigationBarsPadding().padding(bottom = 40.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Spacer(Modifier.height(10.dp))
+            Box(Modifier.size(58.dp).clip(RoundedCornerShape(14.dp)).background(odakAna(o.renk)), contentAlignment = Alignment.Center) { CizgiIkon(o.simge, 30.dp, Color.White, 2.4f) }
+            Spacer(Modifier.height(12.dp))
+            Yazi("Uygulamalardan Gelen Bildirimler", 22.sp, Ik.yazi, FontWeight.Bold, hiza = TextAlign.Center, modifier = Modifier.padding(horizontal = 20.dp))
+            Yazi(if (sustur) "${o.ad} açıkken hangi uygulamaların bildirimlerinin susacağını seç." else "${o.ad} açıkken hangi uygulamaların bildirim gönderebileceğini seç.", 15.sp, Gr.gri, satir = 3,
+                hiza = TextAlign.Center, modifier = Modifier.padding(horizontal = 32.dp, vertical = 4.dp))
+            if (!zenVar || !dinleyiciVar) {
+                Spacer(Modifier.height(14.dp))
+                GGrup {
+                    if (!zenVar) Satir("Rahatsız etmeyin erişimini ver", alt = "Odak açılınca diğer bildirimlerin susması için gerekli", renk = Ik.mavi, ok = true, tik = {
+                        if (OdakZen.erisimVar(c)) { OdakDepo.zenEsle = true; OdakYonet.guncelle(c); yenile++ } else izinSor = true
+                    })
+                    if (!zenVar && !dinleyiciVar) GAyrac()
+                    if (!dinleyiciVar) Satir("Bildirim erişimini ver", alt = "İzin verdiğin uygulamaların sesle uyarması için gerekli", renk = Ik.mavi, ok = true, tik = { OdakWhatsApp.erisimSayfasi(c) })
+                }
+            }
+            // İzin Ver / Sessize Al
+            Row(Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp).fillMaxWidth().height(34.dp).clip(RoundedCornerShape(9.dp)).background(Gr.bolme).padding(2.dp)) {
+                BoxWithConstraints(Modifier.fillMaxSize()) {
+                    val x by androidx.compose.animation.core.animateDpAsState(if (sustur) maxWidth / 2 else 0.dp, spring(dampingRatio = 0.85f, stiffness = 500f), label = "bolme")
+                    Box(Modifier.offset(x = x).width(maxWidth / 2).fillMaxHeight().clip(RoundedCornerShape(7.dp)).background(Gr.bolmeSecili))
+                    Row(Modifier.fillMaxSize()) {
+                        listOf("izin" to "İzin Ver", "sustur" to "Sessize Al").forEach { (k, t) ->
+                            Box(Modifier.weight(1f).fillMaxHeight().clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { if (o.uygMod != k) yaz(o.copy(uygMod = k)) }, contentAlignment = Alignment.Center) {
+                                Yazi(t, 14.sp, Ik.yazi, if (o.uygMod == k) FontWeight.SemiBold else FontWeight.Medium)
+                            }
+                        }
+                    }
+                }
+            }
+            Spacer(Modifier.height(16.dp))
+            GGrup {
+                FlowRow(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    o.uygulamalar.forEach { p ->
+                        val ad = remember(p) { OdakUygulama.ad(c, p) }
+                        Column(Modifier.width(80.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                            Box(Modifier.size(62.dp)) {
+                                Box(Modifier.align(Alignment.Center)) { UygSimge(p, 52.dp) }
+                                Box(Modifier.align(Alignment.TopStart).size(22.dp).clip(CircleShape).background(Gr.hucre).padding(2.dp).clip(CircleShape).background(Color(0xFF8E8E93))
+                                    .semantics { contentDescription = "$ad çıkar" }
+                                    .clickable { yaz(o.copy(uygulamalar = o.uygulamalar.filter { it != p })) }, contentAlignment = Alignment.Center) {
+                                    Box(Modifier.size(9.dp, 2.dp).background(Color.White))
+                                }
+                            }
+                            Spacer(Modifier.height(5.dp))
+                            Yazi(ad, 13.sp, Ik.yazi, satir = 1, hiza = TextAlign.Center)
+                        }
+                    }
+                    Column(Modifier.width(80.dp).clickable { a.git("odak_uyg_ekle:" + o.id) }, horizontalAlignment = Alignment.CenterHorizontally) {
+                        Box(Modifier.size(62.dp), contentAlignment = Alignment.Center) {
+                            Box(Modifier.size(52.dp).clip(CircleShape).background(Gr.bolme), contentAlignment = Alignment.Center) { CizgiIkon("arti", 26.dp, Ik.mavi, 2.4f) }
+                        }
+                        Spacer(Modifier.height(5.dp))
+                        Yazi("Ekle", 13.sp, Ik.mavi)
+                    }
+                }
+            }
+            Column(Modifier.fillMaxWidth()) {
+                Bolum("Seçenekler")
+                GGrup {
+                    Satir("Sesli ve titreşimli uyar", ok = false, tik = { yaz(o.copy(uygSesli = !o.uygSesli)) }, sag = { IosAnahtar(o.uygSesli) { yaz(o.copy(uygSesli = it)) } })
+                }
+                Dip(if (sustur) "Odak açıkken seçtiğin uygulamaların bildirimleri sessizce bildirim perdesinde bekler; diğerleri sesle ve titreşimle gelir."
+                    else "Odak açıkken yalnız seçtiğin uygulamaların bildirimleri sesle ve titreşimle gelir; diğerleri sessizce bildirim perdesinde bekler.")
+                Dip("Arama izinleri Kişiler bölümünden ayrı seçilir. Uyarı sesi telefonun bildirim sesi seviyesine göre çalar; telefon sessizdeyse çalmaz.")
+            }
+        }
+    }
+    ZenIzinPenceresi(izinSor) { izinSor = false }
+}
+
+@Composable
+fun OdakUygEkleIos(a: AnaEkran, id: String) {
+    val c = LocalContext.current
+    val o = remember { OdakDepo.odak(id) }
+    if (o == null) { LaunchedEffect(Unit) { a.geri() }; return }
+    var secili by remember { mutableStateOf(o.uygulamalar.toSet()) }
+    var hepsi by remember { mutableStateOf<List<OdakUygulama.Uyg>?>(null) }
+    LaunchedEffect(Unit) { hepsi = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { OdakUygulama.liste(c) } }
+    var ara by remember { mutableStateOf("") }
+    val liste = hepsi
+    val oneri = remember(liste) { liste?.let { OdakUygulama.oneriler(c, it) } ?: emptyList() }
+    val suzulmus = remember(liste, ara) { liste?.filter { ara.isBlank() || it.ad.lowercase(Veri.tr).contains(ara.trim().lowercase(Veri.tr)) } ?: emptyList() }
+    fun degis(p: String) { secili = if (p in secili) secili - p else secili + p }
+    Sayfa {
+        Box(Modifier.fillMaxWidth().background(Gr.arka).statusBarsPadding().height(48.dp)) {
+            Yazi("Vazgeç", 17.sp, Ik.mavi, modifier = Modifier.align(Alignment.CenterStart).clickable { a.geri() }.padding(horizontal = 16.dp, vertical = 8.dp))
+            Yazi("Uygulama Ekle", 17.sp, Ik.yazi, FontWeight.SemiBold, modifier = Modifier.align(Alignment.Center))
+            Yazi("Bitti", 17.sp, Ik.mavi, FontWeight.SemiBold, modifier = Modifier.align(Alignment.CenterEnd).clickable {
+                OdakDepo.odak(id)?.let { g -> OdakDepo.kaydet(g.copy(uygulamalar = (g.uygulamalar.filter { it in secili } + secili.filter { it !in g.uygulamalar }))); OdakYonet.guncelle(c) }
+                a.geri()
+            }.padding(horizontal = 16.dp, vertical = 8.dp))
+        }
+        Row(Modifier.padding(horizontal = 16.dp, vertical = 8.dp).fillMaxWidth().height(40.dp).clip(RoundedCornerShape(11.dp)).background(Gr.bolme).padding(horizontal = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+            CizgiIkon("ara", 20.dp, Gr.gri, 2f); Spacer(Modifier.width(8.dp))
+            Box(Modifier.weight(1f)) {
+                if (ara.isEmpty()) Yazi("Ara", 17.sp, Gr.gri)
+                BasicTextField(ara, { ara = it }, singleLine = true, textStyle = TextStyle(fontFamily = Plex, fontSize = 17.sp, color = Ik.yazi), cursorBrush = SolidColor(Ik.mavi), modifier = Modifier.fillMaxWidth())
+            }
+            if (ara.isNotEmpty()) Box(Modifier.size(20.dp).clip(CircleShape).background(Gr.gri).clickable { ara = "" }, contentAlignment = Alignment.Center) { CizgiIkon("kapat", 12.dp, Gr.bolme, 2.4f) }
+        }
+        if (liste == null) {
+            Box(Modifier.fillMaxWidth().padding(40.dp), contentAlignment = Alignment.Center) { Yazi("Uygulamalar yükleniyor…", 15.sp, Gr.gri) }
+            return@Sayfa
+        }
+        @Composable fun SatirUyg(u: OdakUygulama.Uyg, son: Boolean) {
+            Row(Modifier.fillMaxWidth().clickable { degis(u.paket) }.padding(start = 16.dp, end = 16.dp).height(56.dp), verticalAlignment = Alignment.CenterVertically) {
+                UygSimge(u.paket, 36.dp)
+                Spacer(Modifier.width(14.dp))
+                Yazi(u.ad, 17.sp, Ik.yazi, satir = 1, modifier = Modifier.weight(1f))
+                if (u.paket in secili) Box(Modifier.size(26.dp).clip(CircleShape).background(Ik.mavi).semantics { contentDescription = u.ad + " seçili" }, contentAlignment = Alignment.Center) { CizgiIkon("tik", 15.dp, Color.White, 2.8f) }
+                else Box(Modifier.size(26.dp).clip(CircleShape).background(Gr.gri.copy(alpha = 0.55f)).padding(1.5.dp).clip(CircleShape).background(Gr.hucre).semantics { contentDescription = u.ad + " seçili değil" })
+            }
+            if (!son) Box(Modifier.fillMaxWidth().padding(start = 66.dp).height(0.6.dp).background(Gr.bolme))
+        }
+        androidx.compose.foundation.lazy.LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 40.dp)) {
+            if (ara.isBlank() && oneri.isNotEmpty()) {
+                item { Bolum("Öneriler") }
+                item { GGrup { oneri.forEachIndexed { i, u -> SatirUyg(u, i == oneri.lastIndex) } } }
+            }
+            item { Bolum(if (ara.isBlank()) "Tüm Uygulamalar" else "Sonuçlar") }
+            if (suzulmus.isEmpty()) item { Dip("Bu adla bir uygulama yok.") }
+            else item { GGrup { suzulmus.forEachIndexed { i, u -> SatirUyg(u, i == suzulmus.lastIndex) } } }
+        }
+    }
+}
+
+private fun uygKisa(o: Odak): String {
+    val n = o.uygulamalar.size
+    return if (o.uygMod == "sustur") (if (n == 0) "Hepsine izin verildi" else "$n uygulama sessiz")
+    else (if (n == 0) "Hiçbiri" else "$n uygulamaya izin verildi")
+}

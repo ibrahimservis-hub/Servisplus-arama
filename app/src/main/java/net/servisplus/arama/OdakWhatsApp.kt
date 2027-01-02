@@ -1,5 +1,6 @@
 package net.servisplus.arama
 
+import androidx.compose.ui.graphics.asImageBitmap
 import android.app.Notification
 import android.content.ComponentName
 import android.content.Context
@@ -153,6 +154,7 @@ class OdakBildirimDinleyici : NotificationListenerService() {
         return sbn.packageName in OdakWhatsApp.paketler || test
     }
     override fun onNotificationPosted(sbn: StatusBarNotification) {
+        try { OdakUygulama.isle(this, sbn, currentRanking) } catch (_: Exception) {}
         if (!bizim(sbn)) return
         val test = sbn.packageName == packageName
         try {
@@ -168,4 +170,93 @@ class OdakBildirimDinleyici : NotificationListenerService() {
         if (!bizim(sbn)) return
         try { WaGecmis.kalkti(this, sbn.key) } catch (_: Exception) {}
     }
+}
+
+
+/**
+ * 1.25: odakta izin verilen uygulamalar (iPhone'daki gibi). Odak açıkken telefonun Rahatsız etmeyin modu her
+ * bildirimi susturur; izin verilen bir uygulamadan bildirim gelince uygulama o bildirim için sesi ve titreşimi
+ * kendisi verir. Diğerleri sessizce bildirim perdesinde bekler.
+ */
+object OdakUygulama {
+    private var sonUyari = 0L
+    private val uyarilan = java.util.LinkedHashSet<String>()
+
+    fun izinli(o: Odak, paket: String) = if (o.uygMod == "sustur") paket !in o.uygulamalar else paket in o.uygulamalar
+
+    fun isle(c: Context, sbn: StatusBarNotification, siralama: NotificationListenerService.RankingMap?) {
+        val n = sbn.notification ?: return
+        var paket = sbn.packageName
+        if (paket == c.packageName) {
+            // test: kendi bildirimimiz başka bir uygulamanınmış gibi
+            paket = if (BuildConfig.DEBUG) n.extras.getString("test_uyg_paket") ?: return else return
+        }
+        if (n.flags and Notification.FLAG_ONGOING_EVENT != 0 || n.flags and Notification.FLAG_GROUP_SUMMARY != 0) return
+        if (n.category == Notification.CATEGORY_CALL && paket in OdakWhatsApp.paketler) return // WhatsApp aramaları ayrı
+        val a = OdakYonet.acik(c) ?: return
+        if (!OdakZen.acik(c)) return // bildirimler zaten susturulmuyor
+        val o = a.odak
+        if (!izinli(o, paket)) { android.util.Log.i("OdakUyg", "sessizde kaldı $paket"); return }
+        if (!o.uygSesli) return
+        // aynı bildirimin güncellemesi ya da sessiz kanal için ses verme
+        val r = NotificationListenerService.Ranking()
+        if (siralama != null && siralama.getRanking(sbn.key, r) && r.importance < android.app.NotificationManager.IMPORTANCE_DEFAULT) return
+        val anahtar = sbn.key + "|" + n.`when`
+        synchronized(uyarilan) { if (!uyarilan.add(anahtar)) return; if (uyarilan.size > 200) uyarilan.remove(uyarilan.first()) }
+        val simdi = System.currentTimeMillis()
+        if (simdi - sonUyari < 2000) return
+        sonUyari = simdi
+        uyar(c)
+        android.util.Log.i("OdakUyg", "uyarıldı $paket")
+    }
+
+    private fun uyar(c: Context) {
+        try {
+            val am = c.getSystemService(android.media.AudioManager::class.java)
+            val oran = am.getStreamVolume(android.media.AudioManager.STREAM_NOTIFICATION).toFloat() / am.getStreamMaxVolume(android.media.AudioManager.STREAM_NOTIFICATION).coerceAtLeast(1)
+            val nitelik = android.media.AudioAttributes.Builder().setUsage(android.media.AudioAttributes.USAGE_ALARM).setContentType(android.media.AudioAttributes.CONTENT_TYPE_SONIFICATION).build()
+            if (am.ringerMode == android.media.AudioManager.RINGER_MODE_NORMAL && oran > 0f) {
+                val mp = android.media.MediaPlayer()
+                mp.setAudioAttributes(nitelik)
+                mp.setDataSource(c, android.provider.Settings.System.DEFAULT_NOTIFICATION_URI)
+                // alarm sesi yüksek olabilir: bildirim sesi seviyesine göre kıs
+                val alarmOran = am.getStreamVolume(android.media.AudioManager.STREAM_ALARM).toFloat() / am.getStreamMaxVolume(android.media.AudioManager.STREAM_ALARM).coerceAtLeast(1)
+                val v = if (alarmOran > 0f) (oran / alarmOran).coerceIn(0.05f, 1f) else oran
+                mp.setVolume(v, v)
+                mp.setOnCompletionListener { it.release() }
+                mp.prepare(); mp.start()
+            }
+            if (am.ringerMode != android.media.AudioManager.RINGER_MODE_SILENT) {
+                val vib = c.getSystemService(android.os.Vibrator::class.java)
+                @Suppress("DEPRECATION") vib?.vibrate(android.os.VibrationEffect.createWaveform(longArrayOf(0, 180, 120, 180), -1), nitelik)
+            }
+        } catch (e: Exception) { android.util.Log.w("OdakUyg", "uyarı çalınamadı", e) }
+    }
+
+    data class Uyg(val paket: String, val ad: String)
+    /** Telefondaki açılabilir uygulamalar */
+    fun liste(c: Context): List<Uyg> = try {
+        val pm = c.packageManager
+        pm.queryIntentActivities(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER), 0)
+            .map { Uyg(it.activityInfo.packageName, it.loadLabel(pm).toString()) }
+            .filter { it.paket != c.packageName }.distinctBy { it.paket }
+            .sortedWith(compareBy(java.text.Collator.getInstance(Veri.tr)) { it.ad })
+    } catch (_: Exception) { emptyList() }
+
+    fun oneriler(c: Context, hepsi: List<Uyg>): List<Uyg> {
+        val sms = try { android.provider.Telephony.Sms.getDefaultSmsPackage(c) } catch (_: Exception) { null }
+        val istenen = listOfNotNull(sms, "com.whatsapp", "com.whatsapp.w4b")
+        return hepsi.filter { it.paket in istenen || it.paket.contains("calendar") || it.paket.contains("takvim") }.take(5)
+    }
+
+    private val simgeler = HashMap<String, androidx.compose.ui.graphics.ImageBitmap?>()
+    fun simge(c: Context, paket: String): androidx.compose.ui.graphics.ImageBitmap? = simgeler.getOrPut(paket) {
+        try {
+            val d = c.packageManager.getApplicationIcon(paket)
+            val b = android.graphics.Bitmap.createBitmap(96, 96, android.graphics.Bitmap.Config.ARGB_8888)
+            val cv = android.graphics.Canvas(b); d.setBounds(0, 0, 96, 96); d.draw(cv)
+            b.asImageBitmap()
+        } catch (_: Exception) { null }
+    }
+    fun ad(c: Context, paket: String): String = try { c.packageManager.getApplicationLabel(c.packageManager.getApplicationInfo(paket, 0)).toString() } catch (_: Exception) { paket.substringAfterLast('.') }
 }
