@@ -108,7 +108,10 @@ object OdakDepo {
     var kutucukEkli: Boolean get() = p.getBoolean("kutucuk", false); set(v) { p.edit().putBoolean("kutucuk", v).apply(); degisti() }
     var kutucukSoruldu: Boolean get() = p.getBoolean("kutucukSor", false); set(v) { p.edit().putBoolean("kutucukSor", v).apply() }
     /** 1.22: odaklar telefonun Rahatsız etmeyin kurallarıyla eşlensin */
-    var zenEsle: Boolean get() = p.getBoolean("zenEsle", true); set(v) { p.edit().putBoolean("zenEsle", v).apply(); degisti() }
+    // 1.30: varsayılan kapalı (yeni anahtar): bildirimleri uygulama kendisi susturur, telefonun Rahatsız etmeyin'i açılmaz
+    var zenEsle: Boolean get() = p.getBoolean("zenEsle130", false); set(v) { p.edit().putBoolean("zenEsle130", v).apply(); degisti() }
+    /** 1.30: odak açıkken bildirim sesini ve titreşimini uygulama kendisi kapatsın (ay simgesi olmadan) */
+    var bildirimSustur: Boolean get() = p.getBoolean("bildirimSustur", true); set(v) { p.edit().putBoolean("bildirimSustur", v).apply(); degisti() }
     /** 1.22: WhatsApp aramaları da odağa uysun */
     var waAcik: Boolean get() = p.getBoolean("waAcik", false); set(v) { p.edit().putBoolean("waAcik", v).apply(); degisti() }
     var waIstendi: Boolean get() = p.getBoolean("waIstendi", false); set(v) { p.edit().putBoolean("waIstendi", v).apply() }
@@ -325,6 +328,7 @@ object OdakYonet {
         kutucukYenile(c)
         alarmKur(c, a, simdi)
         OdakZen.esitle(c, a)
+        OdakUygulama.ipucuEsitle(c)
     }
 
     fun izinYazi(o: Odak): String = if (o.kisiMod == "sustur") (if (o.kisiler.isEmpty()) "Herkes arayabilir" else "${o.kisiler.size} kişi dışında herkes arayabilir") else when (o.izin) {

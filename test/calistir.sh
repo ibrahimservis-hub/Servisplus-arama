@@ -50,18 +50,27 @@ kayit "Son aramalarda sonuç varken rehber bölümü çıkmamalı (BULUNAMADI ol
 ac --es test_son_ara _; sleep 2
 }
 odak_bildirim_testi() {
-# ================= 1.29: izinli kişiye tek ses (çift bildirim yok) =================
+# ================= 1.30: Rahatsız etmeyin olmadan susturma (ay simgesi yok) =================
 adb shell cmd notification allow_listener $PK/net.servisplus.arama.OdakBildirimDinleyici; adb shell cmd notification allow_dnd $PK; sleep 2
-ac --es test_odak_esle ac --es test_odak is --es test_odak_izin is,favori --es test_odak_kisi is,05052116308,Ali_Demir; sleep 4
-kayit "Odak açık, telefonun Rahatsız etmeyin durumu: $(adb shell dumpsys notification | grep -m1 -o 'mZenMode=[A-Z_]*' | tr -d '\r')"
-adb logcat -c; ac --es test_uyg_kisi com.whatsapp,Ali_Demir; sleep 4
-kayit "Seçili izinli kişi (telefon geçirmez, uygulama sesle uyarmalı: kanalla uyarıldı): $(adb logcat -d -s OdakUyg | tr -d '\r' | grep -o 'kanalla uyarıldı\|telefon zaten sesle geçirdi.*\|sessizde kaldı.*' | tr '\n' ' ')"
-adb logcat -c; ac --es test_uyg_kisi_tel Ahmet_Yılmaz,05324182790; sleep 4
-kayit "Favori kişi (yalnız bir ses: tek bir kanalla uyarıldı olmalı): $(adb logcat -d -s OdakUyg | tr -d '\r' | grep -o 'izinli kişi [^(]*\|kanalla uyarıldı\|telefon zaten sesle geçirdi\|sessizde kaldı.*' | tr '\n' ' ')"
-sleep 7; kayit "Uygulamanın uyarı bildirimi birkaç saniye sonra kalktı mı (0 olmalı): $(adb shell dumpsys notification --noredact | grep -c 'channel=odak_izinli_')"
+durum() { adb shell dumpsys notification | tr -d '\r' | grep -o 'mZenMode=[A-Z_]*\|SoundNotificationKey=[^ ]*\|VibrateNotificationKey=[^ ]*\|ListenerHints[^,]*\|DisableNotificationEffects[^,]*' | sort -u | tr '\n' ' '; }
+olay() { adb logcat -d -s OdakUyg | tr -d '\r' | grep -o 'uygulama sesle uyardı\|kanalla uyarıldı\|sessizde kaldı.*\|izinli kişi [^(]*\|bildirim sesleri [a-zç]*\|bildirim efektleri ipucu: [0-9]*\|telefon zaten sesle geçirdi' | tr '\n' ' '; }
+ac --es test_odak kapat --es test_sustur ac --es test_zen kapat; sleep 3
+adb logcat -c; ac --es test_uyg_kisi com.ornek,Kontrol_Bir; sleep 4
+kayit "A odak kapalı (telefon bildirimi sesle çalmalı): $(durum)"
+ac --es test_odak_esle ac --es test_odak is --es test_odak_izin is,favori --es test_odak_kisi is,05052116308,Ali_Demir; sleep 5
+kayit "B odak açık, Bildirimleri Sustur açık (ZEN_MODE_OFF ve ipucu 2 olmalı): $(durum) | $(olay)"
 adb logcat -c; ac --es test_uyg_kisi com.whatsapp,Yabanci_Kisi; sleep 4
-kayit "İzinsiz kişi (sessiz kalmalı): $(adb logcat -d -s OdakUyg | tr -d '\r' | grep -o 'kanalla uyarıldı\|telefon zaten sesle geçirdi\|sessizde kaldı.*' | tr '\n' ' ')"
-ac --es test_odak_izin is,secili --es test_odak kapat; sleep 2
+kayit "B izinsiz kişi (ses anahtarı değişmemeli, sessizde kaldı): $(durum) | $(olay)"
+adb logcat -c; ac --es test_uyg_kisi_tel Ahmet_Yılmaz,05324182790; sleep 4
+kayit "B favori kişi (uygulama sesle uyardı, tek ses): $(durum) | $(olay)"
+adb logcat -c; ac --es test_uyg_kisi com.whatsapp,Ali_Demir; sleep 4
+kayit "B seçili izinli kişi (uygulama sesle uyardı): $(olay)"
+adb logcat -c; ac --es test_zen ac; sleep 4
+kayit "C Rahatsız Etme ile Eşle açık (ZEN_MODE_IMPORTANT, ipucu 0): $(durum) | $(olay)"
+adb logcat -c; ac --es test_uyg_kisi com.whatsapp,Ali_Demir2; sleep 1; ac --es test_uyg_kisi_tel Ahmet_Yilmaz,05324182790; sleep 4
+kayit "C favori kişi (kanalla uyarıldı): $(olay)"
+adb logcat -c; ac --es test_zen kapat --es test_odak_izin is,secili --es test_odak kapat; sleep 4
+kayit "D odak kapandı (ZEN_MODE_OFF, ipucu 0, bildirim sesleri açıldı): $(durum) | $(olay)"
 }
 if [ -f test/HIZLI ]; then
   kayit() { echo "$*" >> $S/${ON}-sonuc.txt; echo "SONUC: $*"; }

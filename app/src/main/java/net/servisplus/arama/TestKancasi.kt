@@ -64,6 +64,8 @@ object TestKancasi {
                 .addExtras(android.os.Bundle().apply { putString("test_uyg_paket", p[0]); putString("test_uyg_kisi", ad) }).build())
         }
         // 1.29: test_odak_izin "is,favori"; test_uyg_kisi_tel "Ahmet_Yılmaz,05324182790": kişisi belli bir mesaj bildirimi
+        i.getStringExtra("test_sustur")?.let { OdakDepo.baslat(a); OdakDepo.bildirimSustur = it == "ac"; OdakYonet.guncelle(a) }
+        i.getStringExtra("test_zen")?.let { OdakDepo.baslat(a); OdakDepo.zenEsle = it == "ac"; OdakYonet.guncelle(a) }
         i.getStringExtra("test_odak_izin")?.let { v -> val p = v.split(","); OdakDepo.baslat(a); OdakDepo.odak(p[0])?.let { o -> OdakDepo.kaydet(o.copy(izin = p.getOrElse(1) { "secili" })); OdakYonet.guncelle(a) } }
         i.getStringExtra("test_uyg_kisi_tel")?.let { v ->
             val p = v.split(","); val ad = p[0].replace('_', ' '); val no = p.getOrElse(1) { "" }

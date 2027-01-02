@@ -196,14 +196,22 @@ fun OdakListeIos(a: AnaEkran) {
                 }
             }
             Spacer(Modifier.height(35.dp))
+            var sustur by remember { mutableStateOf(OdakDepo.bildirimSustur) }
+            GGrup {
+                val susturDegis = { on: Boolean -> sustur = on; OdakDepo.bildirimSustur = on; OdakYonet.guncelle(c) }
+                Satir("Bildirimleri Sustur", ok = false, tik = { susturDegis(!sustur) }, sag = { IosAnahtar(sustur) { susturDegis(it) } })
+            }
+            Dip(if (sustur) "Odak açıkken izin vermediğin kişilerin ve uygulamaların bildirimleri sessiz gelir, izin verdiklerin sesle gelir. Telefonun Rahatsız etmeyin modu açılmaz, üstte ay simgesi çıkmaz. Aramalar ve alarmlar etkilenmez."
+                else "Açarsan odak açıkken izin vermediğin kişilerin ve uygulamaların bildirimleri sessiz gelir.")
+            Spacer(Modifier.height(26.dp))
             GGrup {
                 Satir("Rahatsız Etme ile Eşle", ok = false, tik = { if (zenAcik) { OdakDepo.zenEsle = false; OdakYonet.guncelle(c) } else if (OdakZen.erisimVar(c)) { OdakDepo.zenEsle = true; OdakYonet.guncelle(c) } else izinSor = true }, sag = {
                     IosAnahtar(zenAcik) { on -> if (!on) { OdakDepo.zenEsle = false; OdakYonet.guncelle(c) } else if (OdakZen.erisimVar(c)) { OdakDepo.zenEsle = true; OdakYonet.guncelle(c) } else izinSor = true }
                 })
             }
-            Dip(if (zenAcik) "Odak açılınca telefonun Rahatsız etmeyin modu da açılır: mesajlar, WhatsApp ve diğer uygulamaların bildirimleri susar. İzin verdiğin uygulamaları odağın Uygulamalar bölümünden seçebilirsin. Odaklar telefonun Ayarlar > Rahatsız etmeyin bölümünde görünür."
+            Dip(if (zenAcik) "Odak açılınca telefonun Rahatsız etmeyin modu da açılır (üstte ay simgesi). Bildirimleri Sustur yerine bu kullanılır. Odaklar telefonun Ayarlar > Rahatsız etmeyin bölümünde görünür."
                 else if (OdakDepo.zenEsle) "Rahatsız etmeyin erişimi verilmedi, bu yüzden odak açılınca yalnız aramalar süzülüyor; bildirimler susmuyor. Açmak için dokun."
-                else "Açarsan odak açılınca mesajlar, WhatsApp ve diğer uygulamaların bildirimleri de susar; odaklar telefonun Ayarlar'ında görünür.")
+                else "İstersen susturmayı telefonun Rahatsız etmeyin moduyla yaptırabilirsin; o zaman üstte ay simgesi çıkar ve odaklar telefonun Ayarlar'ında görünür.")
             Spacer(Modifier.height(26.dp))
             GGrup {
                 val waDegis = { on: Boolean -> if (!on) OdakDepo.waAcik = false else if (OdakWhatsApp.erisimVar(c)) OdakDepo.waAcik = true else waSor = true }
@@ -1053,7 +1061,7 @@ private fun BildirimSaglik() {
     var yenile by remember { mutableStateOf(0) }
     devamEdince { yenile++ }
     val dinleyici = remember(yenile) { OdakWhatsApp.erisimVar(c) }
-    val zen = remember(yenile) { OdakZen.erisimVar(c) }
+    val zen = remember(yenile) { OdakZen.erisimVar(c) || !OdakDepo.zenEsle }
     val pil = remember(yenile) { OdakUygulama.pilKisitliMi(c) }
     if (dinleyici && zen && !pil) return
     Bolum("Sesin gelmesi için")

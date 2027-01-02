@@ -166,8 +166,12 @@ class OdakBildirimDinleyici : NotificationListenerService() {
             } else if (OdakWhatsApp.suruyorMu(n) && ad.isNotEmpty()) WaGecmis.basladi(this, sbn.key, ad)
         } catch (_: Exception) {}
     }
-    override fun onListenerConnected() { android.util.Log.i("OdakUyg", "dinleyici bağlandı") }
+    override fun onListenerConnected() { ornek = this; android.util.Log.i("OdakUyg", "dinleyici bağlandı"); OdakUygulama.ipucuEsitle(this) }
+    override fun onListenerHintsChanged(hints: Int) { android.util.Log.i("OdakUyg", "bildirim efektleri ipucu: $hints") }
+    override fun onDestroy() { if (ornek === this) ornek = null; super.onDestroy() }
+    companion object { @Volatile var ornek: OdakBildirimDinleyici? = null }
     override fun onListenerDisconnected() {
+        if (ornek === this) ornek = null
         // 1.28: Honor dinleyiciyi kapatırsa yeniden bağlan
         android.util.Log.w("OdakUyg", "dinleyici koptu, yeniden bağlanıyor")
         try { requestRebind(android.content.ComponentName(this, OdakBildirimDinleyici::class.java)) } catch (_: Exception) {}
@@ -201,7 +205,10 @@ object OdakUygulama {
         if (n.flags and Notification.FLAG_ONGOING_EVENT != 0 || n.flags and Notification.FLAG_GROUP_SUMMARY != 0) return
         if (n.category == Notification.CATEGORY_CALL && paket in OdakWhatsApp.paketler) return // WhatsApp aramaları ayrı
         val a = OdakYonet.acik(c) ?: return
-        if (!OdakZen.acik(c)) return // bildirimler zaten susturulmuyor
+        val zen = OdakZen.acik(c)
+        // 1.30: Rahatsız etmeyin yerine uygulama bildirim efektlerini kapattıysa izinlinin sesini uygulama verir
+        val ipucu = !zen && ipucuEtkin()
+        if (!zen && !ipucu) return // bildirimler zaten susturulmuyor
         val o = a.odak
         // 1.26: odakta izin verilen kişiden gelen her bildirim (WhatsApp, mesaj, hangi uygulama olursa) sesle gelir
         val kisi = try { izinliKisi(c, o, n) } catch (_: Exception) { null }
@@ -216,13 +223,13 @@ object OdakUygulama {
         if (rVar && r.importance < android.app.NotificationManager.IMPORTANCE_DEFAULT) return
         // 1.29: çift bildirim olmasın. Telefon bu bildirimi Rahatsız etmeyin'den zaten geçirdiyse (örn. favori kişi)
         // sesi WhatsApp'ın kendi bildirimi vermiştir; uygulama ikinci kez ses vermez.
-        if (rVar && r.matchesInterruptionFilter()) { android.util.Log.i("OdakUyg", "telefon zaten sesle geçirdi, ikinci ses yok ($paket)"); return }
+        if (zen && rVar && r.matchesInterruptionFilter()) { android.util.Log.i("OdakUyg", "telefon zaten sesle geçirdi, ikinci ses yok ($paket)"); return }
         val anahtar = sbn.key + "|" + n.`when`
         synchronized(uyarilan) { if (!uyarilan.add(anahtar)) return; if (uyarilan.size > 200) uyarilan.remove(uyarilan.first()) }
         val simdi = System.currentTimeMillis()
         if (simdi - sonUyari < 2000) return
         sonUyari = simdi
-        uyar(c, sbn)
+        if (ipucu) sesliUyar(c) else uyar(c, sbn)
         android.util.Log.i("OdakUyg", "uyarıldı $paket")
     }
 
@@ -304,7 +311,43 @@ object OdakUygulama {
     }
 
     /** Ayarlar'daki "Sesli uyarıyı dene" */
-    fun dene(c: Context) { if (!kopyaGoster(c, null, "Odak", "İzin verdiğin kişilerin bildirimleri böyle sesle gelir")) uyar(c, null) }
+    fun dene(c: Context) { if (ipucuEtkin()) sesliUyar(c) else if (!kopyaGoster(c, null, "Odak", "İzin verdiğin kişilerin bildirimleri böyle sesle gelir")) uyar(c, null) }
+
+    // ---- 1.30: Rahatsız etmeyin olmadan susturma. Bildirim dinleyicisi telefondan "bildirim ses ve titreşimlerini
+    // kapat" ister (saat ve bileklik uygulamalarının kullandığı yol). Ay simgesi çıkmaz, aramalar ve alarmlar etkilenmez.
+    // İzinli kişinin/uygulamanın bildirim sesini uygulama kendisi, telefonun bildirim sesi seviyesinde çalar.
+    fun ipucuIstenir(c: Context): Boolean { OdakDepo.baslat(c); return OdakDepo.bildirimSustur && !OdakZen.acik(c) && OdakYonet.acik(c) != null }
+    fun ipucuEtkin(): Boolean = try { ((OdakBildirimDinleyici.ornek?.currentListenerHints ?: 0) and NotificationListenerService.HINT_HOST_DISABLE_NOTIFICATION_EFFECTS) != 0 } catch (_: Exception) { false }
+    fun ipucuEsitle(c: Context) {
+        val l = OdakBildirimDinleyici.ornek
+        if (l == null) { if (ipucuIstenir(c)) dinleyiciyiUyandir(c); return }
+        try {
+            val iste = if (ipucuIstenir(c)) NotificationListenerService.HINT_HOST_DISABLE_NOTIFICATION_EFFECTS else 0
+            if (l.currentListenerHints != iste) l.requestListenerHints(iste)
+            android.util.Log.i("OdakUyg", "bildirim sesleri ${if (iste != 0) "kapatıldı" else "açıldı"} (ipucu ${l.currentListenerHints})")
+        } catch (e: Exception) { android.util.Log.w("OdakUyg", "ipucu istenemedi", e) }
+    }
+    private var sonCalma: android.media.MediaPlayer? = null
+    fun sesliUyar(c: Context) {
+        try {
+            val am = c.getSystemService(android.media.AudioManager::class.java)
+            if (am.ringerMode == android.media.AudioManager.RINGER_MODE_NORMAL && am.getStreamVolume(android.media.AudioManager.STREAM_NOTIFICATION) > 0) {
+                try { sonCalma?.release() } catch (_: Exception) {}
+                val mp = android.media.MediaPlayer()
+                mp.setAudioAttributes(android.media.AudioAttributes.Builder().setUsage(android.media.AudioAttributes.USAGE_NOTIFICATION)
+                    .setContentType(android.media.AudioAttributes.CONTENT_TYPE_SONIFICATION).build())
+                mp.setDataSource(c, android.provider.Settings.System.DEFAULT_NOTIFICATION_URI)
+                mp.setOnCompletionListener { it.release(); if (sonCalma === it) sonCalma = null }
+                mp.prepare(); mp.start(); sonCalma = mp
+                android.util.Log.i("OdakUyg", "uygulama sesle uyardı")
+            }
+            if (am.ringerMode != android.media.AudioManager.RINGER_MODE_SILENT) {
+                val vib = c.getSystemService(android.os.Vibrator::class.java)
+                vib?.vibrate(android.os.VibrationEffect.createWaveform(longArrayOf(0, 180, 120, 180), -1),
+                    android.media.AudioAttributes.Builder().setUsage(android.media.AudioAttributes.USAGE_NOTIFICATION).build())
+            }
+        } catch (e: Exception) { android.util.Log.w("OdakUyg", "sesli uyarı verilemedi", e) }
+    }
 
     /** Uygulama açılınca ve odak açılınca: Honor dinleyiciyi kapattıysa yeniden bağla */
     fun dinleyiciyiUyandir(c: Context) {
