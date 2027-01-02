@@ -7,8 +7,6 @@ import android.net.Uri
 import android.os.Build
 import android.provider.ContactsContract
 import android.provider.DocumentsContract
-import android.telephony.TelephonyCallback
-import android.telephony.TelephonyManager
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.height
@@ -43,33 +41,36 @@ fun SimRozet(sira: Int, boy: Dp = 15.dp) {
  */
 object KarsiCalma {
     val caliyor = MutableStateFlow(false)
-    private var dinleyici: Any? = null
-    fun izinVar(c: Context) = Build.VERSION.SDK_INT >= 31 &&
-        c.checkSelfPermission("android.permission.READ_PRECISE_PHONE_STATE") == android.content.pm.PackageManager.PERMISSION_GRANTED
+    private var alici: android.content.BroadcastReceiver? = null
+    fun izinVar(c: Context) = c.checkSelfPermission("android.permission.READ_PRECISE_PHONE_STATE") == android.content.pm.PackageManager.PERMISSION_GRANTED
 
+    /** Telefon ayrıntılı arama durumunu (TelephonyManager.ACTION_PRECISE_CALL_STATE_CHANGED) yalnız bu izni olanlara yayınlar. */
     fun baslat(c: Context) {
         caliyor.value = false
-        if (dinleyici != null || !izinVar(c) || Build.VERSION.SDK_INT < 31) return
+        if (alici != null) return
+        android.util.Log.i("KarsiCalma", "izin: ${izinVar(c)}")
+        if (!izinVar(c)) return
         try {
-            val tm = c.getSystemService(TelephonyManager::class.java)
-            val d = object : TelephonyCallback(), TelephonyCallback.PreciseCallStateListener {
-                override fun onPreciseCallStateChanged(s: android.telephony.PreciseCallState) {
-                    // 4 = PRECISE_CALL_STATE_ALERTING
-                    caliyor.value = s.foregroundCallState == 4
-                    android.util.Log.i("KarsiCalma", "durum ${s.foregroundCallState}")
+            val r = object : android.content.BroadcastReceiver() {
+                override fun onReceive(x: Context, i: Intent) {
+                    val on = i.getIntExtra("foreground_state", -1)
+                    // 4 = PRECISE_CALL_STATE_ALERTING (karşı taraf çalıyor)
+                    caliyor.value = on == 4
+                    android.util.Log.i("KarsiCalma", "durum $on")
                 }
             }
-            tm.registerTelephonyCallback(c.mainExecutor, d)
-            dinleyici = d
+            val f = android.content.IntentFilter("android.intent.action.PRECISE_CALL_STATE")
+            if (Build.VERSION.SDK_INT >= 33) c.applicationContext.registerReceiver(r, f, Context.RECEIVER_EXPORTED) else c.applicationContext.registerReceiver(r, f)
+            alici = r
             android.util.Log.i("KarsiCalma", "dinleniyor")
         } catch (e: Exception) { android.util.Log.w("KarsiCalma", "dinlenemedi", e) }
     }
 
     fun durdur(c: Context) {
         caliyor.value = false
-        val d = dinleyici ?: return
-        dinleyici = null
-        try { if (Build.VERSION.SDK_INT >= 31) c.getSystemService(TelephonyManager::class.java).unregisterTelephonyCallback(d as TelephonyCallback) } catch (_: Exception) {}
+        val r = alici ?: return
+        alici = null
+        try { c.applicationContext.unregisterReceiver(r) } catch (_: Exception) {}
     }
 }
 

@@ -64,7 +64,7 @@ fun YeniIcerik(a: AnaEkran) {
         transitionSpec = {
             val ileri = a.ileri
             // 1.26: iPhone gibi yaylı geçiş: yeni sayfa sağdan kayar, arkadaki hafifçe geri çekilip kararır
-            val yay = androidx.compose.animation.core.spring(dampingRatio = 0.92f, stiffness = 420f, visibilityThreshold = androidx.compose.ui.unit.IntOffset.VisibilityThreshold)
+            val yay = androidx.compose.animation.core.spring<androidx.compose.ui.unit.IntOffset>(dampingRatio = 0.92f, stiffness = 420f)
             val sol = androidx.compose.animation.core.spring<Float>(dampingRatio = 1f, stiffness = 420f)
             (if (ileri)
                 androidx.compose.animation.slideInHorizontally(yay) { it } togetherWith
