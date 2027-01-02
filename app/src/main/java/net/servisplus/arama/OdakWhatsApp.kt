@@ -166,7 +166,14 @@ class OdakBildirimDinleyici : NotificationListenerService() {
             } else if (OdakWhatsApp.suruyorMu(n) && ad.isNotEmpty()) WaGecmis.basladi(this, sbn.key, ad)
         } catch (_: Exception) {}
     }
+    override fun onListenerConnected() { android.util.Log.i("OdakUyg", "dinleyici bağlandı") }
+    override fun onListenerDisconnected() {
+        // 1.28: Honor dinleyiciyi kapatırsa yeniden bağlan
+        android.util.Log.w("OdakUyg", "dinleyici koptu, yeniden bağlanıyor")
+        try { requestRebind(android.content.ComponentName(this, OdakBildirimDinleyici::class.java)) } catch (_: Exception) {}
+    }
     override fun onNotificationRemoved(sbn: StatusBarNotification) {
+        if (sbn.packageName != packageName) OdakUygulama.kopyaKaldir(this, sbn)
         if (!bizim(sbn)) return
         try { WaGecmis.kalkti(this, sbn.key) } catch (_: Exception) {}
     }
@@ -211,32 +218,96 @@ object OdakUygulama {
         val simdi = System.currentTimeMillis()
         if (simdi - sonUyari < 2000) return
         sonUyari = simdi
-        uyar(c)
+        uyar(c, sbn)
         android.util.Log.i("OdakUyg", "uyarıldı $paket")
     }
 
-    private fun uyar(c: Context) {
+    // ---- 1.28: Honor'da izinli kişinin mesajı sessiz kalıyordu. Artık uyarı, Rahatsız etmeyin'i aşma izni olan
+    // kendi bildirim kanalımızla veriliyor: ses telefonun bildirim sesi seviyesinde, titreşim telefonun ayarında.
+    // Kanal Rahatsız etmeyin'i aşamıyorsa (erişim yoksa) eski yolla (alarm sesiyle) çalınır.
+    private const val KANAL_ON = "odak_izinli_"
+    private fun kanal(c: Context): String? {
+        val nm = c.getSystemService(android.app.NotificationManager::class.java)
+        val p = c.getSharedPreferences("odakuyg", Context.MODE_PRIVATE)
+        var no = p.getInt("kanal", 1)
+        var id = KANAL_ON + no
+        val mevcut = nm.getNotificationChannel(id)
+        val erisim = nm.isNotificationPolicyAccessGranted
+        if (mevcut != null && (mevcut.canBypassDnd() || !erisim) && mevcut.importance >= android.app.NotificationManager.IMPORTANCE_DEFAULT) return id
+        if (mevcut != null && mevcut.importance < android.app.NotificationManager.IMPORTANCE_DEFAULT) return null // kullanıcı kanalı sessize almış
+        if (mevcut != null) { nm.deleteNotificationChannel(id); no++; id = KANAL_ON + no; p.edit().putInt("kanal", no).apply() }
+        val k = android.app.NotificationChannel(id, "Odakta izin verilenler", android.app.NotificationManager.IMPORTANCE_HIGH).apply {
+            description = "Odak açıkken izin verdiğin kişilerden ve uygulamalardan gelen bildirimler için ses"
+            setSound(android.provider.Settings.System.DEFAULT_NOTIFICATION_URI, android.media.AudioAttributes.Builder().setUsage(android.media.AudioAttributes.USAGE_NOTIFICATION).setContentType(android.media.AudioAttributes.CONTENT_TYPE_SONIFICATION).build())
+            enableVibration(true); vibrationPattern = longArrayOf(0, 180, 120, 180)
+            setBypassDnd(true)
+            setShowBadge(false)
+        }
+        nm.createNotificationChannel(k)
+        android.util.Log.i("OdakUyg", "kanal $id rahatsız etmeyini aşar: ${nm.getNotificationChannel(id)?.canBypassDnd()}")
+        return id
+    }
+
+    /** Kaynak bildirimin kopyasını kendi kanalımızda sesle gösterir. true: ses verildi. */
+    private fun kopyaGoster(c: Context, sbn: StatusBarNotification?, baslik: String, metin: String): Boolean = try {
+        val id = kanal(c)
+        val nm = c.getSystemService(android.app.NotificationManager::class.java)
+        if (id == null || !nm.areNotificationsEnabled()) false
+        else if (nm.currentInterruptionFilter > android.app.NotificationManager.INTERRUPTION_FILTER_ALL && nm.getNotificationChannel(id)?.canBypassDnd() != true) false
+        else {
+            val b = Notification.Builder(c, id).setSmallIcon(R.drawable.odak_ay).setContentTitle(baslik).setContentText(metin)
+                .setCategory(Notification.CATEGORY_MESSAGE).setAutoCancel(true).setTimeoutAfter(60_000)
+                .setStyle(Notification.BigTextStyle().bigText(metin))
+            sbn?.notification?.contentIntent?.let { b.setContentIntent(it) }
+            sbn?.packageName?.let { b.setSubText(OdakUygulama.ad(c, it)) }
+            nm.notify(kopyaNo(sbn), b.build())
+            true
+        }
+    } catch (e: Exception) { android.util.Log.w("OdakUyg", "kopya gösterilemedi", e); false }
+
+    fun kopyaNo(sbn: StatusBarNotification?) = 5100 + ((sbn?.key?.hashCode() ?: 0) and 0x3FF)
+    fun kopyaKaldir(c: Context, sbn: StatusBarNotification) { try { c.getSystemService(android.app.NotificationManager::class.java).cancel(kopyaNo(sbn)) } catch (_: Exception) {} }
+
+    private fun uyar(c: Context, sbn: StatusBarNotification? = null) {
+        val e = sbn?.notification?.extras
+        val baslik = e?.getCharSequence(Notification.EXTRA_TITLE)?.toString() ?: "Bildirim"
+        val metin = e?.getCharSequence(Notification.EXTRA_BIG_TEXT)?.toString() ?: e?.getCharSequence(Notification.EXTRA_TEXT)?.toString() ?: ""
+        if (kopyaGoster(c, sbn, baslik, metin)) { android.util.Log.i("OdakUyg", "kanalla uyarıldı"); return }
         try {
             val am = c.getSystemService(android.media.AudioManager::class.java)
-            val oran = am.getStreamVolume(android.media.AudioManager.STREAM_NOTIFICATION).toFloat() / am.getStreamMaxVolume(android.media.AudioManager.STREAM_NOTIFICATION).coerceAtLeast(1)
+            fun oran(s: Int) = am.getStreamVolume(s).toFloat() / am.getStreamMaxVolume(s).coerceAtLeast(1)
+            // bildirim sesi susturulmuşsa zil sesi seviyesini, o da yoksa orta seviyeyi kullan
+            val hedef = oran(android.media.AudioManager.STREAM_NOTIFICATION).takeIf { it > 0f } ?: oran(android.media.AudioManager.STREAM_RING).takeIf { it > 0f } ?: 0.6f
             val nitelik = android.media.AudioAttributes.Builder().setUsage(android.media.AudioAttributes.USAGE_ALARM).setContentType(android.media.AudioAttributes.CONTENT_TYPE_SONIFICATION).build()
-            if (am.ringerMode == android.media.AudioManager.RINGER_MODE_NORMAL && oran > 0f) {
+            if (am.ringerMode == android.media.AudioManager.RINGER_MODE_NORMAL) {
                 val mp = android.media.MediaPlayer()
                 mp.setAudioAttributes(nitelik)
                 mp.setDataSource(c, android.provider.Settings.System.DEFAULT_NOTIFICATION_URI)
-                // alarm sesi yüksek olabilir: bildirim sesi seviyesine göre kıs
-                val alarmOran = am.getStreamVolume(android.media.AudioManager.STREAM_ALARM).toFloat() / am.getStreamMaxVolume(android.media.AudioManager.STREAM_ALARM).coerceAtLeast(1)
-                val v = if (alarmOran > 0f) (oran / alarmOran).coerceIn(0.05f, 1f) else oran
+                val alarmOran = oran(android.media.AudioManager.STREAM_ALARM)
+                val v = if (alarmOran > 0f) (hedef / alarmOran).coerceIn(0.1f, 1f) else 1f
                 mp.setVolume(v, v)
                 mp.setOnCompletionListener { it.release() }
                 mp.prepare(); mp.start()
+                android.util.Log.i("OdakUyg", "alarm sesiyle uyarıldı ($v)")
             }
             if (am.ringerMode != android.media.AudioManager.RINGER_MODE_SILENT) {
                 val vib = c.getSystemService(android.os.Vibrator::class.java)
                 @Suppress("DEPRECATION") vib?.vibrate(android.os.VibrationEffect.createWaveform(longArrayOf(0, 180, 120, 180), -1), nitelik)
             }
-        } catch (e: Exception) { android.util.Log.w("OdakUyg", "uyarı çalınamadı", e) }
+        } catch (ex: Exception) { android.util.Log.w("OdakUyg", "uyarı çalınamadı", ex) }
     }
+
+    /** Ayarlar'daki "Sesli uyarıyı dene" */
+    fun dene(c: Context) { if (!kopyaGoster(c, null, "Odak", "İzin verdiğin kişilerin bildirimleri böyle sesle gelir")) uyar(c, null) }
+
+    /** Uygulama açılınca ve odak açılınca: Honor dinleyiciyi kapattıysa yeniden bağla */
+    fun dinleyiciyiUyandir(c: Context) {
+        try { if (OdakWhatsApp.erisimVar(c)) NotificationListenerService.requestRebind(android.content.ComponentName(c, OdakBildirimDinleyici::class.java)) } catch (_: Exception) {}
+    }
+    fun pilKisitliMi(c: Context): Boolean = try { !c.getSystemService(android.os.PowerManager::class.java).isIgnoringBatteryOptimizations(c.packageName) } catch (_: Exception) { false }
+    fun pilIzniSor(c: Context): Boolean = try {
+        c.startActivity(Intent(android.provider.Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, android.net.Uri.parse("package:" + c.packageName)).apply { if (c !is android.app.Activity) addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) }); true
+    } catch (_: Exception) { try { c.startActivity(Intent(android.provider.Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS).apply { if (c !is android.app.Activity) addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) }); true } catch (_: Exception) { false } }
 
     // ---- 1.26: bildirimi gönderen kişi
     private var rehber: List<Kisi> = emptyList(); private var rehberZaman = 0L

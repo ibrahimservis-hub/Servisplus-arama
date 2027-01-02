@@ -197,7 +197,7 @@ object OdakYonet {
         return null
     }
 
-    fun ac(c: Context, id: String, bitis: Long) { OdakDepo.baslat(c); OdakDepo.elleAc(id, bitis); guncelle(c) }
+    fun ac(c: Context, id: String, bitis: Long) { OdakDepo.baslat(c); OdakDepo.elleAc(id, bitis); guncelle(c); OdakUygulama.dinleyiciyiUyandir(c) }
 
     fun kapat(c: Context) {
         val a = acik(c)

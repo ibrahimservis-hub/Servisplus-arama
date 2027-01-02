@@ -404,6 +404,9 @@ ac --es test_uyg "is,izin,"; sleep 1
 adb logcat -c; ac --es test_uyg_kisi com.whatsapp,Ali_Demir; sleep 3
 ac --es test_uyg_kisi com.whatsapp,Yabanci_Kisi; sleep 3
 kayit "İzinli kişiden WhatsApp mesajı (izinli kişi Ali Demir + sessizde kaldı com.whatsapp olmalı): $(adb logcat -d -s OdakUyg | tr -d '\r' | grep -o 'izinli kişi.*\|uyarıldı.*\|sessizde kaldı.*' | tr '\n' ' ')"
+kayit "İzinli kişi uyarısı kendi kanalımızla mı (kanalla uyarıldı, kanal aşar: true olmalı): $(adb logcat -d -s OdakUyg | tr -d '\r' | grep -o 'kanalla uyarıldı\|rahatsız etmeyini aşar: [a-z]*\|alarm sesiyle.*' | sort -u | tr '\n' ' ') · kopya bildirim: $(adb shell dumpsys notification --noredact | grep -c 'odak_izinli_')"
+adb shell cmd statusbar expand-notifications; sleep 2; cek izinli-kisi-bildirimi-sesli; adb shell cmd statusbar collapse
+kayit "Rahatsız etmeyin kuralında favoriler mesajları (priorityMessageSenders ya da messages=STARRED): $(adb shell dumpsys notification | grep -o 'messages=[A-Z_]*\|allowMessagesFrom=[a-z]*\|priorityMessageSenders=[0-9]*' | sort -u | tr -d '\r' | tr '\n' ' ')"
 adb shell input keyevent HOME; sleep 1
 adb emu gsm call 05052116308; sleep 4; kayit "Rahatsız etmeyin açıkken izinli kişi (RINGING olmalı, İzin modu): $(telecomDurum)"; adb emu gsm cancel 05052116308; sleep 3
 adb shell am start -a android.settings.ZEN_MODE_SETTINGS >/dev/null; sleep 3; cek telefon-rahatsiz-etmeyin

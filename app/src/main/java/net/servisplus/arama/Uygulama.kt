@@ -10,6 +10,7 @@ class Uygulama : Application() {
         Bildirim.kanallar(this)
         OdakDepo.baslat(this)
         try { OdakYonet.guncelle(this) } catch (_: Exception) {}
+        OdakUygulama.dinleyiciyiUyandir(this)
         kotlinx.coroutines.MainScope().launch { Telesekreter.durum.collect { Kapsul.guncelle(this@Uygulama) } }
     }
 }

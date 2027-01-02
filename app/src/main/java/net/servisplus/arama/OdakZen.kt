@@ -38,12 +38,20 @@ object OdakZen {
 
     private fun kosul(id: String): Uri = Uri.parse("condition://net.servisplus.arama/odak/$id")
 
-    private fun politika(): ZenPolicy {
+    /** 1.28: izin verilen kişiler telefonun kendi Rahatsız etmeyin ayarında da izinli olsun (favoriler / rehber / herkes) */
+    private fun politika(o: Odak? = null): ZenPolicy {
+        val mesaj = when {
+            o == null || o.kisiMod == "sustur" -> ZenPolicy.PEOPLE_TYPE_NONE
+            o.izin == "herkes" -> ZenPolicy.PEOPLE_TYPE_ANYONE
+            o.izin == "rehber" -> ZenPolicy.PEOPLE_TYPE_CONTACTS
+            o.izin == "favori" -> ZenPolicy.PEOPLE_TYPE_STARRED
+            else -> ZenPolicy.PEOPLE_TYPE_NONE
+        }
         val b = ZenPolicy.Builder()
             .allowCalls(ZenPolicy.PEOPLE_TYPE_ANYONE).allowRepeatCallers(true)
-            .allowMessages(ZenPolicy.PEOPLE_TYPE_NONE)
+            .allowMessages(mesaj)
             .allowAlarms(true).allowMedia(true).allowSystem(false).allowReminders(false).allowEvents(false)
-        if (Build.VERSION.SDK_INT >= 30) b.allowConversations(ZenPolicy.CONVERSATION_SENDERS_NONE)
+        if (Build.VERSION.SDK_INT >= 30) b.allowConversations(if (mesaj == ZenPolicy.PEOPLE_TYPE_ANYONE) ZenPolicy.CONVERSATION_SENDERS_ANYONE else ZenPolicy.CONVERSATION_SENDERS_IMPORTANT)
         return b.build()
     }
 
@@ -58,7 +66,7 @@ object OdakZen {
         if (Build.VERSION.SDK_INT >= 35) {
             val b = AutomaticZenRule.Builder(o.ad, kosul(o.id))
                 .setConfigurationActivity(ayar)
-                .setZenPolicy(politika())
+                .setZenPolicy(politika(o))
                 .setInterruptionFilter(NotificationManager.INTERRUPTION_FILTER_PRIORITY)
                 .setTriggerDescription(tetik(o))
                 .setIconResId(OdakYonet.simgeKaynak(o.simge))
@@ -73,7 +81,7 @@ object OdakZen {
             } catch (_: Exception) {}
             return b.build()
         }
-        return AutomaticZenRule(o.ad, null, ayar, kosul(o.id), politika(), NotificationManager.INTERRUPTION_FILTER_PRIORITY, true)
+        return AutomaticZenRule(o.ad, null, ayar, kosul(o.id), politika(o), NotificationManager.INTERRUPTION_FILTER_PRIORITY, true)
     }
 
     /** Kuralları odaklarla eşler ve açık odağın kuralını açar. OdakYonet.guncelle her seferinde çağırır. */
@@ -96,7 +104,7 @@ object OdakZen {
             // silinen odakların kuralları
             mevcut.keys.forEach { k -> val oid = OdakDepo.zenOdakBul(k); if (oid == null || odaklar.none { it.id == oid }) { try { n.removeAutomaticZenRule(k) } catch (_: Exception) {}; if (oid != null) OdakDepo.zenKuralYaz(oid, null, null) } }
             for (o in odaklar) {
-                val imza = "${o.ad}|${o.simge}|${tetik(o)}|${o.id == "arac"}"
+                val imza = "${o.ad}|${o.simge}|${tetik(o)}|${o.id == "arac"}|${o.izin}|${o.kisiMod}|p2"
                 val k = OdakDepo.zenKural(o.id)
                 if (k == null || !mevcut.containsKey(k)) {
                     val yeni = try { n.addAutomaticZenRule(kural(c, o)) } catch (e: Exception) { android.util.Log.w("OdakZen", "eklenemedi ${o.id}", e); null }

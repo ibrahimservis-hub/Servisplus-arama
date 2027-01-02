@@ -412,6 +412,13 @@ fun OdakKisilerIos(a: AnaEkran, id: String) {
                     Satir("Tekrarlanan Aramalara İzin Ver", ok = false, tik = { yaz(o.copy(tekrar = !o.tekrar)) }, sag = { IosAnahtar(o.tekrar) { yaz(o.copy(tekrar = it)) } })
                 }
                 Dip("Bir kişi üç dakika içinde ikinci kez ararsa arama sessize alınmaz.")
+                Bolum("Mesajlar ve bildirimler")
+                GGrup {
+                    Satir(if (sustur) "Bu kişilerin bildirimleri sessiz" else "Bu kişilerin bildirimleri sesle gelir", ok = false, alt = "WhatsApp, Mesajlar ve diğer uygulamalar")
+                    GAyrac()
+                    Satir("Sesli uyarıyı dene", renk = Ik.mavi, ok = false, tik = { OdakUygulama.dene(c) })
+                }
+                BildirimSaglik()
                 Bolum(if (sustur) "Sessize alınan kişiler arayınca" else "İzin verilmeyen aramalar")
                 GGrup {
                     Satir("Reddet", ok = false, sag = { Box(Modifier.size(20.dp)) { if (o.davranis == "reddet") Tik() } }, tik = { yaz(o.copy(davranis = "reddet")) })
@@ -714,6 +721,8 @@ fun OdakUygulamalarIos(a: AnaEkran, id: String) {
                 GGrup {
                     Satir("Sesli ve titreşimli uyar", ok = false, tik = { yaz(o.copy(uygSesli = !o.uygSesli)) }, sag = { IosAnahtar(o.uygSesli) { yaz(o.copy(uygSesli = it)) } })
                 }
+                GGrup { Satir("Sesli uyarıyı dene", renk = Ik.mavi, ok = false, tik = { OdakUygulama.dene(c) }) }
+                BildirimSaglik()
                 Dip(if (sustur) "Odak açıkken seçtiğin uygulamaların bildirimleri sessizce bildirim perdesinde bekler; diğerleri sesle ve titreşimle gelir."
                     else "Odak açıkken yalnız seçtiğin uygulamaların bildirimleri sesle ve titreşimle gelir; diğerleri sessizce bildirim perdesinde bekler.")
                 Dip("Arama izinleri Kişiler bölümünden ayrı seçilir. Uyarı sesi telefonun bildirim sesi seviyesine göre çalar; telefon sessizdeyse çalmaz.")
@@ -1035,4 +1044,24 @@ fun HizliAramaIos(a: AnaEkran) {
 /** Telefonun ses ayarı (Honor'da SIM 1 ve SIM 2 zil sesleri burada) */
 object TelAyarAc {
     fun ses(c: android.content.Context): Boolean = try { c.startActivity(android.content.Intent(android.provider.Settings.ACTION_SOUND_SETTINGS)); true } catch (_: Exception) { false }
+}
+
+/** 1.28: izinli kişilerin bildirim sesi için gerekenler; eksik olanı açan satır (izni kullanıcı verir) */
+@Composable
+private fun BildirimSaglik() {
+    val c = LocalContext.current
+    var yenile by remember { mutableStateOf(0) }
+    devamEdince { yenile++ }
+    val dinleyici = remember(yenile) { OdakWhatsApp.erisimVar(c) }
+    val zen = remember(yenile) { OdakZen.erisimVar(c) }
+    val pil = remember(yenile) { OdakUygulama.pilKisitliMi(c) }
+    if (dinleyici && zen && !pil) return
+    Bolum("Sesin gelmesi için")
+    GGrup {
+        var ilk = true
+        if (!dinleyici) { Satir("Bildirim erişimini ver", alt = "Kimin yazdığını görmek için", renk = Ik.mavi, tik = { OdakWhatsApp.erisimSayfasi(c) }); ilk = false }
+        if (!zen) { if (!ilk) GAyrac(); Satir("Rahatsız etmeyin erişimini ver", alt = "Diğerlerini susturup izinlileri geçirmek için", renk = Ik.mavi, tik = { OdakZen.erisimSayfasi(c) }); ilk = false }
+        if (pil) { if (!ilk) GAyrac(); Satir("Pil kısıtlamasını kaldır", alt = "Telefon uygulamayı arka planda durdurmasın", renk = Ik.mavi, tik = { OdakUygulama.pilIzniSor(c) }) }
+    }
+    Dip("Honor pil tasarrufu için uygulamayı arka planda durdurabiliyor; o zaman bildirim sesi gelmez. İzni telefonun kendi penceresinde sen verirsin.")
 }
