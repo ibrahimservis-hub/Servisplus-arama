@@ -5,6 +5,7 @@ import android.provider.ContactsContract
 import android.telecom.Call
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
@@ -268,22 +269,68 @@ fun GorusmeEkraniH(call: Call) {
     }
     BackHandler(sesSayfasi || tusTakimi) { if (sesSayfasi) sesSayfasi = false else tusTakimi = false }
 
-    Box(Modifier.fillMaxSize().background(Arka)) {
+    // 1.30: onaylı taslak v130-gorusme: koyu lacivert zemin, SIM çipi, kayıt çipi, halkalı daire, buzlu düğme paneli
+    val kayitBas = remember(kayit) { if (kayit) System.currentTimeMillis() else 0L }
+    var kayitSn by remember { mutableStateOf(0L) }
+    LaunchedEffect(kayit) { while (kayit) { kayitSn = (System.currentTimeMillis() - kayitBas) / 1000; delay(500) } }
+    val araniyor = d == Call.STATE_DIALING || d == Call.STATE_CONNECTING
+    val sonGorusme = remember(numara) {
+        val sd = Numara.sade(numara)
+        if (sd.isEmpty()) null else try { Veri.gecmis(c, 500).firstOrNull { Numara.sade(it.numara) == sd && it.sure > 0 } } catch (_: Exception) { null }
+            ?.let { "Son görüşme: ${Zaman.gunAdi(it.zaman).lowercase(Veri.tr)} ${Zaman.saat(it.zaman)} · ${Zaman.sure(it.sure)}" }
+    }
+    Box(Modifier.fillMaxSize().background(Zemin130)) {
+        if (!tusTakimi) Box(Modifier.align(Alignment.TopCenter).padding(top = 60.dp).size(380.dp).background(Parilti130))
         Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding(), horizontalAlignment = Alignment.CenterHorizontally) {
-            Baslik(ad, numara, hat, alt, kucuk = menu != null || tusTakimi || calan != null, kayit = kayit)
+            if (tusTakimi) {
+                Spacer(Modifier.height(18.dp))
+                Yazi(ad ?: Numara.guzel(numara), 19.sp, Color.White, FontWeight.SemiBold)
+                Yazi(alt, 15.sp, Gri130, FontWeight.Medium)
+                Spacer(Modifier.height(10.dp))
+                TuslarH(call)
+                Spacer(Modifier.weight(1f))
+                Box(Modifier.fillMaxWidth().padding(bottom = 30.dp), contentAlignment = Alignment.Center) {
+                    BitirDugmesi { Telesekreter.durdur(c); Cagri.kapat(call) }
+                    Column(Modifier.align(Alignment.CenterEnd).padding(end = 44.dp).semantics { contentDescription = "Tuş takımını gizle" }
+                        .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { tusTakimi = false },
+                        horizontalAlignment = Alignment.CenterHorizontally) {
+                        CizgiIkon("asagi", 24.dp, Etiket130, 2f); Spacer(Modifier.height(6.dp)); Yazi("Gizle", 13.sp, Etiket130, FontWeight.Medium)
+                    }
+                }
+                return@Column
+            }
+            Spacer(Modifier.height(14.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (hat.isNotEmpty()) SimCipi(hat, Cagri.hatSirasi(c, call))
+                if (kayit) { if (hat.isNotEmpty()) Spacer(Modifier.width(8.dp)); KayitCipi("%02d:%02d".format(kayitSn / 60, kayitSn % 60)) }
+            }
+            val kucuk = menu != null || calan != null
+            Spacer(Modifier.height(if (kucuk) 14.dp else 26.dp))
+            HalkaliDaire(ad, if (kucuk) 88.dp else 132.dp, araniyor && !kucuk)
+            Spacer(Modifier.height(if (kucuk) 12.dp else 18.dp))
+            Yazi(ad ?: Numara.guzel(numara), 31.sp, Color.White, FontWeight.SemiBold, modifier = Modifier.padding(horizontal = 20.dp).numaraKopyala(numara), satir = 1)
+            if (ad != null) { Spacer(Modifier.height(2.dp)); Yazi(Numara.guzel(numara), 16.5.sp, Gri130, modifier = Modifier.numaraKopyala(numara), aralik = 0.3.sp) }
+            Spacer(Modifier.height(10.dp))
+            if (araniyor) AraniyorYazi(alt) else Yazi(alt, if (d == Call.STATE_ACTIVE && menu == null) 19.sp else 16.sp, Color.White, FontWeight.Medium, aralik = if (d == Call.STATE_ACTIVE) 1.sp else 0.sp)
+            val hop = Cagri.hoparlorMu
+            val bilgi = when { araniyor -> sonGorusme; hop -> "Hoparlör"; else -> null }
+            if (bilgi != null && !kucuk) {
+                Spacer(Modifier.height(14.dp))
+                Row(Modifier.clip(RoundedCornerShape(15.dp)).background(Color.White.copy(alpha = 0.06f)).padding(horizontal = 14.dp, vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
+                    CizgiIkon(if (araniyor) "saat" else "hop", 15.dp, Color(0xFF8D96A5), 1.8f); Spacer(Modifier.width(7.dp))
+                    Yazi(bilgi, 12.5.sp, Color(0xFF9AA3B2), if (araniyor) FontWeight.Normal else FontWeight.Medium)
+                }
+            }
             Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp)) {
-                Spacer(Modifier.height(16.dp))
+                Spacer(Modifier.height(12.dp))
                 when {
-                    tusTakimi -> TuslarH(call)
                     menu != null -> TelesekreterKarti(call, menu!!, calan)
                     calan != null -> CalanKarti(calan!!)
                 }
             }
-            // 1.16: iPhone düzeni (onaylı taslak): 2 sıra 3 yuvarlak düğme, altta ortada kırmızı bitir
-            val hop = Cagri.hoparlorMu
             val satir1 = listOf<Pair<Triple<String, String, Boolean>, () -> Unit>>(
                 Triple("hop", "Hoparlör", hop) to { Cagri.hoparlor(!hop) },
-                Triple("kayit", "Kayıt", kayit) to { if (kayit) Kayit.durdur(c) else Kayit.basla(c, call) },
+                Triple("kayit", if (kayit) "Kaydediliyor" else "Kayıt", kayit) to { if (kayit) Kayit.durdur(c) else Kayit.basla(c, call) },
                 Triple("sessiz", "Sessiz", Cagri.sessizMi) to { Cagri.sessiz(!Cagri.sessizMi) }
             )
             val satir2 = listOf<Pair<Triple<String, String, Boolean>, () -> Unit>>(
@@ -292,30 +339,106 @@ fun GorusmeEkraniH(call: Call) {
                     Unit
                 },
                 Triple("beklet", "Beklet", d == Call.STATE_HOLDING) to { Cagri.beklet(call, d != Call.STATE_HOLDING) },
-                Triple("tus", "Tuş takımı", tusTakimi) to { tusTakimi = !tusTakimi }
+                Triple("tus", "Tuş takımı", false) to { tusTakimi = true }
             )
-            listOf(satir1, satir2).forEach { satir ->
-                Row(Modifier.fillMaxWidth().padding(horizontal = 28.dp, vertical = 4.dp)) {
-                    satir.forEach { (b, tik) -> GorusmeDugmesi(b.first, b.second, b.third, Modifier.weight(1f), tik) }
+            Column(
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(topStart = 34.dp, topEnd = 34.dp)).background(Panel130)
+                    .border(0.8.dp, Color.White.copy(alpha = 0.09f), RoundedCornerShape(topStart = 34.dp, topEnd = 34.dp))
+                    .padding(top = 18.dp, bottom = 28.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                listOf(satir1, satir2).forEach { satir ->
+                    Row(Modifier.fillMaxWidth().padding(horizontal = 30.dp, vertical = 2.dp)) {
+                        satir.forEach { (b, tik) -> GorusmeDugmesi(b.first, b.second, b.third, Modifier.weight(1f), tik) }
+                    }
                 }
+                Spacer(Modifier.height(16.dp))
+                BitirDugmesi { Telesekreter.durdur(c); Cagri.kapat(call) }
             }
-            Spacer(Modifier.height(22.dp))
-            Daire(74.dp, Kirmizi, 135f, "Görüşmeyi bitir") { Telesekreter.durdur(c); Cagri.kapat(call) }
-            Spacer(Modifier.height(34.dp))
         }
-        // 1.16: karşıya ses kaldırıldı
+    }
+}
+
+private val Zemin130 = Brush.verticalGradient(0f to Color(0xFF1D2738), 0.45f to Color(0xFF10141C), 1f to Color(0xFF06070A))
+private val Parilti130 = Brush.radialGradient(listOf(Color(0x614C6FE0), Color(0x004C6FE0)))
+private val Panel130 = Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.085f), Color.White.copy(alpha = 0.03f)))
+private val Daire130 = Brush.linearGradient(listOf(Color(0xFF6F8CF7), Color(0xFF3147B5)))
+private val Gri130 = Color(0xFFA9B2C0)
+private val Etiket130 = Color(0xFFDDE2EA)
+
+@Composable
+private fun SimCipi(ad: String, sira: Int) {
+    Row(Modifier.clip(RoundedCornerShape(14.dp)).background(Color.White.copy(alpha = 0.10f)).border(0.8.dp, Color.White.copy(alpha = 0.08f), RoundedCornerShape(14.dp))
+        .padding(start = 8.dp, end = 12.dp, top = 5.dp, bottom = 5.dp), verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.size(15.dp).clip(RoundedCornerShape(4.dp)).background(if (sira == 1) Color(0xFF30B0C7) else Color(0xFFFF9F0A)), contentAlignment = Alignment.Center) {
+            Yazi("${(sira.coerceAtLeast(0)) + 1}", 10.sp, Color(0xFF1A1A1A), FontWeight.ExtraBold)
+        }
+        Spacer(Modifier.width(7.dp)); Yazi(ad, 13.5.sp, Color(0xFFE8ECF2), FontWeight.SemiBold)
+    }
+}
+
+@Composable
+private fun KayitCipi(sure: String) {
+    val nabiz = androidx.compose.animation.core.rememberInfiniteTransition(label = "kn")
+    val a by nabiz.animateFloat(1f, 0.35f, androidx.compose.animation.core.infiniteRepeatable(androidx.compose.animation.core.tween(800), androidx.compose.animation.core.RepeatMode.Reverse), label = "ka")
+    Row(Modifier.clip(RoundedCornerShape(14.dp)).background(Color(0x29FF453A)).border(0.8.dp, Color.White.copy(alpha = 0.08f), RoundedCornerShape(14.dp))
+        .padding(horizontal = 12.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.size(9.dp).clip(CircleShape).background(Color(0xFFFF453A).copy(alpha = a)))
+        Spacer(Modifier.width(7.dp)); Yazi("KAYIT $sure", 12.5.sp, Color(0xFFFFD9D6), FontWeight.Bold, aralik = 0.6.sp)
+    }
+}
+
+@Composable
+private fun HalkaliDaire(ad: String?, boy: Dp, halkalar: Boolean) {
+    val dalga = androidx.compose.animation.core.rememberInfiniteTransition(label = "hd")
+    val f by dalga.animateFloat(0f, 1f, androidx.compose.animation.core.infiniteRepeatable(androidx.compose.animation.core.tween(2400, easing = androidx.compose.animation.core.LinearEasing)), label = "hf")
+    Box(Modifier.size(if (halkalar) boy + 118.dp else boy), contentAlignment = Alignment.Center) {
+        if (halkalar) androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
+            val r0 = boy.toPx() / 2
+            for (i in 0 until 3) {
+                val t = (f + i / 3f) % 1f
+                drawCircle(Color(0xFF9DB2FF).copy(alpha = 0.16f * (1f - t)), radius = r0 + 59.dp.toPx() * t, style = androidx.compose.ui.graphics.drawscope.Stroke(1.2.dp.toPx()))
+            }
+        }
+        Box(Modifier.size(boy).clip(CircleShape).background(Daire130).border(1.5.dp, Color.White.copy(alpha = 0.22f), CircleShape), contentAlignment = Alignment.Center) {
+            if (ad != null) Yazi(Veri.basHarfler(ad), (boy.value * 0.33f).sp, Color.White, FontWeight.SemiBold, aralik = 1.sp)
+            else CizgiIkon("kisi", boy * 0.5f, Color.White.copy(alpha = 0.9f))
+        }
+    }
+}
+
+@Composable
+private fun AraniyorYazi(metin: String) {
+    val nokta = androidx.compose.animation.core.rememberInfiniteTransition(label = "an")
+    val f by nokta.animateFloat(0f, 3f, androidx.compose.animation.core.infiniteRepeatable(androidx.compose.animation.core.tween(1200, easing = androidx.compose.animation.core.LinearEasing)), label = "af")
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Yazi(metin, 16.sp, Color(0xFFE6EAF0), FontWeight.Medium)
+        Spacer(Modifier.width(6.dp))
+        for (i in 0 until 3) {
+            val on = f.toInt() == i
+            Box(Modifier.padding(horizontal = 2.dp).size(4.dp).clip(CircleShape).background(Color(0xFFE6EAF0).copy(alpha = if (on) 0.95f else 0.3f)))
+        }
+    }
+}
+
+@Composable
+private fun BitirDugmesi(tik: () -> Unit) {
+    Box(Modifier.size(84.dp).clip(CircleShape).background(Color(0x29FF3B30)), contentAlignment = Alignment.Center) {
+        Daire(72.dp, Kirmizi, 135f, "Görüşmeyi bitir", tik)
     }
 }
 
 @Composable
 private fun GorusmeDugmesi(ikon: String, ad: String, acik: Boolean, modifier: Modifier, tik: () -> Unit) {
-    Column(modifier.semantics { contentDescription = ad }.clickable { tik() }.padding(vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Box(Modifier.size(70.dp).clip(CircleShape).background(if (acik) Color.White else Color.White.copy(alpha = 0.16f)), contentAlignment = Alignment.Center) {
-            if (ikon == "kayit") Box(Modifier.size(if (acik) 22.dp else 18.dp).clip(CircleShape).background(Color(0xFFFF453A)))
-            else CizgiIkon(ikon, 28.dp, if (acik) Color(0xFF111111) else Color.White, if (ikon == "tus") 2.8f else 1.9f)
+    Column(modifier.semantics { contentDescription = ad }.clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { tik() }.padding(vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        val kayitta = ikon == "kayit" && acik
+        val zemin = when { kayitta -> Color(0x3DFF453A); acik -> Color.White; else -> Color.White.copy(alpha = 0.12f) }
+        Box(Modifier.size(70.dp).clip(CircleShape).background(zemin).border(0.8.dp, Color.White.copy(alpha = if (acik && !kayitta) 0f else 0.07f), CircleShape), contentAlignment = Alignment.Center) {
+            if (ikon == "kayit") Box(Modifier.size(24.dp).border(2.dp, Color.White, CircleShape).padding(5.dp).clip(CircleShape).background(Color(0xFFFF453A)))
+            else CizgiIkon(ikon, 27.dp, if (acik) Color(0xFF10141C) else Color.White, if (ikon == "tus") 2.8f else 1.9f)
         }
-        Spacer(Modifier.height(8.dp))
-        Yazi(ad, 12.5.sp, Color.White)
+        Spacer(Modifier.height(9.dp))
+        Yazi(ad, 13.sp, Etiket130, FontWeight.Medium)
     }
 }
 
@@ -414,15 +537,18 @@ private fun CalanKarti(calan: Calici.Calan) {
 @Composable
 private fun TuslarH(call: Call) {
     var yazilan by remember { mutableStateOf("") }
-    Yazi(yazilan.ifEmpty { " " }, 28.sp, Color.White, FontWeight.Normal, modifier = Modifier.fillMaxWidth().padding(bottom = 6.dp), aralik = 2.sp)
+    Yazi(yazilan.ifEmpty { " " }, 38.sp, Color.White, FontWeight.Light, modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 18.dp).wrapContentWidth(), aralik = 2.sp, satir = 1)
     val harf = mapOf("2" to "ABC", "3" to "DEF", "4" to "GHI", "5" to "JKL", "6" to "MNO", "7" to "PQRS", "8" to "TUV", "9" to "WXYZ", "0" to "+")
+    val tit = androidx.compose.ui.platform.LocalHapticFeedback.current
     listOf("1", "2", "3", "4", "5", "6", "7", "8", "9", "*", "0", "#").chunked(3).forEach { satir ->
-        Row(Modifier.fillMaxWidth()) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 44.dp, vertical = 8.dp), horizontalArrangement = Arrangement.SpaceBetween) {
             satir.forEach { n ->
-                Column(Modifier.weight(1f).height(54.dp).clip(RoundedCornerShape(27.dp)).clickable { yazilan += n; Cagri.tusSesi(call, n[0]) },
+                Column(Modifier.size(76.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.11f)).border(0.8.dp, Color.White.copy(alpha = 0.07f), CircleShape)
+                    .semantics { contentDescription = n }
+                    .clickable { yazilan += n; tit.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove); Cagri.tusSesi(call, n[0]) },
                     horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-                    Yazi(n, 26.sp, Color.White)
-                    harf[n]?.let { Yazi(it, 9.sp, Soluk2, aralik = 1.sp) }
+                    Yazi(n, 32.sp, Color.White)
+                    harf[n]?.let { Yazi(it, 9.5.sp, Gri130, FontWeight.SemiBold, aralik = 2.sp) }
                 }
             }
         }

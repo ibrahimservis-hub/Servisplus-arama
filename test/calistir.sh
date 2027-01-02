@@ -72,10 +72,24 @@ kayit "C favori kişi (kanalla uyarıldı): $(olay)"
 adb logcat -c; ac --es test_zen kapat --es test_odak_izin is,secili --es test_odak kapat; sleep 4
 kayit "D odak kapandı (ZEN_MODE_OFF, ipucu 0, bildirim sesleri açıldı): $(durum) | $(olay)"
 }
+gorusme_testi() {
+# ================= 1.30: yeni görüşme ekranı (taslak v130-gorusme) =================
+adb logcat -c
+adb shell am start -a android.intent.action.CALL -d tel:05324182790 >/dev/null; sleep 6; cek g130-1-araniyor
+kayit "Görüşme ekranı üstte yalnız SIM adı (Turkcell/operatör BULUNAMADI olmalı): $(python3 test/ui.py yer 'Android') / $(python3 test/ui.py yer 'T-Mobile')"
+adb emu gsm accept 05324182790; sleep 3
+dokun "Hoparlör" 2; dokun "Kayıt" 4; cek g130-2-gorusmede
+kayit "Kayıt çipi (KAYIT yazısı bulunmalı): $(python3 test/ui.py yer 'KAYIT 00:0')"
+dokun "Tuş takımı" 2; dokun "1" 1; dokun "2" 1; dokun "#" 1; cek g130-3-tus-takimi
+dokun "Tuş takımını gizle" 2; cek g130-4-geri
+dokunYa "Görüşmeyi bitir" 540 2180 3; adb emu gsm cancel 05324182790 >/dev/null 2>&1; sleep 3; adb shell input keyevent BACK
+kayit "Görüşme ekranında çökme: $(adb logcat -d | grep -c 'FATAL EXCEPTION')"
+}
 if [ -f test/HIZLI ]; then
   kayit() { echo "$*" >> $S/${ON}-sonuc.txt; echo "SONUC: $*"; }
   son_arama_testi
   odak_bildirim_testi
+  gorusme_testi
   adb logcat -d > $S/${ON}-logcat.txt; grep -c "FATAL EXCEPTION" $S/${ON}-logcat.txt; adb uninstall $PK >/dev/null; exit 0
 fi
 
