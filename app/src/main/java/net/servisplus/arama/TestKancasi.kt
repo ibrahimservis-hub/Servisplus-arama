@@ -87,6 +87,7 @@ object TestKancasi {
             ekle("Serkan Usta", "05329990011"); ekle("Serkan", "0532 999 00 11"); a.yenile()
         }
         i.getStringExtra("test_hizli")?.let { v -> val p = v.split(","); Depo.hizliAramaYaz(p[0], p.getOrNull(1)) }
+        i.getStringExtra("test_son_ara")?.let { SonAramaTest.ara.value = it.replace('_', ' ').trim() }
         if (i.hasExtra("test_wa_bitir")) a.getSystemService(android.app.NotificationManager::class.java).cancel(4395)
         if (i.hasExtra("test_odak_sayfa")) OdakSayfa.ac(i.getStringExtra("test_odak_sayfa")?.ifEmpty { null })
         i.getStringExtra("test_sayfa")?.let { s ->

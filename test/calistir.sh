@@ -39,6 +39,22 @@ adb logcat -c
 # Örnek rehber ve arama geçmişi
 python3 test/veri.py
 
+son_arama_testi() {
+# ================= 1.28: SON ARAMALAR ARAMASINDA REHBER SONUÇLARI =================
+ac --es test_sekme telefon --es test_son_ara Merkez; sleep 3; cek son-aramalar-rehber-sonucu
+kayit "Son aramalarda yok, rehberde var (Rehberde bulunanlar ve Merkez Ofis görünmeli): $(python3 test/ui.py yer 'Rehberde bulunanlar') / $(python3 test/ui.py yer 'Merkez Ofis')"
+ac --es test_son_ara 05559876543; sleep 3; cek son-aramalar-numara-ara
+kayit "Rehberde de olmayan numara (numarasını ara satırı görünmeli): $(python3 test/ui.py yer 'numarasını ara')"
+ac --es test_son_ara Ahmet; sleep 3; cek son-aramalar-sonuc-var
+kayit "Son aramalarda sonuç varken rehber bölümü çıkmamalı (BULUNAMADI olmalı): $(python3 test/ui.py yer 'Rehberde bulunanlar')"
+ac --es test_son_ara _; sleep 2
+}
+if [ -f test/HIZLI ]; then
+  kayit() { echo "$*" >> $S/${ON}-sonuc.txt; echo "SONUC: $*"; }
+  son_arama_testi
+  adb logcat -d > $S/${ON}-logcat.txt; grep -c "FATAL EXCEPTION" $S/${ON}-logcat.txt; adb uninstall $PK >/dev/null; exit 0
+fi
+
 # ================= 1.18: gerçek telefon uygulaması gibi her işlem =================
 kayit() { echo "$*" >> $S/${ON}-sonuc.txt; echo "SONUC: $*"; }
 kisisay() { adb shell content query --uri content://com.android.contacts/contacts --projection _id 2>/dev/null | grep -c "Row"; }
@@ -295,14 +311,7 @@ kayit "Kişi kartında büyük numaraya basılı tutunca (kopyalandı olmalı): 
 adb logcat -c; uzunbas "telefon"
 kayit "Kişi kartında telefon satırına basılı tutunca (1 olmalı, arama başlamamalı): $(adb logcat -d -s NumaraKopyala | grep -c kopyalandı) · şebeke: $(adb emu gsm list 2>&1 | tr -d '\r' | grep -v '^OK' | tr '\n' ' ')"
 
-# ================= 1.28: SON ARAMALAR ARAMASINDA REHBER SONUÇLARI =================
-ac --es test_sekme telefon; sleep 2
-xy=$(python3 test/ui.py yer "Arayın"); set -- $xy; adb shell input tap ${1:-540} ${2:-444}; sleep 2; cek son-aramalar-arama-kutusu
-adb shell input text "Merkez"; sleep 3; cek son-aramalar-rehber-sonucu
-kayit "Son aramalarda yok, rehberde var (Rehberde bulunanlar ve Merkez Ofis görünmeli): $(python3 test/ui.py yer 'Rehberde bulunanlar') / $(python3 test/ui.py yer 'Merkez Ofis')"
-adb shell input keyevent KEYCODE_MOVE_END; for i in $(seq 1 8); do adb shell input keyevent 67; done; adb shell input text "05559876543"; sleep 2; cek son-aramalar-numara-ara
-kayit "Rehberde de olmayan numara (numarasını ara satırı görünmeli): $(python3 test/ui.py yer 'numarasını ara')"
-adb shell input keyevent BACK; adb shell input keyevent BACK; sleep 1
+son_arama_testi
 
 # ================= 1.22: ODAK (iPhone düzeni) =================
 odakacik() { adb shell dumpsys notification --noredact | grep -c "android.title=String (.*odağı açık"; }

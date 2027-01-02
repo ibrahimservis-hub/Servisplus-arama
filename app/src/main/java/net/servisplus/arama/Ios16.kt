@@ -325,6 +325,7 @@ fun IosSonAramalar(a: AnaEkran) {
             }
         }
         if (a.kurulumTam.value && !duzenle) TelBaglantisiUyarisi(a)
+        LaunchedEffect(SonAramaTest.ara.value) { SonAramaTest.ara.value?.let { ara = it; SonAramaTest.ara.value = null } }
         if (!duzenle) AramaKutusu(ara) { ara = it }
         Spacer(Modifier.height(6.dp))
         Box(Modifier.weight(1f).fillMaxWidth()) {
@@ -960,3 +961,6 @@ fun IosAnahtar(acik: Boolean, degis: (Boolean) -> Unit) {
         contentAlignment = Alignment.CenterStart
     ) { Box(Modifier.offset(x = x).size(27.dp).shadow(2.dp, CircleShape).clip(CircleShape).background(Color.White)) }
 }
+
+/** Yalnız emülatör testi için: Son Aramalar arama kutusuna yazı koyar */
+object SonAramaTest { val ara = androidx.compose.runtime.mutableStateOf<String?>(null) }
