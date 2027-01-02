@@ -126,7 +126,7 @@ private fun hatYazisi(call: Call): String {
     val c = LocalContext.current
     return remember(call) {
         val s = Cagri.hatSirasi(c, call)
-        Veri.hatlar(c).getOrNull(s)?.let { "${it.baslik} · ${it.ad}" } ?: ""
+        Veri.hatlar(c).getOrNull(s)?.let { it.baslik } ?: ""
     }
 }
 

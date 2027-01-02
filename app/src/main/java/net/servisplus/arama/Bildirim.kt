@@ -45,7 +45,7 @@ object Bildirim {
         val s = Cagri.hatSirasi(c, call)
         if (s < 0) return ""
         val h = Veri.hatlar(c).getOrNull(s) ?: return ""
-        return "${h.baslik} · ${h.ad}"
+        return h.baslik
     }
 
     /** Arama ekranı zaten açıkken üstte ikinci bir şerit çıkmasın diye bildirimi sessiz kanala alır. */
