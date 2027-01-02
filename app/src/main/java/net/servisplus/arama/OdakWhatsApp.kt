@@ -253,7 +253,8 @@ object OdakUygulama {
         fun kisi(p: android.app.Person?) {
             p ?: return
             p.name?.toString()?.let { adlar.add(adSade(it)) }
-            p.uri?.let { u -> if (u.startsWith("tel:")) numaralar.add(u.removePrefix("tel:")) else if (u.startsWith("mailto:").not()) adlar.add(adSade(u.substringAfterLast('/'))) }
+            val u = p.uri
+            if (u != null && u.startsWith("tel:")) numaralar.add(u.removePrefix("tel:"))
         }
         try {
             @Suppress("DEPRECATION") (e.getParcelableArrayList<android.app.Person>(Notification.EXTRA_PEOPLE_LIST))?.forEach { kisi(it) }
