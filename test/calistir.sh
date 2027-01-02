@@ -382,6 +382,11 @@ ac --es test_uyg_bildirim com.android.settings; sleep 3
 kayit "Sessize Al modunda: Chrome sessiz kalmalı, Ayarlar uyarılmalı: $(adb logcat -d -s OdakUyg | tr -d '\r' | grep -o 'uyarıldı.*\|sessizde kaldı.*' | tr '\n' ' ')"
 adb shell cmd statusbar expand-notifications; sleep 2; cek izinli-uygulama-bildirimleri; adb shell cmd statusbar collapse
 ac --es test_uyg "is,izin,com.android.chrome|com.android.settings"
+# 1.26: izinli kişiden (Ali Demir) gelen WhatsApp mesajı sesle gelsin, izinsiz kişiden gelen sessiz kalsın
+ac --es test_uyg "is,izin,"; sleep 1
+adb logcat -c; ac --es test_uyg_kisi com.whatsapp,Ali_Demir; sleep 3
+ac --es test_uyg_kisi com.whatsapp,Yabanci_Kisi; sleep 3
+kayit "İzinli kişiden WhatsApp mesajı (izinli kişi Ali Demir + sessizde kaldı com.whatsapp olmalı): $(adb logcat -d -s OdakUyg | tr -d '\r' | grep -o 'izinli kişi.*\|uyarıldı.*\|sessizde kaldı.*' | tr '\n' ' ')"
 adb shell input keyevent HOME; sleep 1
 adb emu gsm call 05052116308; sleep 4; kayit "Rahatsız etmeyin açıkken izinli kişi (RINGING olmalı, İzin modu): $(telecomDurum)"; adb emu gsm cancel 05052116308; sleep 3
 adb shell am start -a android.settings.ZEN_MODE_SETTINGS >/dev/null; sleep 3; cek telefon-rahatsiz-etmeyin

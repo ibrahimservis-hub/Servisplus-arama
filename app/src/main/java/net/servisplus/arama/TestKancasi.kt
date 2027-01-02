@@ -55,6 +55,14 @@ object TestKancasi {
         // 1.25 izinli uygulamalar: test_uyg "is,izin,paket1|paket2"; test_uyg_bildirim "paket" (o uygulamanın bildirimi gibi)
         i.getStringExtra("test_uyg")?.let { v -> val p = v.split(","); OdakDepo.baslat(a); OdakDepo.odak(p[0])?.let { o ->
             OdakDepo.kaydet(o.copy(uygMod = p.getOrElse(1) { "izin" }, uygulamalar = p.getOrElse(2) { "" }.split("|").filter { it.isNotBlank() })); OdakYonet.guncelle(a) } }
+        // 1.26: test_uyg_kisi "com.whatsapp,Ali_Demir": izinli kişiden WhatsApp mesajı gibi
+        i.getStringExtra("test_uyg_kisi")?.let { v ->
+            val p = v.split(","); val ad = p.getOrElse(1) { "" }.replace('_', ' ')
+            val nm = a.getSystemService(android.app.NotificationManager::class.java)
+            nm.createNotificationChannel(android.app.NotificationChannel("test_uyg", "Test uygulama", android.app.NotificationManager.IMPORTANCE_DEFAULT))
+            nm.notify(4370 + (ad.hashCode() and 7), android.app.Notification.Builder(a, "test_uyg").setSmallIcon(R.drawable.odak_ay).setContentTitle(ad).setContentText("Merhaba")
+                .addExtras(android.os.Bundle().apply { putString("test_uyg_paket", p[0]); putString("test_uyg_kisi", ad) }).build())
+        }
         i.getStringExtra("test_uyg_bildirim")?.let { paket ->
             val nm = a.getSystemService(android.app.NotificationManager::class.java)
             nm.createNotificationChannel(android.app.NotificationChannel("test_uyg", "Test uygulama", android.app.NotificationManager.IMPORTANCE_DEFAULT))

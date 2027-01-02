@@ -196,8 +196,13 @@ object OdakUygulama {
         val a = OdakYonet.acik(c) ?: return
         if (!OdakZen.acik(c)) return // bildirimler zaten susturulmuyor
         val o = a.odak
-        if (!izinli(o, paket)) { android.util.Log.i("OdakUyg", "sessizde kaldı $paket"); return }
-        if (!o.uygSesli) return
+        // 1.26: odakta izin verilen kişiden gelen her bildirim (WhatsApp, mesaj, hangi uygulama olursa) sesle gelir
+        val kisi = try { izinliKisi(c, o, n) } catch (_: Exception) { null }
+        if (kisi != null) android.util.Log.i("OdakUyg", "izinli kişi $kisi ($paket)")
+        else {
+            if (!izinli(o, paket)) { android.util.Log.i("OdakUyg", "sessizde kaldı $paket"); return }
+            if (!o.uygSesli) return
+        }
         // aynı bildirimin güncellemesi ya da sessiz kanal için ses verme
         val r = NotificationListenerService.Ranking()
         if (siralama != null && siralama.getRanking(sbn.key, r) && r.importance < android.app.NotificationManager.IMPORTANCE_DEFAULT) return
@@ -231,6 +236,57 @@ object OdakUygulama {
                 @Suppress("DEPRECATION") vib?.vibrate(android.os.VibrationEffect.createWaveform(longArrayOf(0, 180, 120, 180), -1), nitelik)
             }
         } catch (e: Exception) { android.util.Log.w("OdakUyg", "uyarı çalınamadı", e) }
+    }
+
+    // ---- 1.26: bildirimi gönderen kişi
+    private var rehber: List<Kisi> = emptyList(); private var rehberZaman = 0L
+    private fun rehber(c: Context): List<Kisi> {
+        if (System.currentTimeMillis() - rehberZaman > 60_000) { rehber = try { Veri.kisiler(c) } catch (_: Exception) { emptyList() }; rehberZaman = System.currentTimeMillis() }
+        return rehber
+    }
+    private fun adSade(t: String) = t.replace(Regex("\\s*\\(\\d+ (yeni )?(mesaj|message)[a-zı]*\\)\\s*$", RegexOption.IGNORE_CASE), "").replace("\u202A", "").replace("\u202C", "").trim()
+
+    /** Bildirimde görünen gönderen adları ve numaraları */
+    private fun gonderenler(n: Notification): Pair<Set<String>, Set<String>> {
+        val adlar = LinkedHashSet<String>(); val numaralar = LinkedHashSet<String>()
+        val e = n.extras ?: return adlar to numaralar
+        fun kisi(p: android.app.Person?) {
+            p ?: return
+            p.name?.toString()?.let { adlar.add(adSade(it)) }
+            p.uri?.let { u -> if (u.startsWith("tel:")) numaralar.add(u.removePrefix("tel:")) else if (u.startsWith("mailto:").not()) adlar.add(adSade(u.substringAfterLast('/'))) }
+        }
+        try {
+            @Suppress("DEPRECATION") (e.getParcelableArrayList<android.app.Person>(Notification.EXTRA_PEOPLE_LIST))?.forEach { kisi(it) }
+        } catch (_: Exception) {}
+        try {
+            val mesajlar = e.getParcelableArray(Notification.EXTRA_MESSAGES)
+            mesajlar?.lastOrNull()?.let { b -> (b as? android.os.Bundle)?.let { bb ->
+                @Suppress("DEPRECATION") kisi(bb.getParcelable("sender_person"))
+                bb.getCharSequence("sender")?.toString()?.let { adlar.add(adSade(it)) }
+            } }
+        } catch (_: Exception) {}
+        val grup = e.getBoolean(Notification.EXTRA_IS_GROUP_CONVERSATION, false)
+        if (!grup) e.getCharSequence(Notification.EXTRA_TITLE)?.toString()?.let { t ->
+            // WhatsApp grupta "Grup adı: Gönderen" yazar
+            adlar.add(adSade(t.substringAfterLast(": ")))
+        }
+        e.getString("test_uyg_kisi")?.let { adlar.add(it) }
+        return adlar.filter { it.isNotBlank() }.toSet() to numaralar
+    }
+
+    /** İzin verilen bir kişiden mi? İzinliyse kişinin adını döndürür. */
+    fun izinliKisi(c: Context, o: Odak, n: Notification): String? {
+        val (adlar, numaralar) = gonderenler(n)
+        if (adlar.isEmpty() && numaralar.isEmpty()) return null
+        numaralar.firstOrNull { OdakYonet.izinliMi(c, o, it) && (o.kisiMod != "sustur") }?.let { return Numara.guzel(it) }
+        val r = rehber(c)
+        for (ad in adlar) {
+            val kisiler = r.filter { it.ad.equals(ad, true) }
+            if (kisiler.isEmpty()) continue
+            if (o.kisiMod == "sustur") { if (kisiler.none { k -> !OdakYonet.izinliMi(c, o, k.numara) }) continue else return ad }
+            if (kisiler.any { OdakYonet.izinliMi(c, o, it.numara) }) return ad
+        }
+        return null
     }
 
     data class Uyg(val paket: String, val ad: String)
