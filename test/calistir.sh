@@ -297,7 +297,8 @@ kayit "Kişi kartında telefon satırına basılı tutunca (1 olmalı, arama ba�
 
 # ================= 1.28: SON ARAMALAR ARAMASINDA REHBER SONUÇLARI =================
 ac --es test_sekme telefon; sleep 2
-dokun "Arayın" 1; adb shell input text "Merkez"; sleep 2; cek son-aramalar-rehber-sonucu
+xy=$(python3 test/ui.py yer "Arayın"); set -- $xy; adb shell input tap ${1:-540} ${2:-444}; sleep 2; cek son-aramalar-arama-kutusu
+adb shell input text "Merkez"; sleep 3; cek son-aramalar-rehber-sonucu
 kayit "Son aramalarda yok, rehberde var (Rehberde bulunanlar ve Merkez Ofis görünmeli): $(python3 test/ui.py yer 'Rehberde bulunanlar') / $(python3 test/ui.py yer 'Merkez Ofis')"
 adb shell input keyevent KEYCODE_MOVE_END; for i in $(seq 1 8); do adb shell input keyevent 67; done; adb shell input text "05559876543"; sleep 2; cek son-aramalar-numara-ara
 kayit "Rehberde de olmayan numara (numarasını ara satırı görünmeli): $(python3 test/ui.py yer 'numarasını ara')"
