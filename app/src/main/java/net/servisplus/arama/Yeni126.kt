@@ -14,6 +14,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.onLongClick
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -238,3 +242,26 @@ fun zilSesleriYazi(c: Context, simSayisi: Int): List<String> = try {
     val r2 = android.provider.Settings.System.getString(c.contentResolver, "ringtone2")
     if (simSayisi > 1) listOf("SIM 1: " + TelAyar.zilAdi(c, r1), "SIM 2: " + TelAyar.zilAdi(c, r2 ?: r1)) else listOf(TelAyar.zilAdi(c, r1))
 } catch (_: Exception) { listOf("Telefonun zil sesi") }
+
+// ---------------------------------------------------------------- 1.27: NUMARAYA BASILI TUTUNCA KOPYALA
+/** Numara gösteren yazıya basılı tutunca telefon titrer ve numara kopyalanır (İbrahim 1.26'da istedi). */
+@Composable
+fun Modifier.numaraKopyala(numara: String?): Modifier {
+    val n = numara?.takeIf { it.isNotBlank() } ?: return this
+    val c = androidx.compose.ui.platform.LocalContext.current
+    val h = androidx.compose.ui.platform.LocalHapticFeedback.current
+    return this.then(Modifier.androidx_pointer(n) { h.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress); numaraPanoya(c, n) })
+}
+
+private fun Modifier.androidx_pointer(anahtar: String, uzun: () -> Unit): Modifier =
+    this.then(Modifier.pointerInput(anahtar) { detectTapGestures(onLongPress = { uzun() }) })
+        .semantics { onLongClick(label = "Numarayı kopyala") { uzun(); true } }
+
+fun numaraPanoya(c: Context, numara: String) {
+    try {
+        c.getSystemService(android.content.ClipboardManager::class.java).setPrimaryClip(android.content.ClipData.newPlainText("numara", numara))
+        // Android 13 ve sonrası panoya kopyalanınca kendisi küçük bir bildirim gösterir
+        if (Build.VERSION.SDK_INT < 33) android.widget.Toast.makeText(c, "Numara kopyalandı", android.widget.Toast.LENGTH_SHORT).show()
+        android.util.Log.i("NumaraKopyala", "kopyalandı")
+    } catch (_: Exception) {}
+}

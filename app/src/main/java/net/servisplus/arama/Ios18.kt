@@ -12,6 +12,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -204,6 +205,7 @@ private fun KareEylem(ikon: String, t: String, modifier: Modifier, etkin: Boolea
 
 // ---------------------------------------------------------------- KİŞİ KARTI
 /** hedef: "bilgi:<numara>" ya da "kisi:<id>" */
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 fun IosKisiDetay(a: AnaEkran, hedef: String) {
     val c = LocalContext.current
@@ -233,7 +235,7 @@ fun IosKisiDetay(a: AnaEkran, hedef: String) {
             Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
                 IosAvatar(ad, 96.dp)
                 Spacer(Modifier.height(12.dp))
-                Yazi(ad ?: Numara.guzel(ana), 28.sp, Ik.yazi, FontWeight.SemiBold, modifier = Modifier.padding(horizontal = 20.dp))
+                Yazi(ad ?: Numara.guzel(ana), 28.sp, Ik.yazi, FontWeight.SemiBold, modifier = Modifier.numaraKopyala(ana).padding(horizontal = 20.dp))
                 if (!d?.sirket.isNullOrBlank()) Yazi(d!!.sirket, 14.sp, Ik.alt)
                 if (d == null) Yazi("Rehberde kayıtlı değil", 14.sp, Ik.alt)
             }
@@ -252,7 +254,8 @@ fun IosKisiDetay(a: AnaEkran, hedef: String) {
                 numaralar.forEachIndexed { i, n ->
                     var menu by remember(n) { mutableStateOf(false) }
                     Box {
-                        Row(Modifier.fillMaxWidth().clickable { a.ara(n) }.padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                        val titret = androidx.compose.ui.platform.LocalHapticFeedback.current
+                        Row(Modifier.fillMaxWidth().combinedClickable(onClick = { a.ara(n) }, onLongClick = { titret.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress); numaraPanoya(c, n) }, onLongClickLabel = "Numarayı kopyala").padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                             Column(Modifier.weight(1f)) {
                                 Yazi(tipler?.getOrNull(i)?.let { Rehber.turAdi(it.tur) } ?: "telefon", 13.sp, Ik.yazi)
                                 Yazi(Numara.guzel(n).let { if (it == "Gizli numara") n else it }, 17.sp, Ik.mavi)
@@ -599,7 +602,7 @@ fun IosEngellenenler(a: AnaEkran) {
                     Row(Modifier.fillMaxWidth().clickable { if (secim) { if (on) secili.remove(e.id) else secili.add(e.id) } else a.git("bilgi:" + e.numara) }.padding(horizontal = 16.dp, vertical = 11.dp), verticalAlignment = Alignment.CenterVertically) {
                         if (secim) { SecimDairesi(on); Spacer(Modifier.width(12.dp)) }
                         Column(Modifier.weight(1f)) {
-                            Yazi(ad ?: Numara.guzel(e.numara).let { if (it == "Gizli numara") e.numara else it }, 17.sp, Ik.yazi)
+                            Yazi(ad ?: Numara.guzel(e.numara).let { if (it == "Gizli numara") e.numara else it }, 17.sp, Ik.yazi, modifier = Modifier.numaraKopyala(e.numara))
                             if (ad != null) Yazi(Numara.guzel(e.numara), 13.sp, Ik.alt)
                         }
                         if (!secim) Yazi("Kaldır", 15.sp, Ik.mavi, modifier = Modifier.clickable { Rehber.engelKaldir(c, listOf(e.id)); yenile++ }.padding(6.dp))

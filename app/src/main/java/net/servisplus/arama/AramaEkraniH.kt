@@ -58,10 +58,10 @@ private fun Baslik(ad: String?, numara: String?, ustBilgi: String, altSatir: Str
         Spacer(Modifier.height(if (kucuk) 14.dp else 22.dp))
         Avatar(ad, if (kucuk) 80.dp else 110.dp)
         Spacer(Modifier.height(if (kucuk) 14.dp else 20.dp))
-        Yazi(ad ?: Numara.guzel(numara), 30.sp, Color.White, FontWeight.Medium)
+        Yazi(ad ?: Numara.guzel(numara), 30.sp, Color.White, FontWeight.Medium, modifier = Modifier.numaraKopyala(numara))
         Spacer(Modifier.height(4.dp))
         // 1.26: "Rehberde" yazısı kaldırıldı
-        if (ad != null) Yazi(Numara.guzel(numara), 14.sp, Soluk)
+        if (ad != null) Yazi(Numara.guzel(numara), 14.sp, Soluk, modifier = Modifier.numaraKopyala(numara))
         Spacer(Modifier.height(4.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
             if (kayit) { Box(Modifier.size(8.dp).clip(CircleShape).background(Color(0xFFFF5A52))); Spacer(Modifier.width(6.dp)); Yazi("Kayıt  ·  ", 14.sp, Color(0xFFFF8A84)) }

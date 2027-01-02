@@ -504,7 +504,7 @@ fun IosTuslar(a: AnaEkran) {
     Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().padding(bottom = 90.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Spacer(Modifier.weight(1f))
         Box(Modifier.fillMaxWidth().height(48.dp).padding(horizontal = 24.dp), contentAlignment = Alignment.Center) {
-            Yazi(if (numara.isEmpty()) "" else Numara.guzel(numara).let { if (it == "Gizli numara") numara else it }, if (numara.length > 13) 26.sp else 32.sp, Ik.yazi, FontWeight.Normal)
+            Yazi(if (numara.isEmpty()) "" else Numara.guzel(numara).let { if (it == "Gizli numara") numara else it }, if (numara.length > 13) 26.sp else 32.sp, Ik.yazi, FontWeight.Normal, modifier = Modifier.numaraKopyala(numara))
         }
         Box(Modifier.height(24.dp), contentAlignment = Alignment.Center) {
             if (eslesen != null) Yazi(eslesen.ad, 14.sp, Ik.mavi, FontWeight.Medium, modifier = Modifier.clickable { numara = eslesen.numara })

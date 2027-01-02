@@ -287,6 +287,14 @@ kayit "Giden aramada durum yazısı (Çalıyor ya da Aranıyor): $(python3 test/
 adb emu gsm accept 05551230099; sleep 4; cek giden-arama-acildi
 dokunYa "Görüşmeyi bitir" 540 2180 3; adb emu gsm cancel 05551230099 >/dev/null 2>&1; sleep 2; adb shell input keyevent BACK
 
+# ================= 1.27: NUMARAYA BASILI TUTUNCA KOPYALA =================
+uzunbas() { xy=$(python3 test/ui.py yer "$1"); set -- $xy; [ -n "$2" ] && [ "$1" != "BULUNAMADI:" ] && adb shell input swipe $1 $2 $1 $2 900; sleep 1; }
+ac --es test_sayfa "bilgi:08509010240"; sleep 2
+adb logcat -c; uzunbas "0850 901 02 40"; cek numara-basili-kopyalandi
+kayit "Kişi kartında büyük numaraya basılı tutunca (kopyalandı olmalı): $(adb logcat -d -s NumaraKopyala | grep -c kopyalandı)"
+adb logcat -c; uzunbas "telefon"
+kayit "Kişi kartında telefon satırına basılı tutunca (1 olmalı, arama başlamamalı): $(adb logcat -d -s NumaraKopyala | grep -c kopyalandı) · şebeke: $(adb emu gsm list 2>&1 | tr -d '\r' | grep -v '^OK' | tr '\n' ' ')"
+
 # ================= 1.22: ODAK (iPhone düzeni) =================
 odakacik() { adb shell dumpsys notification --noredact | grep -c "android.title=String (.*odağı açık"; }
 odaklog() { adb logcat -d | grep -i "OdakServisi\|CallScreening" | tail -3 | tr -d '\r' | tr '\n' ' '; }
