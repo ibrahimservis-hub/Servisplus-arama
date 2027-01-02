@@ -63,6 +63,17 @@ object TestKancasi {
             nm.notify(4370 + (ad.hashCode() and 7), android.app.Notification.Builder(a, "test_uyg").setSmallIcon(R.drawable.odak_ay).setContentTitle(ad).setContentText("Merhaba")
                 .addExtras(android.os.Bundle().apply { putString("test_uyg_paket", p[0]); putString("test_uyg_kisi", ad) }).build())
         }
+        // 1.29: test_odak_izin "is,favori"; test_uyg_kisi_tel "Ahmet_Yılmaz,05324182790": kişisi belli bir mesaj bildirimi
+        i.getStringExtra("test_odak_izin")?.let { v -> val p = v.split(","); OdakDepo.baslat(a); OdakDepo.odak(p[0])?.let { o -> OdakDepo.kaydet(o.copy(izin = p.getOrElse(1) { "secili" })); OdakYonet.guncelle(a) } }
+        i.getStringExtra("test_uyg_kisi_tel")?.let { v ->
+            val p = v.split(","); val ad = p[0].replace('_', ' '); val no = p.getOrElse(1) { "" }
+            val nm = a.getSystemService(android.app.NotificationManager::class.java)
+            nm.createNotificationChannel(android.app.NotificationChannel("test_uyg", "Test uygulama", android.app.NotificationManager.IMPORTANCE_DEFAULT))
+            val kisi = android.app.Person.Builder().setName(ad).setUri("tel:$no").build()
+            val stil = android.app.Notification.MessagingStyle(android.app.Person.Builder().setName("Ben").build()).addMessage("Selam", System.currentTimeMillis(), kisi)
+            nm.notify(4360, android.app.Notification.Builder(a, "test_uyg").setSmallIcon(R.drawable.odak_ay).setStyle(stil).setCategory(android.app.Notification.CATEGORY_MESSAGE)
+                .addPerson(kisi).addExtras(android.os.Bundle().apply { putString("test_uyg_paket", "com.whatsapp") }).build())
+        }
         i.getStringExtra("test_uyg_bildirim")?.let { paket ->
             val nm = a.getSystemService(android.app.NotificationManager::class.java)
             nm.createNotificationChannel(android.app.NotificationChannel("test_uyg", "Test uygulama", android.app.NotificationManager.IMPORTANCE_DEFAULT))

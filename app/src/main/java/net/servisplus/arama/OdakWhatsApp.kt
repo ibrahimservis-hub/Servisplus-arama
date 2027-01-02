@@ -212,7 +212,11 @@ object OdakUygulama {
         }
         // aynı bildirimin güncellemesi ya da sessiz kanal için ses verme
         val r = NotificationListenerService.Ranking()
-        if (siralama != null && siralama.getRanking(sbn.key, r) && r.importance < android.app.NotificationManager.IMPORTANCE_DEFAULT) return
+        val rVar = siralama != null && siralama.getRanking(sbn.key, r)
+        if (rVar && r.importance < android.app.NotificationManager.IMPORTANCE_DEFAULT) return
+        // 1.29: çift bildirim olmasın. Telefon bu bildirimi Rahatsız etmeyin'den zaten geçirdiyse (örn. favori kişi)
+        // sesi WhatsApp'ın kendi bildirimi vermiştir; uygulama ikinci kez ses vermez.
+        if (rVar && r.matchesInterruptionFilter()) { android.util.Log.i("OdakUyg", "telefon zaten sesle geçirdi, ikinci ses yok ($paket)"); return }
         val anahtar = sbn.key + "|" + n.`when`
         synchronized(uyarilan) { if (!uyarilan.add(anahtar)) return; if (uyarilan.size > 200) uyarilan.remove(uyarilan.first()) }
         val simdi = System.currentTimeMillis()
@@ -256,7 +260,9 @@ object OdakUygulama {
         else if (nm.currentInterruptionFilter > android.app.NotificationManager.INTERRUPTION_FILTER_ALL && nm.getNotificationChannel(id)?.canBypassDnd() != true) false
         else {
             val b = Notification.Builder(c, id).setSmallIcon(R.drawable.odak_ay).setContentTitle(baslik).setContentText(metin)
-                .setCategory(Notification.CATEGORY_MESSAGE).setAutoCancel(true).setTimeoutAfter(60_000)
+                .setCategory(Notification.CATEGORY_MESSAGE).setAutoCancel(true)
+                // 1.29: yalnız ses ve kısa bir üst bildirim için; birkaç saniye sonra kalkar, asıl bildirim perdede kalır
+                .setTimeoutAfter(6_000).setGroup("odak_izinli_uyari")
                 .setStyle(Notification.BigTextStyle().bigText(metin))
             sbn?.notification?.contentIntent?.let { b.setContentIntent(it) }
             sbn?.packageName?.let { b.setSubText(OdakUygulama.ad(c, it)) }

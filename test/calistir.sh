@@ -49,9 +49,24 @@ ac --es test_son_ara Ahmet; sleep 3; cek son-aramalar-sonuc-var
 kayit "Son aramalarda sonuç varken rehber bölümü çıkmamalı (BULUNAMADI olmalı): $(python3 test/ui.py yer 'Rehberde bulunanlar')"
 ac --es test_son_ara _; sleep 2
 }
+odak_bildirim_testi() {
+# ================= 1.29: izinli kişiye tek ses (çift bildirim yok) =================
+adb shell cmd notification allow_listener $PK/net.servisplus.arama.OdakBildirimDinleyici; adb shell cmd notification allow_dnd $PK; sleep 2
+ac --es test_odak_esle ac --es test_odak is --es test_odak_izin is,favori --es test_odak_kisi is,05052116308,Ali_Demir; sleep 4
+kayit "Odak açık, telefonun Rahatsız etmeyin durumu: $(adb shell dumpsys notification | grep -m1 -o 'mZenMode=[A-Z_]*' | tr -d '\r')"
+adb logcat -c; ac --es test_uyg_kisi com.whatsapp,Ali_Demir; sleep 4
+kayit "Seçili izinli kişi (telefon geçirmez, uygulama sesle uyarmalı: kanalla uyarıldı): $(adb logcat -d -s OdakUyg | tr -d '\r' | grep -o 'kanalla uyarıldı\|telefon zaten sesle geçirdi.*\|sessizde kaldı.*' | tr '\n' ' ')"
+adb logcat -c; ac --es test_uyg_kisi_tel Ahmet_Yılmaz,05324182790; sleep 4
+kayit "Favori kişi (telefon kendisi geçirir, uygulama ikinci ses vermemeli: telefon zaten sesle geçirdi): $(adb logcat -d -s OdakUyg | tr -d '\r' | grep -o 'izinli kişi [^(]*\|kanalla uyarıldı\|telefon zaten sesle geçirdi\|sessizde kaldı.*' | tr '\n' ' ')"
+sleep 7; kayit "Uygulamanın uyarı bildirimi birkaç saniye sonra kalktı mı (0 olmalı): $(adb shell dumpsys notification --noredact | grep -c 'channel=odak_izinli_')"
+adb logcat -c; ac --es test_uyg_kisi com.whatsapp,Yabanci_Kisi; sleep 4
+kayit "İzinsiz kişi (sessiz kalmalı): $(adb logcat -d -s OdakUyg | tr -d '\r' | grep -o 'kanalla uyarıldı\|telefon zaten sesle geçirdi\|sessizde kaldı.*' | tr '\n' ' ')"
+ac --es test_odak_izin is,secili --es test_odak kapat; sleep 2
+}
 if [ -f test/HIZLI ]; then
   kayit() { echo "$*" >> $S/${ON}-sonuc.txt; echo "SONUC: $*"; }
   son_arama_testi
+  odak_bildirim_testi
   adb logcat -d > $S/${ON}-logcat.txt; grep -c "FATAL EXCEPTION" $S/${ON}-logcat.txt; adb uninstall $PK >/dev/null; exit 0
 fi
 
@@ -312,6 +327,7 @@ adb logcat -c; uzunbas "telefon"
 kayit "Kişi kartında telefon satırına basılı tutunca (1 olmalı, arama başlamamalı): $(adb logcat -d -s NumaraKopyala | grep -c kopyalandı) · şebeke: $(adb emu gsm list 2>&1 | tr -d '\r' | grep -v '^OK' | tr '\n' ' ')"
 
 son_arama_testi
+odak_bildirim_testi
 
 # ================= 1.22: ODAK (iPhone düzeni) =================
 odakacik() { adb shell dumpsys notification --noredact | grep -c "android.title=String (.*odağı açık"; }
